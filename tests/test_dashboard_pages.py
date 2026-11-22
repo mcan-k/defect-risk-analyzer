@@ -2116,25 +2116,17 @@ def test_a_readable_store_keeps_the_pr8_button(restorable_env, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# 6E-2 PR12 — an analysis that was not saved (measured, documented, not fixed)
+# 6E-2 PR12/PR13 — an analysis that was not saved
 # ---------------------------------------------------------------------------
-# `_write_json` catches the OSError, logs it and returns False; the service logs
-# a WARNING and returns the result as if it had been saved. Measured at b7713e0
-# with a repository whose files cannot be written: the page shows the result
-# and nothing else — no st.error, no st.warning — and the result is not on disk.
-# The user has spent LLM quota on a result that is gone after a reload, and the
-# page gave them no way to know. xfail(strict) under K-E3; the fix, and which
-# form the message takes, is 6E-2's next PR.
+# Measured at b7713e0 (PR12) with a repository whose files cannot be written:
+# the page showed the result and nothing else — no st.error, no st.warning —
+# and the result was not on disk. The user had spent LLM quota on a result that
+# was gone after a reload, and the page gave them no way to know.
 #
-# The assertion is design-neutral on purpose: an st.error (the call() OSError
-# branch, if the write raised) and an st.warning (if the result carried a flag)
-# both satisfy it.
-
-_UNSAVED_REASON = (
-    "Bilinen kusur: kaydedilemeyen analiz sonucu yalnız günlüğe gidiyor "
-    "(KNOWN-DEBT.md, 'Failed result writes are logged, not surfaced'; "
-    "6E-2 PR12'de ölçüldü, düzeltme 6E-2'nin ikinci PR'ı)"
-)
+# PR13 (user decision (a), 2026-11-22): the result stays on screen and a
+# warning under it says it was not saved. The two PR12 tests were
+# xfail(strict) under K-E3 and are ordinary tests now, their design-neutral
+# assertions unchanged; the exact messages are pinned by the tests after them.
 
 
 class _CountingLLM:
@@ -2170,7 +2162,6 @@ def _unsaved_analysis_page(monkeypatch, tmp_path):
     return _open("pages/analiz.py"), repository, llm
 
 
-@pytest.mark.xfail(strict=True, reason=_UNSAVED_REASON)
 def test_a_single_analysis_that_was_not_saved_says_so(monkeypatch, tmp_path):
     at, repository, llm = _unsaved_analysis_page(monkeypatch, tmp_path)
     _type(at, _TR["common.bug_key"], "AP-101")
@@ -2184,7 +2175,6 @@ def test_a_single_analysis_that_was_not_saved_says_so(monkeypatch, tmp_path):
     assert told, "the result was not saved and the page said nothing"
 
 
-@pytest.mark.xfail(strict=True, reason=_UNSAVED_REASON)
 def test_a_bulk_analysis_whose_results_were_not_saved_says_so(monkeypatch, tmp_path):
     at, repository, llm = _unsaved_analysis_page(monkeypatch, tmp_path)
     found = [box for box in at.multiselect if box.label == _TR["analysis.bulk.select"]]
@@ -2198,3 +2188,75 @@ def test_a_bulk_analysis_whose_results_were_not_saved_says_so(monkeypatch, tmp_p
     assert repository.load_results() == [], "precondition: nothing was saved"
     told = [e.value for e in at.error] + [w.value for w in at.warning]
     assert told, "neither result was saved and the page said nothing"
+
+
+def _saved_analysis_page(monkeypatch, tmp_path):
+    """The analysis page over a repository that writes, and a stub LLM."""
+    repository = ResultsRepository(
+        results_file=tmp_path / "analysis_results.json",
+        webhook_results_file=tmp_path / "webhook_results.json",
+        defect_density_file=tmp_path / "defect_density.json",
+    )
+    llm = _CountingLLM()
+    monkeypatch.setattr(analysis_service_module, "ResultsRepository", lambda: repository)
+    monkeypatch.setattr(analysis_service_module, "create_llm_provider", lambda: llm)
+    return _open("pages/analiz.py"), repository, llm
+
+
+def _run_single(at):
+    _type(at, _TR["common.bug_key"], "AP-101")
+    _button(at, _TR["analysis.run"]).click().run()
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+
+
+def _run_bulk(at):
+    found = [box for box in at.multiselect if box.label == _TR["analysis.bulk.select"]]
+    assert found, f"multiselect missing: {[box.label for box in at.multiselect]}"
+    found[0].set_value(["AP-101", "AP-102"])
+    _button(at, _TR["analysis.bulk.run"]).click().run()
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+
+
+def test_an_unsaved_single_analysis_keeps_its_result_and_warns_under_it(monkeypatch, tmp_path):
+    at, _, llm = _unsaved_analysis_page(monkeypatch, tmp_path)
+
+    _run_single(at)
+
+    assert llm.calls == 1
+    assert [w.value for w in at.warning] == [_on_screen("analysis.not_saved")]
+    assert not at.error
+    # The result is still shown: its reasoning is on the page.
+    assert any("stub reasoning" in m.value for m in at.markdown), "the result is gone"
+
+
+def test_an_unsaved_bulk_analysis_names_the_bugs_whose_results_were_not_saved(
+    monkeypatch, tmp_path
+):
+    at, _, llm = _unsaved_analysis_page(monkeypatch, tmp_path)
+
+    _run_bulk(at)
+
+    assert llm.calls == 2
+    expected = _TR["analysis.bulk.not_saved"].format(bug_keys="AP-101, AP-102")
+    assert [w.value for w in at.warning] == [expected.removeprefix("⚠️ ")]
+    assert len(at.expander) == 2, "the results are gone"
+
+
+def test_a_saved_single_analysis_has_no_warning(monkeypatch, tmp_path):
+    at, repository, llm = _saved_analysis_page(monkeypatch, tmp_path)
+
+    _run_single(at)
+
+    assert llm.calls == 1
+    assert [r["bug_key"] for r in repository.load_results()] == ["AP-101"]
+    assert not at.warning and not at.error
+
+
+def test_a_saved_bulk_analysis_has_no_warning(monkeypatch, tmp_path):
+    at, repository, llm = _saved_analysis_page(monkeypatch, tmp_path)
+
+    _run_bulk(at)
+
+    assert llm.calls == 2
+    assert [r["bug_key"] for r in repository.load_results()] == ["AP-101", "AP-102"]
+    assert not at.warning and not at.error
