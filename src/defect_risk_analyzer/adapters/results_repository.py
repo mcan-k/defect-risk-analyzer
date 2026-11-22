@@ -4,14 +4,28 @@ JSON persistence for analysis results and the defect density map.
 All reads and writes of `data/*.json` go through here so the analysis service
 never touches the filesystem directly.
 
-Corrupted files are quarantined rather than ignored: a JSON file that fails to
-parse is renamed to `<name>.corrupt-<timestamp>` before an empty result is
-returned. Silently returning `[]` would let the next write replace a damaged —
-but possibly recoverable — history with a single record.
+Corrupted files are quarantined rather than ignored: a file that is not valid
+JSON — or not valid UTF-8 — is renamed to `<name>.corrupt-<timestamp>` before an
+empty result is returned. Silently returning `[]` would let the next write
+replace a damaged — but possibly recoverable — history with a single record.
+
+For the same reason the two writers that read before they write (results and
+webhook history) refuse to write when the read failed: a file that could not be
+opened, or a corrupt one that could not be moved aside, is left exactly as it
+was and the write returns False. (Faz 6E-2, PR 13.)
+
+Every write is atomic: the JSON goes to a temporary file next to the target and
+replaces it in one step, so a write that fails part way — disk full, a value
+json cannot serialise — leaves the previous file byte for byte. The same
+pattern as `jira_client._write_json_atomically`; it is copied here rather than
+shared (KNOWN-DEBT, Faz 7 cleanup).
 """
 
+import contextlib
 import json
 import logging
+import os
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,6 +33,14 @@ from typing import Any
 from defect_risk_analyzer import config
 
 logger = logging.getLogger(__name__)
+
+
+class _UnreadableFile(Exception):
+    """The file exists but its contents could not be read or set aside.
+
+    Internal: public reads turn it into an empty result, the writers that read
+    first turn it into a refused write.
+    """
 
 
 class ResultsRepository:
@@ -43,8 +65,13 @@ class ResultsRepository:
         return self._read_json_list(self._results_file)
 
     def upsert_result(self, result: dict[str, Any]) -> bool:
-        """Insert or replace an analysis result, keyed by bug_key."""
-        results = self.load_results()
+        """Insert or replace an analysis result, keyed by bug_key.
+
+        Returns False without writing when the existing file could not be read.
+        """
+        results = self._read_list_for_update(self._results_file)
+        if results is None:
+            return False
 
         bug_key = result.get("bug_key")
         if bug_key:
@@ -62,8 +89,13 @@ class ResultsRepository:
         return self._read_json_list(self._webhook_results_file)
 
     def append_webhook_result(self, result: dict[str, Any]) -> bool:
-        """Append a webhook analysis result to the history."""
-        results = self.load_webhook_results()
+        """Append a webhook analysis result to the history.
+
+        Returns False without writing when the existing file could not be read.
+        """
+        results = self._read_list_for_update(self._webhook_results_file)
+        if results is None:
+            return False
         results.append(result)
         return self._write_json(self._webhook_results_file, results)
 
@@ -89,39 +121,94 @@ class ResultsRepository:
         data = self._read_json(path)
         return data if isinstance(data, list) else []
 
+    def _read_list_for_update(self, path: Path) -> list[dict[str, Any]] | None:
+        """The list a writer appends to, or None when the write must not happen.
+
+        None means the file exists but could not be read, or was corrupt and
+        could not be moved aside: writing would replace what is on disk with a
+        single record. The file is left as it is.
+        """
+        try:
+            data = self._load(path)
+        except _UnreadableFile:
+            logger.error(
+                "Did not write %s: its current contents could not be read, "
+                "and writing would replace them.",
+                path,
+            )
+            return None
+        return data if isinstance(data, list) else []
+
     def _read_json(self, path: Path) -> Any:
         """Read a JSON file, quarantining it if the contents are corrupt."""
+        try:
+            return self._load(path)
+        except _UnreadableFile:
+            return None
+
+    def _load(self, path: Path) -> Any:
+        """Read a JSON file. None when it does not exist or was quarantined.
+
+        Raises:
+            _UnreadableFile: it could not be opened or read, or it was corrupt
+                and could not be moved aside.
+        """
         if not path.exists():
             return None
         try:
             with open(path, encoding="utf-8") as f:
                 return json.load(f)
-        except json.JSONDecodeError as e:
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            # UnicodeDecodeError is a ValueError, not a JSONDecodeError: bytes
+            # that are not UTF-8 are as corrupt as text that is not JSON.
             logger.error("Corrupt JSON in %s: %s", path, e)
-            self._quarantine(path)
+            if not self._quarantine(path):
+                raise _UnreadableFile(path) from e
             return None
         except OSError as e:
             logger.error("Could not read %s: %s", path, e)
-            return None
+            raise _UnreadableFile(path) from e
 
     @staticmethod
-    def _quarantine(path: Path) -> None:
-        """Move an unparseable file aside so it is not silently overwritten."""
+    def _quarantine(path: Path) -> bool:
+        """Move an unparseable file aside so it is not silently overwritten.
+
+        Returns False when the file could not be moved; it is then still in place.
+        """
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         target = path.with_name(f"{path.name}.corrupt-{stamp}")
         try:
             path.rename(target)
             logger.error("Moved corrupt file to %s — inspect it before discarding.", target)
+            return True
         except OSError as e:
             logger.error("Could not quarantine %s: %s", path, e)
+            return False
 
     @staticmethod
     def _write_json(path: Path, data: Any) -> bool:
-        """Write data to a JSON file. Returns False if the write failed."""
+        """Write data to a JSON file atomically. Returns False if the write failed.
+
+        The JSON goes to a temporary file next to `path` and replaces it in one
+        step (os.replace), so a write that fails part way leaves the previous
+        file exactly as it was, and the temporary file is removed. An OSError is
+        logged and returns False; a value json cannot serialise (TypeError,
+        ValueError) still raises — it is a bug, not a disk problem — but it too
+        leaves the previous file untouched.
+        """
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                with open(tmp, "x", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp, path)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    tmp.unlink(missing_ok=True)
+                raise
             return True
         except OSError as e:
             logger.error("Failed to write %s: %s", path, e)

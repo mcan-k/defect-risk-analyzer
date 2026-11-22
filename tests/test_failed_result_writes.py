@@ -14,12 +14,16 @@ file, so `mkdir` raises — the same on Windows, Linux and for root):
 
 The dashboard's face of the same defect is in tests/test_dashboard_pages.py.
 
-A second face was measured in the same PR (PLAN DIŞI): `_write_json` opens the
-target itself with "w", so a write that fails part way — disk full — leaves a
-truncated file. The next read quarantines it, and the quarantined copy is the
-truncated one: the history that was on disk before the write is gone for good.
+A second face was measured in the same PR (PLAN DIŞI): `_write_json` opened the
+target itself with "w", so a write that failed part way — disk full — left a
+truncated file. The next read quarantined it, and the quarantined copy was the
+truncated one: the history that was on disk before the write was gone for good.
+PR13 made the write atomic; that test is an ordinary one now.
 
-All four are xfail(strict) under K-E3: the fix is 6E-2's next PR. Any change to
+PR13 also quarantines a results file that is not valid UTF-8 (user decision 1a,
+2026-11-22); what the endpoints answer over such a file is pinned at the end.
+
+The API tests were xfail(strict) under K-E3 in PR12. Any change to
 what the endpoints answer is the user's decision first (the permanent api.py
 rule), so the API assertions below are design-neutral: they only require that a
 caller CAN tell an unsaved result from a saved one — by status, body or headers.
@@ -151,11 +155,12 @@ def test_a_caller_can_tell_an_unsaved_result_from_a_saved_one(
     )
 
 
-@pytest.mark.xfail(strict=True, reason=_REASON)
 def test_a_write_that_fails_part_way_keeps_the_history_it_replaces(tmp_path, monkeypatch):
     """Disk full on the fourth chunk json.dump writes. Measured at b7713e0: the
-    file is cut to its first chunks, the next read moves that cut file aside,
-    and the two results that were on disk before the write are in neither."""
+    file was cut to its first chunks, the next read moved that cut file aside,
+    and the two results that were on disk before the write were in neither.
+    xfail(strict) in PR12; PR13's atomic write fixed it (the chunks go to a
+    temporary file, which is removed)."""
     repository = _repository(tmp_path)
     old = [{"bug_key": "OLD-1", "risk_score": 10}, {"bug_key": "OLD-2", "risk_score": 20}]
     for result in old:
@@ -186,7 +191,9 @@ def test_a_write_that_fails_part_way_keeps_the_history_it_replaces(tmp_path, mon
 
     def filling_open(file, mode="r", *args, **kwargs):
         handle = real_open(file, mode, *args, **kwargs)
-        return _FillsUp(handle) if "w" in mode else handle
+        # Any mode that writes: PR13's atomic write creates its temporary
+        # file with "x", as jira_client does.
+        return _FillsUp(handle) if set(mode) & set("wxa") else handle
 
     # Module-level `open` shadows the builtin for results_repository only.
     with monkeypatch.context() as patch:
@@ -196,3 +203,57 @@ def test_a_write_that_fails_part_way_keeps_the_history_it_replaces(tmp_path, mon
     assert repository.load_results() == old, (
         "a write that failed part way destroyed the history it was replacing"
     )
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["analysis_results.json"], (
+        "the failed write left a temporary or quarantined file behind"
+    )
+
+
+# ---------------------------------------------------------------------------
+# A results file that is not valid UTF-8 (PR13, user decision 1a, 2026-11-22)
+# ---------------------------------------------------------------------------
+# Measured at f9fb47a: UnicodeDecodeError is a ValueError, not a
+# JSONDecodeError, so nothing caught it. POST /analyze answered 400 with the
+# codec's message as `detail`, POST /webhook/jira and the three GETs 500, and
+# bulk analysis skipped every bug. Now the file is quarantined like corrupt
+# JSON. These status changes, and only these, are the user's decision 1a.
+
+_NOT_UTF8 = b'[{"bug_key": "OLD-1", "query": "\xff\xfe not utf-8"}]'
+_CODEC_WORDS = ("codec", "decode", "utf-8", "0xff")
+
+
+def _quarantined(directory: Path, name: str) -> list[Path]:
+    return [p for p in directory.iterdir() if p.name.startswith(f"{name}.corrupt-")]
+
+
+@pytest.mark.parametrize(
+    "method,path,body,bad_file,expected",
+    [
+        ("post", "/analyze", {"bug_key": "AP-1"}, "analysis_results.json", None),
+        ("post", "/analyze/bulk", {"bug_keys": ["AP-1", "AP-2"]}, "analysis_results.json",
+         {"total": 2, "analyzed": 2, "skipped": 0, "skipped_keys": []}),
+        ("post", "/webhook/jira", WEBHOOK_BUG, "webhook_results.json", None),
+        ("get", "/results", None, "analysis_results.json", []),
+        ("get", "/results/webhook", None, "webhook_results.json", []),
+        ("get", "/risks", None, "defect_density.json", None),
+    ],
+    ids=["analyze", "analyze-bulk", "webhook", "results", "results-webhook", "risks"],
+)
+def test_a_results_file_that_is_not_utf8_is_quarantined_and_the_request_succeeds(
+    monkeypatch, tmp_path, method, path, body, bad_file, expected
+):
+    (tmp_path / bad_file).write_bytes(_NOT_UTF8)
+    monkeypatch.setattr(api, "analyzer", _service(_repository(tmp_path)))
+    client = TestClient(api.app, raise_server_exceptions=False)
+
+    response = client.post(path, json=body) if method == "post" else client.get(path)
+
+    assert response.status_code == 200, (response.status_code, response.text)
+    lowered = response.text.lower()
+    assert not [word for word in _CODEC_WORDS if word in lowered], response.text
+    if isinstance(expected, dict):
+        assert {k: response.json()[k] for k in expected} == expected
+    elif expected is not None:
+        assert response.json() == expected
+    moved = _quarantined(tmp_path, bad_file)
+    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert moved[0].read_bytes() == _NOT_UTF8
