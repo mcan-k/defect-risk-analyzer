@@ -286,6 +286,7 @@ async def analyze_bulk(request: BulkAnalyzeRequest):
         results=[BugRiskResult(**r) for r in summary["results"]],
         skipped_keys=summary["skipped_keys"],
         circuit_breaker_triggered=summary["circuit_breaker_triggered"],
+        persisted=summary["persisted"],
     )
 
 
@@ -364,6 +365,8 @@ async def jira_webhook(payload: WebhookPayload):
             risk_level="LOW",
             reasoning=f"Issue type '{issue_type}' is not a Bug. Skipped.",
             source="webhook",
+            # Nothing is written for a skipped issue: "no record", not "save failed".
+            persisted=False,
         )
 
     bug_data = normalize_webhook_issue(issue)

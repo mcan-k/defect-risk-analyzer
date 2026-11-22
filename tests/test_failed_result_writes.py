@@ -1,32 +1,34 @@
 """
-A result that could not be saved (Faz 6E-2, PR 12) — documented, not fixed.
+A result that could not be saved (Faz 6E-2: measured in PR 12, fixed in PR 13).
 
-KNOWN-DEBT, "Failed result writes are logged, not surfaced". `_write_json`
-catches the OSError, logs it and returns False; AnalysisService logs a WARNING
-and returns the result exactly as it returns a saved one. Measured at b7713e0
+KNOWN-DEBT, "Failed result writes are logged, not surfaced". Measured at b7713e0
 with a repository whose files cannot be written (their parent is a regular
 file, so `mkdir` raises — the same on Windows, Linux and for root):
 
-  * POST /analyze, /analyze/bulk and /webhook/jira answer 200 with the full
-    result, and nothing in the response differs from a saved one; bulk counts
+  * POST /analyze, /analyze/bulk and /webhook/jira answered 200 with the full
+    result, and nothing in the response differed from a saved one; bulk counted
     the unsaved results as `analyzed`;
-  * the result is not on disk afterwards; only the server log knows.
+  * the result was not on disk afterwards; only the server log knew.
 
-The dashboard's face of the same defect is in tests/test_dashboard_pages.py.
+PR13 (user decision (a), 2026-11-22) adds a `persisted` field to those three
+responses and changes nothing else in them: same status codes, same fields with
+the same meaning — bulk still counts an unsaved result as `analyzed`. What
+`persisted` means per endpoint is pinned below. The dashboard's face of the
+same defect is in tests/test_dashboard_pages.py.
 
-A second face was measured in the same PR (PLAN DIŞI): `_write_json` opened the
+A second face was measured in PR12 (PLAN DIŞI): `_write_json` opened the
 target itself with "w", so a write that failed part way — disk full — left a
 truncated file. The next read quarantined it, and the quarantined copy was the
 truncated one: the history that was on disk before the write was gone for good.
 PR13 made the write atomic; that test is an ordinary one now.
 
 PR13 also quarantines a results file that is not valid UTF-8 (user decision 1a,
-2026-11-22); what the endpoints answer over such a file is pinned at the end.
+2026-11-22) and refuses to write over a file it could not read (2a); what the
+endpoints answer in both cases is pinned at the end.
 
-The API tests were xfail(strict) under K-E3 in PR12. Any change to
-what the endpoints answer is the user's decision first (the permanent api.py
-rule), so the API assertions below are design-neutral: they only require that a
-caller CAN tell an unsaved result from a saved one — by status, body or headers.
+The four tests that were xfail(strict) under K-E3 in PR12 are ordinary tests
+now, their assertions unchanged: design-neutral on purpose, they only require
+that a caller CAN tell an unsaved result from a saved one.
 
 Same isolation as tests/test_api_error_responses.py: `api.analyzer` swapped
 through monkeypatch, the API-key dependency through dependency_overrides, no
@@ -34,6 +36,8 @@ lifespan; every collaborator but the repository is a stub.
 """
 
 import builtins
+import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -50,12 +54,6 @@ from defect_risk_analyzer.adapters import results_repository as results_reposito
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
 from defect_risk_analyzer.api_auth import require_api_key
 from defect_risk_analyzer.services.analysis_service import AnalysisService
-
-_REASON = (
-    "Bilinen kusur: kaydedilemeyen analiz sonucu yalnız günlüğe gidiyor "
-    "(KNOWN-DEBT.md, 'Failed result writes are logged, not surfaced'; "
-    "6E-2 PR12'de ölçüldü, düzeltme 6E-2'nin ikinci PR'ı)"
-)
 
 WEBHOOK_BUG = {
     "webhookEvent": "jira:issue_created",
@@ -126,7 +124,6 @@ def _no_api_key_no_sleep(monkeypatch):
     monkeypatch.setattr(config, "GROQ_SLEEP", 0)
 
 
-@pytest.mark.xfail(strict=True, reason=_REASON)
 @pytest.mark.parametrize(
     "path,body,saved_file",
     [
@@ -257,3 +254,190 @@ def test_a_results_file_that_is_not_utf8_is_quarantined_and_the_request_succeeds
     moved = _quarantined(tmp_path, bad_file)
     assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
     assert moved[0].read_bytes() == _NOT_UTF8
+
+
+# ---------------------------------------------------------------------------
+# `persisted` (PR13, user decision (a), 2026-11-22): what it means per endpoint
+# ---------------------------------------------------------------------------
+
+class _FailingWrites(ResultsRepository):
+    """Writes for real except the ones named, which fail like a disk error:
+    nothing written, False returned. `fail_upsert_after` lets the first N
+    upserts through."""
+
+    def __init__(self, directory: Path, *, upsert=False, webhook=False, density=False,
+                 fail_upsert_after: int = 0):
+        super().__init__(
+            results_file=directory / "analysis_results.json",
+            webhook_results_file=directory / "webhook_results.json",
+            defect_density_file=directory / "defect_density.json",
+        )
+        self._fail = {"upsert": upsert, "webhook": webhook, "density": density}
+        self._upserts_left = fail_upsert_after
+
+    def upsert_result(self, result):
+        if self._fail["upsert"]:
+            if self._upserts_left == 0:
+                return False
+            self._upserts_left -= 1
+        return super().upsert_result(result)
+
+    def append_webhook_result(self, result):
+        return False if self._fail["webhook"] else super().append_webhook_result(result)
+
+    def save_defect_density(self, density):
+        return False if self._fail["density"] else super().save_defect_density(density)
+
+
+def _post(monkeypatch, repository, path, body):
+    monkeypatch.setattr(api, "analyzer", _service(repository))
+    return TestClient(api.app, raise_server_exceptions=False).post(path, json=body)
+
+
+def test_analyze_says_whether_its_result_was_saved_and_changes_nothing_else(
+    monkeypatch, tmp_path
+):
+    saved = _post(monkeypatch, _repository(tmp_path / "saved"), "/analyze", {"bug_key": "AP-1"})
+    unsaved = _post(monkeypatch, _blocked_repository(tmp_path), "/analyze", {"bug_key": "AP-1"})
+
+    assert (saved.status_code, unsaved.status_code) == (200, 200)
+    assert saved.json()["persisted"] is True
+    assert unsaved.json()["persisted"] is False
+    rest = [
+        {k: v for k, v in _without_timestamps(r.json()).items() if k != "persisted"}
+        for r in (saved, unsaved)
+    ]
+    assert rest[0] == rest[1]
+
+
+@pytest.mark.parametrize("blocked", [False, True], ids=["saved", "unsaved"])
+def test_bulk_says_it_per_result_and_overall_and_still_counts_unsaved_as_analyzed(
+    monkeypatch, tmp_path, blocked
+):
+    repository = _blocked_repository(tmp_path) if blocked else _repository(tmp_path)
+
+    response = _post(monkeypatch, repository, "/analyze/bulk", {"bug_keys": ["AP-1", "AP-2"]})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["total"], body["analyzed"], body["skipped"]) == (2, 2, 0)
+    assert [r["persisted"] for r in body["results"]] == [not blocked, not blocked]
+    assert body["persisted"] is (not blocked)
+
+
+def test_bulk_is_not_persisted_overall_when_one_result_was_not_saved(monkeypatch, tmp_path):
+    repository = _FailingWrites(tmp_path, upsert=True, fail_upsert_after=1)
+
+    body = _post(monkeypatch, repository, "/analyze/bulk", {"bug_keys": ["AP-1", "AP-2"]}).json()
+
+    assert [r["persisted"] for r in body["results"]] == [True, False]
+    assert body["persisted"] is False
+    assert body["analyzed"] == 2
+    assert [r["bug_key"] for r in repository.load_results()] == ["AP-1"]
+
+
+def test_bulk_with_nothing_analyzed_has_nothing_unsaved(monkeypatch, tmp_path):
+    body = _post(
+        monkeypatch, _repository(tmp_path), "/analyze/bulk", {"bug_keys": ["NOPE-1"]}
+    ).json()
+
+    assert (body["analyzed"], body["skipped"], body["results"]) == (0, 1, [])
+    assert body["persisted"] is True
+
+
+@pytest.mark.parametrize(
+    "fail,persisted",
+    [({}, True), ({"webhook": True}, False), ({"upsert": True}, False)],
+    ids=["both-saved", "webhook-history-failed", "analysis-history-failed"],
+)
+def test_a_webhook_result_counts_as_saved_only_when_both_histories_were(
+    monkeypatch, tmp_path, fail, persisted
+):
+    repository = _FailingWrites(tmp_path, **fail)
+
+    response = _post(monkeypatch, repository, "/webhook/jira", WEBHOOK_BUG)
+
+    assert response.status_code == 200
+    assert response.json()["persisted"] is persisted
+    # Both writes are still attempted, whatever the other one did.
+    assert len(repository.load_results()) == (0 if fail.get("upsert") else 1)
+    assert len(repository.load_webhook_results()) == (0 if fail.get("webhook") else 1)
+
+
+def test_a_skipped_non_bug_webhook_writes_nothing_and_says_persisted_false(
+    monkeypatch, tmp_path
+):
+    """False here is "no record", not "the save failed": nothing is meant to be
+    written for an issue that is not a bug."""
+    event = {
+        "webhookEvent": "jira:issue_created",
+        "issue": {"key": "AP-10", "fields": {"issuetype": {"name": "Story"}, "summary": "s"}},
+    }
+
+    response = _post(monkeypatch, _repository(tmp_path), "/webhook/jira", event)
+
+    assert response.status_code == 200
+    assert response.json()["persisted"] is False
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_flag_is_in_the_answer_but_never_on_disk(monkeypatch, tmp_path):
+    _post(monkeypatch, _repository(tmp_path), "/analyze", {"bug_key": "AP-1"})
+    _post(monkeypatch, _repository(tmp_path), "/webhook/jira", WEBHOOK_BUG)
+
+    for name in ("analysis_results.json", "webhook_results.json"):
+        records = json.loads((tmp_path / name).read_text(encoding="utf-8"))
+        assert records and not [r for r in records if "persisted" in r], (name, records)
+
+
+def test_a_density_map_that_was_not_saved_is_logged_and_does_not_count(
+    monkeypatch, tmp_path, caplog
+):
+    """The density map is derived data, recomputed on every analysis: its
+    failure is a WARNING, and `persisted` is about the result alone."""
+    caplog.set_level(logging.WARNING, logger="defect_risk_analyzer.services.analysis_service")
+
+    response = _post(
+        monkeypatch, _FailingWrites(tmp_path, density=True), "/analyze", {"bug_key": "AP-1"}
+    )
+
+    assert response.json()["persisted"] is True
+    assert [
+        r.levelname for r in caplog.records
+        if r.getMessage() == "Defect density map was not persisted."
+    ] == ["WARNING"]
+
+
+@pytest.mark.parametrize("condition", ["read-fails", "corrupt-and-unmovable"])
+def test_a_history_that_could_not_be_read_is_kept_and_the_result_is_not_persisted(
+    monkeypatch, tmp_path, condition
+):
+    """User decision 2a. Measured at f9fb47a: either condition let the write
+    replace the whole history with the one new result, and say nothing."""
+    target = tmp_path / "analysis_results.json"
+    content = (
+        json.dumps([{"bug_key": "OLD-1", "query": "q", "risk_score": 10}]).encode("utf-8")
+        if condition == "read-fails"
+        else b'[{"bug_key": "OLD-1", "qu'
+    )
+    target.write_bytes(content)
+    if condition == "read-fails":
+        real_open = builtins.open
+
+        def refuse_reads(file, mode="r", *args, **kwargs):
+            if Path(file) == target and not set(mode) & set("wxa+"):
+                raise PermissionError(13, "Permission denied", str(file))
+            return real_open(file, mode, *args, **kwargs)
+
+        monkeypatch.setattr(results_repository_module, "open", refuse_reads, raising=False)
+    else:
+        def refuse(self, destination):
+            raise PermissionError(13, "Permission denied", str(self))
+
+        monkeypatch.setattr(Path, "rename", refuse)
+
+    response = _post(monkeypatch, _repository(tmp_path), "/analyze", {"bug_key": "AP-1"})
+
+    assert response.status_code == 200
+    assert response.json()["persisted"] is False
+    assert target.read_bytes() == content

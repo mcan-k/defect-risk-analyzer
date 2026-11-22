@@ -412,7 +412,8 @@ class AnalysisService:
                 "source": source,
             }
 
-            self._persist(result, module_stats)
+            # Added after the write, so the flag itself is never on disk.
+            result["persisted"] = self._persist(result, module_stats)
 
         return result
 
@@ -470,9 +471,13 @@ class AnalysisService:
                 "source": "webhook",
             }
 
-            self._persist(result, module_stats)
-            if not self._repository.append_webhook_result(result):
+            saved = self._persist(result, module_stats)
+            saved_to_webhook_history = self._repository.append_webhook_result(result)
+            if not saved_to_webhook_history:
                 logger.warning("Webhook result for %s was not persisted.", result["bug_key"])
+            # Both files or it does not count: the analysis history feeds the
+            # overview and the blind spots, the webhook history the Webhook tab.
+            result["persisted"] = saved and saved_to_webhook_history
 
         return result
 
@@ -591,6 +596,9 @@ class AnalysisService:
             "results": results,
             "skipped_keys": skipped_keys,
             "circuit_breaker_triggered": circuit_breaker_triggered,
+            # False when any result above was not saved; `analyzed` still
+            # counts it. Vacuously True when nothing was analyzed.
+            "persisted": all(r.get("persisted") for r in results),
         }
 
     # ------------------------------------------------------------------
@@ -650,13 +658,19 @@ class AnalysisService:
     # Persistence
     # ------------------------------------------------------------------
 
-    def _persist(self, result: dict[str, Any], module_stats: dict[str, dict]) -> None:
-        """Save an analysis result and refresh the defect density map."""
-        if not self._repository.upsert_result(result):
+    def _persist(self, result: dict[str, Any], module_stats: dict[str, dict]) -> bool:
+        """Save an analysis result and refresh the defect density map.
+
+        Returns whether the result was saved. The density map is derived data,
+        recomputed on every analysis, so its own failure is only logged.
+        """
+        saved = self._repository.upsert_result(result)
+        if not saved:
             logger.warning(
                 "Analysis result for %s was not persisted.", result.get("bug_key") or "query"
             )
         self._update_defect_density(module_stats)
+        return saved
 
     def _update_defect_density(self, module_stats: dict[str, dict]) -> None:
         """Recalculate and save the defect density map."""
@@ -669,7 +683,8 @@ class AnalysisService:
                 "risk_score": score,
                 "risk_level": scoring.get_risk_level(score),
             }
-        self._repository.save_defect_density(density)
+        if not self._repository.save_defect_density(density):
+            logger.warning("Defect density map was not persisted.")
 
     def get_all_results(self) -> list[dict[str, Any]]:
         """All analysis results from disk."""
