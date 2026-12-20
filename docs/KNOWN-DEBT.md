@@ -3239,7 +3239,7 @@ gözlenir.
 |---|---|
 | Yerel kurulum kısıt kullanmıyor: `Dockerfile`, `BASLAT.bat` ve README'nin komutları dolaylı paketleri serbest çözüyor; CI'ın denetlediği küme kullanıcının kurduğu küme değil | Sahibi **Faz 7**, kurulum yolu kararıyla (ROADMAP: "Kurulum yolu Faz 7'de kararlaştırılacak") |
 | Hash kilidi yok (`--require-hashes`); pip'in kısıt dosyalarındaki hash desteği ölçülmedi | Sahibi **Faz 7'nin v1.1 değerlendirmesi** (kullanıcı kararı, 2026-10-12) |
-| Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10) |
+| Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10). 2026-12-20'de üçüncü kez (filelock 4.3.0 ve orjson 3.13.0); orjson'da düzeltme yok, yolun ikinci kolu (ignore listesi ve gerekçe satırı) ilk kez kullanıldı — aşağıdaki "Tetikleyicinin üçüncü ateşlenmesi" |
 | Üreteç uv 0.12.19'a sabit ve Dependabot uv'yi görmüyor (`requirements-dev.txt`'te değil, bilerek) | Tetikleyici: **yeniden üretim uv yüzünden başarısız olduğunda ya da Faz 7** |
 | Kısıt dosyası tazelenmedikçe bayatlar: dolaylı paketlerin yeni sürümleri gelmiyor | Tetikleyici: **her sürümden önce tam tazeleme** (`--upgrade`); ilki Faz 7'de, v1.0'dan önce (kullanıcı kararı, 2026-10-12) |
 
@@ -3358,6 +3358,78 @@ açılır (#64'ün emsali).
 ignore listesindeki üç kaydı; oauthlib kaydı 0. Testler 744 + 1 atlanan.
 Uygulama headless başladı, `/_stcore/health` "ok" döndü, API anahtarı
 istemedi. CI'ın sonucu PR'da.
+
+### Tetikleyicinin üçüncü ateşlenmesi — filelock 4.3.0 ve düzeltmesi olmayan orjson (2026-12-20)
+
+**Ne oldu.** 6E-2 PR13'ün (#93) pip-audit kapısı kod değişikliği yüzünden
+değil, yeni yayımlanan kayıtlar yüzünden kırmızıydı (CI notu, doğrulandı):
+"taranan 135 paket; 37 kayit, 37 tekil bulgu". Üçü chromadb 0.6.3'ün ignore
+listesindeki kayıtları, 30'u filelock 4.2.1'in, 4'ü orjson 3.13.0'ın. Yolun
+iki kolu da işledi: filelock'ta düzeltme var, orjson'da yok.
+
+**filelock — hedefli tazeleme.** 30 kayıt, GitHub şiddeti 25 LOW /
+5 MODERATE, GHSA yayımı 2026-12-04. 29'u 4.3.0'da, biri (GHSA-386w-3w6q-9c53)
+4.2.12'de düzeliyor; hepsini kapatan en küçük sürüm 4.3.0. İki üst paket
+istiyor: huggingface-hub 2.2.0 (`filelock>=3.10.0`, tokenizers üzerinden
+chromadb) ve cachecontrol 0.14.4'ün `filecache` extra'sı (`filelock>=3.8.0`,
+pip-audit üzerinden); üst sınır yok. Komut:
+
+    python .github/scripts/constraints_generate.py --uv <uv 0.12.19> --upgrade-package filelock==4.3.0
+
+Fark yalnız `filelock==4.2.1 → 4.3.0` ve tarih satırı; 120 kısıt. Ardından
+bayraksız bir üretim dosyayı değiştirmedi. 4.3.0 2026-11-22'de yayımlandı, PR
+anında ≈28 günlük: 14 günlük emsalin üstünde, genç sürüm istisnası
+gerekmedi. Yank'li değil; PyPI ve OSV'de kaydı yok (2026-12-20).
+
+**orjson — düzeltme yok, ignore listesi ve gerekçe satırı.** orjson'u
+yalnız chromadb istiyor: 0.6.3'te `orjson>=3.9.12`, extra işaretsiz, yani
+zorunlu; en yeni chromadb (1.5.9) de aynısını istiyor. Kaldırılamaz, chromadb
+yükseltmesi de bir yol değil. Dört kaydın hiçbirinde düzeltme sürümü yok
+(GHSA "patched versions" boş, OSV `last_affected: 3.13.0`) ve PyPI'da
+3.13.0'dan yeni sürüm yok. Dördü de GitHub'da "unreviewed": şiddet ve CVSS
+yok, OSV'nin şiddet alanı da boş.
+
+**Erişilebilirlik — chromadb'nin üçünden farklı, ölçüldü.** chromadb orjson'u
+yalnız HTTP istemcisinde (`api/fastapi.py`, `api/async_fastapi.py`,
+`api/base_http_client.py`) ve sunucusunda (`server/fastapi`) kullanıyor; bu
+depo yalnız `PersistentClient` kuruyor. Ama kurulu kümede orjson'u başka iki
+paket içe aktarıyor. fastapi yalnız `ORJSONResponse` için (`src/`'de
+kullanılmıyor). **plotly ise varsayılan `"auto"` motoruyla orjson kuruluysa
+`orjson.dumps`'ı seçiyor**, ve streamlit'in `st.plotly_chart`'ı figürü
+`plotly.io.to_json(figure, validate=False)` ile serileştiriyor
+(streamlit 1.67.0, `elements/plotly_chart.py:899`). Dashboard grafikleri
+(`ui/app.py`'de beş `st.plotly_chart`) bu yoldan geçiyor. Ölçüldü:
+`plotly.io.to_json` bir `px.bar` figüründe `orjson.dumps`'ı iki kez çağırdı,
+`option=20` (`OPT_NON_STR_KEYS | OPT_SERIALIZE_NUMPY`, girintisiz, yani
+kayıtların sözünü ettiği kompakt serileştirici). Grafiklere giren dizeler
+(modül ve durum adları) Jira verisinden türüyor. Yani `dumps` tarafındaki iki
+kayıt bu uygulamada erişilebilir; istismar edilebilirlikleri ölçülmedi.
+`loads` tarafındaki ikisi için bu depoda yol yok (kaynaktan; çalışma anında
+ölçülmedi).
+
+**Azaltma ayrı PR'da (kullanıcı kararı (c), 2026-12-20).**
+`plotly.io.json.config.default_engine = "json"` plotly'yi stdlib `json`'a
+çevirir ve `orjson.dumps`'ı bu yoldan çıkarır. Kurulu paket değişmez:
+pip-audit kayıtları yine raporlar, ignore satırları kalır; değişen gerekçedir
+("erişilemez, ölçüldü"). Davranış değişikliği olduğu için kendi testi ve
+mutasyonuyla ayrı bir PR'da gelir.
+
+**Ölçüldü (yerel, Windows, Python 3.11.9, depo dışında taze venv, CI'ın
+kurulum yolu).** `pip check` temiz; filelock 4.3.0, orjson 3.13.0. Yerel
+pip-audit kapısı rc 0: "taranan 136 paket; 7 kayit, 7 tekil bulgu", yani
+chromadb'nin üçü ve orjson'un dördü, hepsi ignore listesinde; filelock kaydı
+0. Eşitlik bilinen Windows farkıyla (kısıtsız colorama ve tzdata, kurulmayan
+uvloop). Yukarıdaki `orjson.dumps` ölçümü bu venv'de de aynı (iki çağrı,
+`option=20`). Testler 1106 + 1 atlanan + 6 xfail. CI'ın sonucu PR'da.
+
+| Borç | İşaret |
+|---|---|
+| **CVE-2026-111182** (GHSA-8w9h-qcf8-jg86, PYSEC-2026-4403), şiddet yok (GitHub "unreviewed") — `orjson.loads()` nesne anahtarlarını 64-bit hash'le önbelleğe alıyor ve çakışmada dizeleri karşılaştırmıyor; çakışan bir anahtar değeri yanlış alana yazdırabilir (CWE-328). 2.0.10–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda `loads` yolu yok (kaynaktan) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| **CVE-2026-111186** (GHSA-gxwc-9pfr-x84p, PYSEC-2026-4404), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` bir listeyi ya da tuple'ı varsayılan kompakt biçimde yazarken dizeler sonraki sayılara ayrılan yeri tüketebiliyor ve sayılar sınır denetimi olmadan yazılıyor (CWE-122). 3.12.0 ve 3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilebilir (ölçüldü)**: dashboard grafikleri plotly üzerinden `orjson.dumps`'ı kompakt biçimde çağırıyor; azaltma ayrı PR (aşağıdaki satır) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| **CVE-2026-111189** (GHSA-xx49-6mph-j9xm, PYSEC-2026-4405), şiddet yok (GitHub "unreviewed") — `orjson.loads()` C-bitişik bir `memoryview`'un bırakılıp bırakılmadığına bakmıyor; bırakılmış bir görünüm serbest belleği okutuyor (CWE-416). 3.5.0–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda `loads` yolu yok (kaynaktan) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| **CVE-2026-120506** (GHSA-x24x-6cph-g679, PYSEC-2026-4406), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` iç içe dizileri kompakt biçimde yazarken kapanış parantezleri çıktı tamponunun dışına yazılabiliyor (heap bozulması). 3.8.4–3.8.9 ve 3.10.6–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilebilir (ölçüldü)**, yukarıdaki dumps kaydıyla aynı yol; azaltma ayrı PR (aşağıdaki satır) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| orjson'un `dumps` yolu dashboard'da açık: plotly'nin `"auto"` motoru orjson'u seçiyor. Azaltma: uygulama girişinde `plotly.io.json.config.default_engine = "json"`, testi ve mutasyonuyla; ignore satırları kalır, gerekçe "erişilemez (ölçüldü)"ye döner | Sahibi **ayrı bir PR** (kullanıcı kararı (c), 2026-12-20); sırası açık soru ([DECISIONS](DECISIONS.md), "Açık sorular") |
+| v1.0 orjson 3.13.0 ile çıkarsa düzeltmesiz dört kayıt sürüm notlarına girer, her birinin bu depodaki erişilebilirliğiyle (chromadb'nin üç kaydı gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıtlar o güne kadar kapandıysa satır silinir |
 
 ---
 
