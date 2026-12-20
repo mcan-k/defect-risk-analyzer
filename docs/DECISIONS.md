@@ -60,6 +60,14 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   için kendi PR'ımız kapatılıp açılır, Dependabot PR'ında "@dependabot
   rebase" yazılır. "Re-run" eski ref'i kullanır.
 - **K-G4(a)** · 2026-10-23 · Dependabot'un açtığı PR'a dokunulmaz.
+- 2026-12-20 · orjson'un dört açığı (CVE-2026-111182, -111186, -111189,
+  -120506) düzeltme yokken pip-audit istisnasında; gerekçe KNOWN-DEBT'te.
+  Tetikleyici: düzeltme yayımlanınca hedefli tazelemeyle kaldırılır; her
+  sürümden önce kontrol edilir. Sürüm notlarına girer (chromadb, 6D-5
+  emsali).
+- **(c)** · 2026-12-20 · orjson'un `dumps` tarafındaki iki kaydı dashboard'un
+  plotly grafik yolunda erişilebilir (ölçüldü). İstisna şimdi girer; azaltma
+  (plotly motoru `json`) ayrı bir PR'da, testiyle gelir.
 
 ## Ortam
 
@@ -173,6 +181,13 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     gösterilir. #87.
 - 2026-11-17 · T1'in bilinen sınırı (depo ile `.env` arasında ortak işlem yok)
   v1.1. K-E9 uygulaması (denetleyici).
+- 2026-12-20:
+  - filelock 4.3.0'a yükseltildi (30 kayıt), K-G1 ile; genç sürüm istisnası
+    gerekmedi (≈28 gün).
+  - 6E-2'ye ek PR: dizi olmayan geçerli JSON sonuç dosyasının sessizce
+    ezilmesi (önce kırmızı test, sonra düzeltme).
+  - Webhook ile gelen kaydedilemeyen sonucun arayüzde görünmemesi v1.1. K-E9
+    uygulaması (denetleyici).
 
 ## Faz 7 ve sonrası
 
@@ -198,4 +213,5 @@ taşınır.
 - **K-E6** · Gerçek API ölçümü, kullanıcının yerelinde (yaklaşık 15 çağrı).
 - **K-E6b** · Ağ envanterinin yöntemi.
 - **Faz 7** · 7a/7b bölünmesi.
+- **orjson azaltması** · Ayrı PR'ın (plotly motoru `json`) sırası ve fazı.
 - **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.

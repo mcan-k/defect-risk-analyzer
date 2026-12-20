@@ -4,7 +4,8 @@
 # pip-audit kaydı PYSEC kimliğiyle raporlar, kapı alias'lar üzerinden eşleştirir.
 #
 # Gerekçe ve tetikleyici burada DEĞİL, docs/KNOWN-DEBT.md'de: her kimliğin
-# orada kendi `| **CVE-…** (GHSA-…)` satırı var (chromadb bölümü), ve
+# orada kendi `| **CVE-…** (GHSA-…)` satırı var (chromadb bölümü; orjson'un
+# dördü "Tetikleyicinin üçüncü ateşlenmesi" alt başlığında), ve
 # tests/test_pip_audit_gate.py bunu tutuyor. Bir kimlik eklemek o satırı
 # eklemeyi gerektirir.
 #
@@ -12,8 +13,21 @@
 # düzeltme sürümü yok. Raporlanmayı bıraktıklarında kapı "bayat ignore" ile
 # kırmızıya döner ve satır silinir. setuptools burada değil: CI onu
 # yükseltiyor (tests.yml).
+#
+# orjson 3.13.0 (2026-12-20, PR13'ün CI'ı): dört kayıt, hiçbirinde düzeltme
+# sürümü yok ve PyPI'da 3.13.0'dan yeni sürüm yok. orjson'u chromadb 0.6.3
+# zorunlu bağımlılık olarak istiyor; kaldırılamaz. chromadb'nin üçünden farkı:
+# dumps tarafındaki iki kayıt dashboard'un plotly grafik yolunda erişilebilir
+# (ölçüldü); azaltması ayrı bir PR. Düzeltme yayımlanınca hedefli tazelemeyle
+# kaldırılır; kapının "bayat ignore"u o gün satırları sildirir.
 ignore = [
+  # chromadb 0.6.3
   "CVE-2026-45830",
   "CVE-2026-45833",
   "CVE-2026-45831",
+  # orjson 3.13.0
+  "CVE-2026-111182",
+  "CVE-2026-111186",
+  "CVE-2026-111189",
+  "CVE-2026-120506",
 ]
