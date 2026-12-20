@@ -128,6 +128,26 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **(a)** · 2026-11-22 · Kalan iş dört PR'da, bu sırayla: `results_repository`
   testleri + başarısız yazımın xfail'i; düzeltmesi; `ui/results.py` + `cli.py`
   testleri; `api.py`'nin kalan HTTP testleri.
+- **(a)** · 2026-11-22 · Başarısız sonuç yazımının düzeltmesi (6E-2 PR13):
+  kaydedilemeyen sonuç yine döner ve bunu söyler. Analiz sayfası (tekli ve
+  toplu) sonucun altında uyarı gösterir. `POST /analyze`, `/analyze/bulk` ve
+  `/webhook/jira` yanıtlarına eklemeli `persisted` (bool); durum kodları ve
+  mevcut alanlar aynı. Webhook 200 dönmeye devam eder. Sonuç dosyası atomik
+  yazılır. `save_defect_density`'nin başarısızlığı `WARNING`.
+  - Webhook'un "bug değil" dalında `persisted` false: hiçbir şey yazılmaz;
+    false "kaydedilemedi" değil, "kayıt yok" demek.
+  - Serileştirilemeyen değer (`TypeError`) yükselmeye devam eder; atomik
+    yazım dosyayı korur, geçici dosya silinir.
+- 2026-11-22 · Geçersiz UTF-8 baytlı sonuç dosyası bozuk JSON gibi
+  karantinaya alınır, PR13'te. K-E9 uygulaması (denetleyici).
+- **1a (PR13)** · 2026-11-22 · Yalnız bozuk dosya durumunda şu HTTP
+  değişiklikleri onaylandı: `POST /analyze` 400 → 200, `POST /webhook/jira`
+  500 → 200, `GET /results`, `/results/webhook`, `/risks` 500 → 200; bulk'un
+  sayıları (alanların anlamı aynı).
+- **2a (PR13)** · 2026-11-22 · Okuma `OSError` verirse ya da karantinanın
+  taşıması başarısız olursa `upsert_result` ve `append_webhook_result`
+  yazmaz, `False` döner (`persisted` false); dosya bayt bayt aynı kalır,
+  günlüğe değer içermeyen bir satır düşer. Durum kodları aynı.
 
 ## Sınıflandırıcı
 
@@ -184,6 +204,9 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - 2026-11-22 · "Could not store … falling back to .env." `WARNING`'i, depo
   yazmayı kabul edip geri okuyamadığında yanıltıcı; Faz 7 (temizlik). K-E9
   uygulaması, denetleyici.
+- 2026-11-22 · Atomik JSON yazımının iki kopyası (`jira_client` ve
+  `results_repository`) Faz 7'de birleştirilir (temizlik). K-E9 uygulaması,
+  denetleyici.
 
 ## Açık sorular
 

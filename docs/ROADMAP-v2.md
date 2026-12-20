@@ -969,11 +969,15 @@ surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
       hedef testini kırmızıya çevirdi.
 - [ ] `ui/results.py` testleri (`display_analysis_result`).
 - [ ] `cli.py` testleri (bugünkü `main()`; `dra --version` Faz 7).
-- [ ] Başarısız sonuç yazımının gösterilmemesi: önce `xfail(strict)` ve
+- [x] Başarısız sonuç yazımının gösterilmemesi: önce `xfail(strict)` ve
       `KNOWN-DEBT.md` kaydı, sonra ayrı PR'da düzeltme (K-E3). Düzeltme bir
       HTTP ucunun yanıtını değiştirirse önce kullanıcı kararı. *İlk adım
       yapıldı (6E-2 PR12, `c141916`): altı `xfail(strict)` ve KNOWN-DEBT
-      kaydı; kutu düzeltmeyle (6E-2'nin ikinci PR'ı) kapanır.*
+      kaydı.* Yapıldı: 6E-2 PR13, `c1ddf9a` + `13a55b2` + `950d13d`
+      (2026-11-22; kullanıcı kararları (a), 1a, 2a). Kanıt: altı
+      `xfail(strict)` testi savları değişmeden normal teste döndü; üç ucun
+      yanıtında `persisted`, analiz sayfasında uyarı, atomik yazım; tam süit
+      1146 passed / 0 xfailed.
 
 #### Doğrulama soruları
 
@@ -1024,8 +1028,7 @@ Bekleyenler:
       bekliyor (açık soru Q-A, K-E1). *2026-11-13:* 6E keşif raporunun bu başlıktaki ilk iki
       maddesi (10.000 kayıt sınırı, sayfa hatası) 6E-2 PR5'le cevaplandı;
       `KNOWN-DEBT.md`, "`JiraClient` kusurları".
-- [ ] Elle etiketlenmiş bir "altın veri seti" — kullanıcı: sonra
-      konuşulacak (açık soru Q-B, K-E2).
+- [ ] Altın veri seti (Q-B, karar bekliyor).
 
 ### Faz 7 — Vitrin (yarım gün)
 - [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
