@@ -230,9 +230,29 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     (2026-12-21). Biçim denetleyicinin önerisi (1a emsali): okuma anında
     bozuk JSON gibi karantina, değer içermeyen `WARNING`, kenara
     alınamazsa 2a; HTTP yanıtları aynı (ölçüldü). Dizinin elemanları
-    nesne değilse ne olacağı ayrı soru (KNOWN-DEBT, 6E önerisi).
+    nesne değilse ne olacağı ayrı soruydu; karar 2026-12-21 (a), aşağıda.
   - Webhook ile gelen kaydedilemeyen sonucun arayüzde görünmemesi v1.1. K-E9
     uygulaması (denetleyici).
+- 2026-12-21:
+  - **(a)** Sonuç dosyası bir dizi ama elemanlarından biri nesne değilse
+    (ör. `[1, "x"]`) dosya "biçimi yanlış" sayılır ve PR14'ün kuralıyla
+    kenara alınır. Karışık dizi bütünüyle kenara alınır, geçerli kayıtlar
+    dahil; ayıklama yok. Denetim yalnız eleman türü. Onaylanan HTTP
+    değişiklikleri, yalnız bu durumda: `POST /analyze`, `POST /webhook/jira`,
+    `GET /risks`, `GET /blind-spots` 500 → 200; `GET /results` ve
+    `GET /results/webhook` bozuk dizi yerine `[]`. Uygulandı: 6E-2 PR15.
+  - **1a** Aynı durumda `POST /analyze/bulk`'ın "anahtarlar atlandı"
+    gövdesi yerine dosya yokkenki gövde (PR13'teki UTF-8 kararının
+    emsali). Uygulandı: 6E-2 PR15.
+  - **2a** Yoğunluk haritasında değeri nesne olmayan bir modül de biçimi
+    yanlış, aynı kural; `GET /risks` 500 → 200, yalnız bu durumda.
+    Uygulandı: 6E-2 PR15.
+  - **3a** Nesnelerin içindeki alan türleri (sonuç kayıtlarında
+    `analyzed_at`, `affected_modules` …; yoğunlukta `bug_density` …) v1.1:
+    şema doğrulaması yeni yetenek (K-E9).
+  - Karantina adındaki saniye çözünürlüklü damga v1.1 bilinen sınır. K-E9
+    uygulaması (denetleyici); "güvenli taraf" öncülü yalnız Windows'ta
+    ölçüldü (KNOWN-DEBT).
 
 ## Faz 7 ve sonrası
 
