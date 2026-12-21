@@ -91,6 +91,11 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   depodaki `.venv` kontrollü tazelenir: önce yedek `freeze`, sonra CI'ın iki
   kurulum komutu; pip ve setuptools yükseltilmez; artık gerekmeyen bir paket
   yalnız kullanıcı onayıyla kaldırılır; sonra ölçümler.
+- **(a)** · 2026-12-21 · K-V'ye dar istisna: pip ya da setuptools'un bilinen
+  bir güvenlik kaydı varsa depodaki `.venv`'de o paket, önce yedek `freeze`
+  alınarak, CI'ın kurduğu sürüme yükseltilir. İlk uygulama 2026-12-21:
+  setuptools 84.0.0 → 84.2.1 (GHSA-xmj3-9gf7-h52w); pip 26.2.1'in kaydı
+  yok, değişmedi.
 
 ## Süreç
 
@@ -220,8 +225,12 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - 2026-12-20:
   - filelock 4.3.0'a yükseltildi (30 kayıt), K-G1 ile; genç sürüm istisnası
     gerekmedi (≈28 gün).
-  - 6E-2'ye ek PR: dizi olmayan geçerli JSON sonuç dosyasının sessizce
-    ezilmesi (önce kırmızı test, sonra düzeltme).
+  - **(a)** 6E-2'ye ek PR: dizi olmayan geçerli JSON sonuç dosyasının sessizce
+    ezilmesi (önce kırmızı test, sonra düzeltme). Uygulandı: 6E-2 PR14
+    (2026-12-21). Biçim denetleyicinin önerisi (1a emsali): okuma anında
+    bozuk JSON gibi karantina, değer içermeyen `WARNING`, kenara
+    alınamazsa 2a; HTTP yanıtları aynı (ölçüldü). Dizinin elemanları
+    nesne değilse ne olacağı ayrı soru (KNOWN-DEBT, 6E önerisi).
   - Webhook ile gelen kaydedilemeyen sonucun arayüzde görünmemesi v1.1. K-E9
     uygulaması (denetleyici).
 
