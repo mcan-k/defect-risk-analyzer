@@ -26,6 +26,13 @@ PR13 (6E-2) added three contracts, pinned at the end of this file:
     replace or a value json cannot serialise (which still raises) leaves the
     previous file byte for byte and no temporary file behind.
 
+PR14 (6E-2, user decision (a), 2026-12-20) treats valid JSON of the wrong
+shape — anything but an array in the two result files, anything but an object
+in the density map — like corrupt JSON: moved aside byte for byte with a
+WARNING that names the path and the two JSON types, never a value. PR12 had
+pinned the opposite ("nothing is quarantined"): the next write then replaced
+the file with a single record. Pinned at the end of this file.
+
 Whether a caller learns that a write failed is tested where the callers are
 (tests/test_failed_result_writes.py, tests/test_dashboard_pages.py).
 
@@ -93,21 +100,6 @@ def test_missing_files_read_as_empty_without_creating_anything(tmp_path, caplog)
     assert repository.load_defect_density() == {}
     assert list(tmp_path.iterdir()) == []
     assert _errors(caplog) == [], "a missing file is the normal first run, not an error"
-
-
-def test_a_file_of_the_wrong_shape_reads_as_empty_and_is_left_alone(tmp_path):
-    repository = _repository(tmp_path)
-    (tmp_path / "analysis_results.json").write_text('{"bug_key": "AP-1"}', encoding="utf-8")
-    (tmp_path / "webhook_results.json").write_text('"text"', encoding="utf-8")
-    (tmp_path / "defect_density.json").write_text("[1, 2]", encoding="utf-8")
-
-    assert repository.load_results() == []
-    assert repository.load_webhook_results() == []
-    assert repository.load_defect_density() == {}
-    # Valid JSON of the wrong shape is not corrupt: nothing is quarantined.
-    assert sorted(p.name for p in tmp_path.iterdir()) == [
-        "analysis_results.json", "defect_density.json", "webhook_results.json",
-    ]
 
 
 def test_corrupt_json_is_quarantined_byte_for_byte_and_not_overwritten(tmp_path, caplog):
@@ -403,8 +395,12 @@ def _unmovable(monkeypatch):
     [
         ("read-fails", json.dumps([_result("OLD-1", 10, query=_MARKER)]).encode("utf-8")),
         ("corrupt-and-unmovable", f'[{{"bug_key": "OLD-1", "query": "{_MARKER}"'.encode()),
+        # PR14: valid JSON of the wrong shape that cannot be moved aside. Measured
+        # at 074a87f: True, and the object was replaced by the new record.
+        ("wrong-shape-and-unmovable",
+         json.dumps({"bug_key": "OLD-1", "query": _MARKER}).encode("utf-8")),
     ],
-    ids=["read-fails", "corrupt-and-unmovable"],
+    ids=["read-fails", "corrupt-and-unmovable", "wrong-shape-and-unmovable"],
 )
 @pytest.mark.parametrize(
     "name,write",
@@ -431,3 +427,127 @@ def test_a_writer_does_not_replace_a_file_it_could_not_read(
         "and writing would replace them."
     ), errors
     assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
+
+
+# ---------------------------------------------------------------------------
+# PR14 — valid JSON of the wrong shape (user decision (a), 2026-12-20)
+# ---------------------------------------------------------------------------
+# Measured at 074a87f: a result file holding valid JSON that is not an array
+# (an object, a string, a number, true, null) read as [] with nothing in the
+# log, and the next upsert or append wrote a single record over it and
+# returned True. A density map that was not an object read as {}, and was left
+# alone. Now all three are treated like corrupt JSON.
+
+_LIST_SHAPES = [
+    (f'{{"bug_key": "OLD-1", "query": "{_MARKER}"}}', "object"),
+    (f'"{_MARKER}"', "string"),
+    ("42", "number"),
+    ("-1.5", "number"),
+    ("true", "boolean"),
+    ("null", "null"),
+    ("{}", "object"),
+]
+_DENSITY_SHAPES = [
+    (f'[{{"{_MARKER}": 1}}]', "array"),
+    (f'"{_MARKER}"', "string"),
+    ("null", "null"),
+    ("[]", "array"),
+]
+_SHAPE_CASES = [
+    pytest.param(name, read, empty, expected, content, found, id=f"{label}-{index}-{found}")
+    for name, read, empty, expected, shapes, label in [
+        ("analysis_results.json", ResultsRepository.load_results, [], "array",
+         _LIST_SHAPES, "results"),
+        ("webhook_results.json", ResultsRepository.load_webhook_results, [], "array",
+         _LIST_SHAPES, "webhook"),
+        ("defect_density.json", ResultsRepository.load_defect_density, {}, "object",
+         _DENSITY_SHAPES, "density"),
+    ]
+    for index, (content, found) in enumerate(shapes)
+]
+
+
+def _warnings(caplog) -> list[str]:
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == LOGGER and record.levelno == logging.WARNING
+    ]
+
+
+def _moved_aside(directory: Path, name: str) -> list[Path]:
+    return [p for p in directory.iterdir() if p.name.startswith(f"{name}.corrupt-")]
+
+
+@pytest.mark.parametrize("name,read,empty,expected,content,found", _SHAPE_CASES)
+def test_valid_json_of_the_wrong_shape_is_quarantined_byte_for_byte(
+    tmp_path, caplog, name, read, empty, expected, content, found
+):
+    """Replaces PR12's test_a_file_of_the_wrong_shape_reads_as_empty_and_is_left_alone,
+    which pinned the measured behaviour this PR changes: "Valid JSON of the
+    wrong shape is not corrupt: nothing is quarantined." """
+    original = content.encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+
+    assert read(_repository(tmp_path)) == empty
+
+    files = sorted(p.name for p in tmp_path.iterdir())
+    assert len(files) == 1, files
+    assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
+    assert (tmp_path / files[0]).read_bytes() == original
+    # The path and the two JSON types, never a value from the file.
+    assert _warnings(caplog) == [
+        f"Unexpected JSON shape in {tmp_path / name}: expected {expected}, found {found}."
+    ]
+    assert any(message.startswith("Moved corrupt file to ") for message in _errors(caplog))
+    assert not [m for m in caplog.messages if _MARKER in m], caplog.messages
+
+
+@pytest.mark.parametrize(
+    "content",
+    [f'{{"bug_key": "OLD-1", "query": "{_MARKER}"}}', "null"],
+    ids=["object", "null"],
+)
+@pytest.mark.parametrize(
+    "name,write,read",
+    [
+        ("analysis_results.json", ResultsRepository.upsert_result, ResultsRepository.load_results),
+        ("webhook_results.json", ResultsRepository.append_webhook_result,
+         ResultsRepository.load_webhook_results),
+    ],
+    ids=["upsert", "append-webhook"],
+)
+def test_a_writer_moves_a_wrong_shape_file_aside_and_starts_a_new_one(
+    tmp_path, caplog, name, write, read, content
+):
+    original = content.encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+    repository = _repository(tmp_path)
+
+    assert write(repository, _result("NEW-1", 30)) is True
+
+    assert read(repository) == [_result("NEW-1", 30)]
+    moved = _moved_aside(tmp_path, name)
+    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert moved[0].read_bytes() == original
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([name, moved[0].name])
+    assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
+
+
+def test_after_a_wrong_shape_density_map_is_moved_aside_the_next_save_starts_a_new_file(
+    tmp_path,
+):
+    """The density map is derived data and save_defect_density does not read
+    first — as with corrupt JSON, the file is moved aside when it is read."""
+    original = b"[1, 2]"
+    (tmp_path / "defect_density.json").write_bytes(original)
+    repository = _repository(tmp_path)
+    density = {"Auth": {"bug_density": 0.1}}
+
+    assert repository.load_defect_density() == {}
+    assert repository.save_defect_density(density) is True
+
+    assert repository.load_defect_density() == density
+    moved = _moved_aside(tmp_path, "defect_density.json")
+    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert moved[0].read_bytes() == original

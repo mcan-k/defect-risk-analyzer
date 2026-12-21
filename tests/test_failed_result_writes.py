@@ -26,6 +26,10 @@ PR13 also quarantines a results file that is not valid UTF-8 (user decision 1a,
 2026-11-22) and refuses to write over a file it could not read (2a); what the
 endpoints answer in both cases is pinned at the end.
 
+PR14 (user decision (a), 2026-12-20) moves aside a file of valid JSON but the
+wrong shape the same way; the endpoints' answers do not change (measured at
+074a87f and pinned below the UTF-8 tests).
+
 The four tests that were xfail(strict) under K-E3 in PR12 are ordinary tests
 now, their assertions unchanged: design-neutral on purpose, they only require
 that a caller CAN tell an unsaved result from a saved one.
@@ -254,6 +258,58 @@ def test_a_results_file_that_is_not_utf8_is_quarantined_and_the_request_succeeds
     moved = _quarantined(tmp_path, bad_file)
     assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
     assert moved[0].read_bytes() == _NOT_UTF8
+
+
+# ---------------------------------------------------------------------------
+# Valid JSON of the wrong shape (PR14, user decision (a), 2026-12-20)
+# ---------------------------------------------------------------------------
+# Measured at 074a87f: every endpoint answered exactly as it does with no file
+# at all — same status, same body — and the three POSTs wrote over the file.
+# Now the file is moved aside like corrupt JSON. The answers must not change:
+# any change to an HTTP status code or body is a user decision first.
+
+_WRONG_SHAPE = b'{"bug_key": "OLD-1", "query": "kept, not overwritten"}'
+_WRONG_DENSITY = b'[{"Authentication": 1}]'
+
+
+def _plain_answer(directory: Path, monkeypatch, method: str, path: str, body):
+    monkeypatch.setattr(api, "analyzer", _service(_repository(directory)))
+    client = TestClient(api.app, raise_server_exceptions=False)
+    response = client.post(path, json=body) if method == "post" else client.get(path)
+    return response.status_code, _without_timestamps(response.json())
+
+
+@pytest.mark.parametrize(
+    "method,path,body,bad_file,content",
+    [
+        ("post", "/analyze", {"bug_key": "AP-1"}, "analysis_results.json", _WRONG_SHAPE),
+        ("post", "/analyze/bulk", {"bug_keys": ["AP-1", "AP-2"]}, "analysis_results.json",
+         _WRONG_SHAPE),
+        ("post", "/webhook/jira", WEBHOOK_BUG, "webhook_results.json", _WRONG_SHAPE),
+        ("get", "/results", None, "analysis_results.json", _WRONG_SHAPE),
+        ("get", "/results/webhook", None, "webhook_results.json", _WRONG_SHAPE),
+        ("get", "/risks", None, "defect_density.json", _WRONG_DENSITY),
+        ("get", "/blind-spots", None, "analysis_results.json", _WRONG_SHAPE),
+    ],
+    ids=["analyze", "analyze-bulk", "webhook", "results", "results-webhook", "risks",
+         "blind-spots"],
+)
+def test_a_wrong_shape_file_is_moved_aside_and_the_answer_is_unchanged(
+    monkeypatch, tmp_path, method, path, body, bad_file, content
+):
+    clean, shaped = tmp_path / "clean", tmp_path / "shaped"
+    clean.mkdir()
+    shaped.mkdir()
+    (shaped / bad_file).write_bytes(content)
+
+    expected = _plain_answer(clean, monkeypatch, method, path, body)
+    answer = _plain_answer(shaped, monkeypatch, method, path, body)
+
+    assert expected[0] == 200, f"precondition: {path} succeeds with no file, got {expected}"
+    assert answer == expected
+    moved = _quarantined(shaped, bad_file)
+    assert len(moved) == 1, sorted(p.name for p in shaped.iterdir())
+    assert moved[0].read_bytes() == content
 
 
 # ---------------------------------------------------------------------------

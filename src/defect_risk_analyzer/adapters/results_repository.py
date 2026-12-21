@@ -8,6 +8,10 @@ Corrupted files are quarantined rather than ignored: a file that is not valid
 JSON — or not valid UTF-8 — is renamed to `<name>.corrupt-<timestamp>` before an
 empty result is returned. Silently returning `[]` would let the next write
 replace a damaged — but possibly recoverable — history with a single record.
+Valid JSON of the wrong shape — anything but an array in the two result files,
+anything but an object in the density map — is set aside the same way, with a
+WARNING that names the path and the two JSON types but no value from the file.
+(Faz 6E-2, PR 14.)
 
 For the same reason the two writers that read before they write (results and
 webhook history) refuse to write when the read failed: a file that could not be
@@ -33,6 +37,21 @@ from typing import Any
 from defect_risk_analyzer import config
 
 logger = logging.getLogger(__name__)
+
+
+def _json_type(value: Any) -> str:
+    """The JSON name of a parsed value's type — for the log, never the value."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):  # before int: bool is a subclass of int
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "array"
+    return "object"
 
 
 class _UnreadableFile(Exception):
@@ -105,8 +124,8 @@ class ResultsRepository:
 
     def load_defect_density(self) -> dict[str, Any]:
         """Load the defect density map."""
-        data = self._read_json(self._defect_density_file)
-        return data if isinstance(data, dict) else {}
+        data = self._read_json(self._defect_density_file, dict)
+        return {} if data is None else data
 
     def save_defect_density(self, density: dict[str, Any]) -> bool:
         """Persist the defect density map."""
@@ -118,18 +137,18 @@ class ResultsRepository:
 
     def _read_json_list(self, path: Path) -> list[dict[str, Any]]:
         """Read a JSON array file, returning an empty list when unusable."""
-        data = self._read_json(path)
-        return data if isinstance(data, list) else []
+        data = self._read_json(path, list)
+        return [] if data is None else data
 
     def _read_list_for_update(self, path: Path) -> list[dict[str, Any]] | None:
         """The list a writer appends to, or None when the write must not happen.
 
-        None means the file exists but could not be read, or was corrupt and
-        could not be moved aside: writing would replace what is on disk with a
-        single record. The file is left as it is.
+        None means the file exists but could not be read, or was corrupt (or of
+        the wrong shape) and could not be moved aside: writing would replace
+        what is on disk with a single record. The file is left as it is.
         """
         try:
-            data = self._load(path)
+            data = self._load(path, list)
         except _UnreadableFile:
             logger.error(
                 "Did not write %s: its current contents could not be read, "
@@ -137,27 +156,30 @@ class ResultsRepository:
                 path,
             )
             return None
-        return data if isinstance(data, list) else []
+        return [] if data is None else data
 
-    def _read_json(self, path: Path) -> Any:
+    def _read_json(self, path: Path, expected: type) -> Any:
         """Read a JSON file, quarantining it if the contents are corrupt."""
         try:
-            return self._load(path)
+            return self._load(path, expected)
         except _UnreadableFile:
             return None
 
-    def _load(self, path: Path) -> Any:
-        """Read a JSON file. None when it does not exist or was quarantined.
+    def _load(self, path: Path, expected: type) -> Any:
+        """Read a JSON file whose top level must be `expected` (list or dict).
+
+        None when it does not exist or was quarantined: a file that is not
+        valid JSON, or valid JSON of another type, is moved aside.
 
         Raises:
             _UnreadableFile: it could not be opened or read, or it was corrupt
-                and could not be moved aside.
+                or of the wrong shape and could not be moved aside.
         """
         if not path.exists():
             return None
         try:
             with open(path, encoding="utf-8") as f:
-                return json.load(f)
+                data = json.load(f)
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             # UnicodeDecodeError is a ValueError, not a JSONDecodeError: bytes
             # that are not UTF-8 are as corrupt as text that is not JSON.
@@ -168,6 +190,20 @@ class ResultsRepository:
         except OSError as e:
             logger.error("Could not read %s: %s", path, e)
             raise _UnreadableFile(path) from e
+        if isinstance(data, expected):
+            return data
+        # Valid JSON of the wrong shape: taking it as empty would let the next
+        # write replace it with a single record (user decision (a), 2026-12-20).
+        # Only the two type names reach the log, never a value from the file.
+        logger.warning(
+            "Unexpected JSON shape in %s: expected %s, found %s.",
+            path,
+            _json_type(expected()),
+            _json_type(data),
+        )
+        if not self._quarantine(path):
+            raise _UnreadableFile(path)
+        return None
 
     @staticmethod
     def _quarantine(path: Path) -> bool:
