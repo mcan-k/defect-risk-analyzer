@@ -3471,6 +3471,32 @@ pip-audit kayıtları yine raporlar, ignore satırları kalır; değişen gerek�
 ("erişilemez, ölçüldü"). Davranış değişikliği olduğu için kendi testi ve
 mutasyonuyla ayrı bir PR'da gelir.
 
+**Azaltma uygulandı (2026-12-21, `guvenlik/orjson-azaltma`; sırası kullanıcı
+kararı (a), 2026-12-21).** `ui/app.py` importlardan sonra
+`pio.json.config.default_engine = "json"` diyor. plotly'yi `src/` altında
+yalnız `ui/app.py` içe aktarıyor (öteki üç sayfa, API, CLI ve servisler hiç);
+ayar süreç geneli olduğu için grafiklerin tek yolu kapanıyor. Ölçüldü (plotly
+7.2.0, streamlit 1.68.0; `plotly_chart.py:899` yine `plotly.io.to_json`):
+genel bakış çizilirken `orjson.dumps` ayarsız 10 çağrı (sahte veride beş grafik
+× 2; plotly önce ham nesneyi verir, `TypeError`'da temizleyip yeniden çağırır,
+yani grafik başına 1–2 ve veriye bağlı — mock verili Streamlit'te 8), ayarla 0.
+Kurulu paket değişmedi; plotly orjson **modülünü** motor ne olursa olsun yine
+yüklüyor (`plotly/io/_json.py:107`), yalnız `dumps` çağrısı bu yoldan çıktı.
+Bu yüzden ignore satırları kalıyor; değişen, iki `dumps` kaydının gerekçesi.
+
+İki motorun çıktısı bir yerde farklı (ölçüldü): `"json"` motoru tarih
+değerlerini sıfır mikrosaniyesiyle yazıyor (`2026-03-02T00:00:00.000000`),
+orjson yazmıyor (`2026-03-02T00:00:00`). Aynı an; yalnız haftalık trend
+grafiğinin x değerlerinde. Öteki dört grafik anlamca birebir. Kullanıcı kararı
+(A), 2026-12-21: fark kabul edildi, grafik kodu değişmedi. Tarayıcıda iki sürüm
+yan yana açıldı: plotly.js'in çözdüğü değerler, eksen aralıkları ve eksen
+etiketleri aynı. Testleri `tests/test_dashboard_values.py`'nin JSON motoru
+bölümünde: motor `"json"`; çizimde `dumps` 0 ve beş grafik; her grafik orjson
+motoruyla anlamca aynı, tek adlı istisna sıfır mikrosaniye eki ve yeri
+(`{"weekly": 4}`) sabit; plotly'yi içe aktaran `src` modülleri tam olarak
+`{ui/app.py}` — başka bir sayfaya grafik eklenirse bu bekçi kırmızıya döner ve
+ayarın yeri yeniden düşünülür. Mutasyonlar 11/11.
+
 **Ölçüldü (yerel, Windows, Python 3.11.9, depo dışında taze venv, CI'ın
 kurulum yolu).** `pip check` temiz; filelock 4.3.0, orjson 3.13.0. Yerel
 pip-audit kapısı rc 0: "taranan 136 paket; 7 kayit, 7 tekil bulgu", yani
@@ -3482,10 +3508,10 @@ uvloop). Yukarıdaki `orjson.dumps` ölçümü bu venv'de de aynı (iki çağrı
 | Borç | İşaret |
 |---|---|
 | **CVE-2026-111182** (GHSA-8w9h-qcf8-jg86, PYSEC-2026-4403), şiddet yok (GitHub "unreviewed") — `orjson.loads()` nesne anahtarlarını 64-bit hash'le önbelleğe alıyor ve çakışmada dizeleri karşılaştırmıyor; çakışan bir anahtar değeri yanlış alana yazdırabilir (CWE-328). 2.0.10–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda `loads` yolu yok (kaynaktan) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
-| **CVE-2026-111186** (GHSA-gxwc-9pfr-x84p, PYSEC-2026-4404), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` bir listeyi ya da tuple'ı varsayılan kompakt biçimde yazarken dizeler sonraki sayılara ayrılan yeri tüketebiliyor ve sayılar sınır denetimi olmadan yazılıyor (CWE-122). 3.12.0 ve 3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilebilir (ölçüldü)**: dashboard grafikleri plotly üzerinden `orjson.dumps`'ı kompakt biçimde çağırıyor; azaltma ayrı PR (aşağıdaki satır) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| **CVE-2026-111186** (GHSA-gxwc-9pfr-x84p, PYSEC-2026-4404), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` bir listeyi ya da tuple'ı varsayılan kompakt biçimde yazarken dizeler sonraki sayılara ayrılan yeri tüketebiliyor ve sayılar sınır denetimi olmadan yazılıyor (CWE-122). 3.12.0 ve 3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilemez (ölçüldü, 2026-12-21)**: dashboard grafikleri plotly'nin `"json"` motoruyla yazılıyor, çizimde `orjson.dumps` çağrısı 0 (`ui/app.py`; testi `tests/test_dashboard_values.py`). 2026-12-20'de erişilebilirdi (ölçüldü: grafikler `orjson.dumps`'ı kompakt biçimde çağırıyordu) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
 | **CVE-2026-111189** (GHSA-xx49-6mph-j9xm, PYSEC-2026-4405), şiddet yok (GitHub "unreviewed") — `orjson.loads()` C-bitişik bir `memoryview`'un bırakılıp bırakılmadığına bakmıyor; bırakılmış bir görünüm serbest belleği okutuyor (CWE-416). 3.5.0–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda `loads` yolu yok (kaynaktan) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
-| **CVE-2026-120506** (GHSA-x24x-6cph-g679, PYSEC-2026-4406), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` iç içe dizileri kompakt biçimde yazarken kapanış parantezleri çıktı tamponunun dışına yazılabiliyor (heap bozulması). 3.8.4–3.8.9 ve 3.10.6–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilebilir (ölçüldü)**, yukarıdaki dumps kaydıyla aynı yol; azaltma ayrı PR (aşağıdaki satır) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
-| orjson'un `dumps` yolu dashboard'da açık: plotly'nin `"auto"` motoru orjson'u seçiyor. Azaltma: uygulama girişinde `plotly.io.json.config.default_engine = "json"`, testi ve mutasyonuyla; ignore satırları kalır, gerekçe "erişilemez (ölçüldü)"ye döner | Sahibi **ayrı bir PR** (kullanıcı kararı (c), 2026-12-20); sırası açık soru ([DECISIONS](DECISIONS.md), "Açık sorular") |
+| **CVE-2026-120506** (GHSA-x24x-6cph-g679, PYSEC-2026-4406), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` iç içe dizileri kompakt biçimde yazarken kapanış parantezleri çıktı tamponunun dışına yazılabiliyor (heap bozulması). 3.8.4–3.8.9 ve 3.10.6–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilemez (ölçüldü, 2026-12-21)**, yukarıdaki dumps kaydıyla aynı yol ve aynı azaltma. 2026-12-20'de erişilebilirdi (ölçüldü) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| ~~orjson'un `dumps` yolu dashboard'da açık: plotly'nin `"auto"` motoru orjson'u seçiyor. Azaltma: uygulama girişinde `plotly.io.json.config.default_engine = "json"`, testi ve mutasyonuyla; ignore satırları kalır, gerekçe "erişilemez (ölçüldü)"ye döner~~ | **Kapandı (`guvenlik/orjson-azaltma`, 2026-12-21;** kullanıcı kararları (c) 2026-12-20, sıra (a) ve tarih farkı (A) 2026-12-21). Ayar `ui/app.py`'de, dört testi ve 11 mutasyonuyla; çizimde `orjson.dumps` 0 (ölçüldü). Ignore satırları kaldı; iki `dumps` kaydının gerekçesi "erişilemez (ölçüldü)" |
 | v1.0 orjson 3.13.0 ile çıkarsa düzeltmesiz dört kayıt sürüm notlarına girer, her birinin bu depodaki erişilebilirliğiyle (chromadb'nin üç kaydı gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıtlar o güne kadar kapandıysa satır silinir |
 
 ---
