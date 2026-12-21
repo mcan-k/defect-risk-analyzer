@@ -30,6 +30,11 @@ PR14 (user decision (a), 2026-12-20) moves aside a file of valid JSON but the
 wrong shape the same way; the endpoints' answers do not change (measured at
 074a87f and pinned below the UTF-8 tests).
 
+PR15 (user decisions (a), 1a and 2a, 2026-12-21) moves aside a result array
+with an element that is not an object, and a density map with a module value
+that is not an object. Unlike PR14 this changes answers — the ones the user
+approved, and only in these cases; pinned after the PR14 test.
+
 The four tests that were xfail(strict) under K-E3 in PR12 are ordinary tests
 now, their assertions unchanged: design-neutral on purpose, they only require
 that a caller CAN tell an unsaved result from a saved one.
@@ -310,6 +315,100 @@ def test_a_wrong_shape_file_is_moved_aside_and_the_answer_is_unchanged(
     moved = _quarantined(shaped, bad_file)
     assert len(moved) == 1, sorted(p.name for p in shaped.iterdir())
     assert moved[0].read_bytes() == content
+
+
+# ---------------------------------------------------------------------------
+# Elements that are not objects (PR15, user decisions (a), 1a, 2a, 2026-12-21)
+# ---------------------------------------------------------------------------
+# Measured at d03a320 with [1, "x"] in analysis_results.json: POST /analyze,
+# POST /webhook/jira and GET /blind-spots answered 500 with their fixed detail,
+# GET /risks a bare 500 "Internal Server Error", POST /analyze/bulk 200 with
+# both keys skipped (analyzed 0, results []), GET /results 200 with [1, "x"].
+# With it in webhook_results.json only GET /results/webhook differed: [1, "x"].
+# With {"Authentication": 1} in defect_density.json GET /risks answered 500.
+#
+# The user approved exactly these changes: each of those answers becomes the
+# answer with no file at all. Every other answer was already that one and must
+# stay so; the file is moved aside only by an endpoint that reads it.
+
+_BAD_ELEMENTS = b'[1, "x"]'
+_BAD_DENSITY_VALUE = b'{"Authentication": 1}'
+
+_ELEMENT_ENDPOINTS = [
+    # (method, path, body, reads analysis_results.json, reads webhook_results.json)
+    ("post", "/analyze", {"bug_key": "AP-1"}, True, False),
+    ("post", "/analyze/bulk", {"bug_keys": ["AP-1", "AP-2"]}, True, False),
+    ("post", "/webhook/jira", WEBHOOK_BUG, True, True),
+    ("get", "/results", None, True, False),
+    ("get", "/results/webhook", None, False, True),
+    ("get", "/risks", None, True, False),
+    ("get", "/blind-spots", None, True, False),
+]
+_ELEMENT_CASES = [
+    pytest.param(
+        method, path, body, bad_file,
+        reads_analysis if bad_file.startswith("analysis") else reads_webhook,
+        id=f"{bad_file.split('_')[0]}-{path.strip('/').replace('/', '-')}",
+    )
+    for bad_file in ("analysis_results.json", "webhook_results.json")
+    for method, path, body, reads_analysis, reads_webhook in _ELEMENT_ENDPOINTS
+]
+
+
+@pytest.mark.parametrize("method,path,body,bad_file,reads_it", _ELEMENT_CASES)
+def test_bad_elements_are_moved_aside_and_the_answer_is_the_no_file_answer(
+    monkeypatch, tmp_path, method, path, body, bad_file, reads_it
+):
+    clean, shaped = tmp_path / "clean", tmp_path / "shaped"
+    clean.mkdir()
+    shaped.mkdir()
+    (shaped / bad_file).write_bytes(_BAD_ELEMENTS)
+
+    expected = _plain_answer(clean, monkeypatch, method, path, body)
+    answer = _plain_answer(shaped, monkeypatch, method, path, body)
+
+    assert expected[0] == 200, f"precondition: {path} succeeds with no file, got {expected}"
+    assert answer == expected
+    moved = _quarantined(shaped, bad_file)
+    if reads_it:
+        assert len(moved) == 1, sorted(p.name for p in shaped.iterdir())
+        assert moved[0].read_bytes() == _BAD_ELEMENTS
+    else:
+        assert moved == [], sorted(p.name for p in shaped.iterdir())
+        assert (shaped / bad_file).read_bytes() == _BAD_ELEMENTS
+
+
+@pytest.mark.parametrize(
+    "method,path,body,after",
+    [
+        ("get", "/risks", None, "moved"),
+        # save_defect_density does not read first: the map is rewritten, as it
+        # was at d03a320, and nothing is moved aside.
+        ("post", "/analyze", {"bug_key": "AP-1"}, "rewritten"),
+    ],
+    ids=["risks", "analyze"],
+)
+def test_a_density_value_that_is_not_an_object_gives_the_no_file_answer(
+    monkeypatch, tmp_path, method, path, body, after
+):
+    clean, shaped = tmp_path / "clean", tmp_path / "shaped"
+    clean.mkdir()
+    shaped.mkdir()
+    (shaped / "defect_density.json").write_bytes(_BAD_DENSITY_VALUE)
+
+    expected = _plain_answer(clean, monkeypatch, method, path, body)
+    answer = _plain_answer(shaped, monkeypatch, method, path, body)
+
+    assert expected[0] == 200, f"precondition: {path} succeeds with no file, got {expected}"
+    assert answer == expected
+    moved = _quarantined(shaped, "defect_density.json")
+    if after == "moved":
+        assert len(moved) == 1, sorted(p.name for p in shaped.iterdir())
+        assert moved[0].read_bytes() == _BAD_DENSITY_VALUE
+    else:
+        assert moved == [], sorted(p.name for p in shaped.iterdir())
+        rewritten = json.loads((shaped / "defect_density.json").read_text(encoding="utf-8"))
+        assert rewritten == json.loads((clean / "defect_density.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------

@@ -11,7 +11,10 @@ replace a damaged — but possibly recoverable — history with a single record.
 Valid JSON of the wrong shape — anything but an array in the two result files,
 anything but an object in the density map — is set aside the same way, with a
 WARNING that names the path and the two JSON types but no value from the file.
-(Faz 6E-2, PR 14.)
+(Faz 6E-2, PR 14.) So is a result array with an element that is not an object,
+or a density map with a module value that is not an object — the whole file,
+valid records included; only the element type is checked, not the fields
+inside the objects. (Faz 6E-2, PR 15.)
 
 For the same reason the two writers that read before they write (results and
 webhook history) refuse to write when the read failed: a file that could not be
@@ -166,10 +169,11 @@ class ResultsRepository:
             return None
 
     def _load(self, path: Path, expected: type) -> Any:
-        """Read a JSON file whose top level must be `expected` (list or dict).
+        """Read a JSON file whose top level must be `expected` (list or dict)
+        and whose elements (list) or values (dict) must all be objects.
 
         None when it does not exist or was quarantined: a file that is not
-        valid JSON, or valid JSON of another type, is moved aside.
+        valid JSON, or valid JSON of another shape, is moved aside.
 
         Raises:
             _UnreadableFile: it could not be opened or read, or it was corrupt
@@ -191,16 +195,22 @@ class ResultsRepository:
             logger.error("Could not read %s: %s", path, e)
             raise _UnreadableFile(path) from e
         if isinstance(data, expected):
-            return data
+            # One level down (user decisions (a) and 2a, 2026-12-21): every
+            # element of a result array, every module value of the density map
+            # must be an object. Only the type is checked, not the fields
+            # inside. A mixed file goes aside whole: nothing is filtered out.
+            elements = data if isinstance(data, list) else data.values()
+            others = sorted({_json_type(e) for e in elements if not isinstance(e, dict)})
+            if not others:
+                return data
+            wanted = f"{_json_type(expected())} of objects"
+            found = f"{_json_type(data)} containing {', '.join(others)}"
+        else:
+            wanted, found = _json_type(expected()), _json_type(data)
         # Valid JSON of the wrong shape: taking it as empty would let the next
         # write replace it with a single record (user decision (a), 2026-12-20).
-        # Only the two type names reach the log, never a value from the file.
-        logger.warning(
-            "Unexpected JSON shape in %s: expected %s, found %s.",
-            path,
-            _json_type(expected()),
-            _json_type(data),
-        )
+        # Only JSON type names reach the log, never a value (or a key) from the file.
+        logger.warning("Unexpected JSON shape in %s: expected %s, found %s.", path, wanted, found)
         if not self._quarantine(path):
             raise _UnreadableFile(path)
         return None

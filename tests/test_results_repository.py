@@ -33,6 +33,13 @@ WARNING that names the path and the two JSON types, never a value. PR12 had
 pinned the opposite ("nothing is quarantined"): the next write then replaced
 the file with a single record. Pinned at the end of this file.
 
+PR15 (6E-2, user decisions (a), 1a and 2a, 2026-12-21) goes one level down:
+a result array with an element that is not an object, or a density map with a
+module whose value is not an object, is the wrong shape too and is moved
+aside the same way — the whole file, valid records included, nothing filtered
+out. Only the element TYPE is checked; the fields inside the objects are not
+(v1.1). Pinned after the PR14 tests.
+
 Whether a caller learns that a write failed is tested where the callers are
 (tests/test_failed_result_writes.py, tests/test_dashboard_pages.py).
 
@@ -399,8 +406,14 @@ def _unmovable(monkeypatch):
         # at 074a87f: True, and the object was replaced by the new record.
         ("wrong-shape-and-unmovable",
          json.dumps({"bug_key": "OLD-1", "query": _MARKER}).encode("utf-8")),
+        # PR15: an array with an element that is not an object, unmovable.
+        # Measured at d03a320: upsert raised AttributeError, append returned
+        # True and added the record next to the bad elements.
+        ("elements-and-unmovable",
+         json.dumps([{"bug_key": "OLD-1", "query": _MARKER}, 1]).encode("utf-8")),
     ],
-    ids=["read-fails", "corrupt-and-unmovable", "wrong-shape-and-unmovable"],
+    ids=["read-fails", "corrupt-and-unmovable", "wrong-shape-and-unmovable",
+         "elements-and-unmovable"],
 )
 @pytest.mark.parametrize(
     "name,write",
@@ -551,3 +564,165 @@ def test_after_a_wrong_shape_density_map_is_moved_aside_the_next_save_starts_a_n
     moved = _moved_aside(tmp_path, "defect_density.json")
     assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
     assert moved[0].read_bytes() == original
+
+
+# ---------------------------------------------------------------------------
+# PR15 — elements that are not objects (user decisions (a), 2a, 2026-12-21)
+# ---------------------------------------------------------------------------
+# Measured at d03a320: a result array such as [1, "x"] read back as it was,
+# with nothing in the log; upsert_result raised AttributeError on it and
+# append_webhook_result added the new record next to the bad elements. A
+# density map whose module value was not an object read back as it was too.
+# Now the whole file is moved aside like any other wrong shape — a mixed array
+# included, its valid records with it: nothing is filtered out. The log names
+# the path and the JSON types of the offending elements, never a value (a
+# density key is a module name from the file, so it stays out as well).
+
+_OBJECT = {"bug_key": "OLD-1", "query": _MARKER, "risk_score": 10}
+
+_ELEMENT_CASES = [
+    # Listed out of order and with a repeat: the types are named once, sorted.
+    pytest.param([_MARKER, 1, 2], "number, string", id="string-and-numbers"),
+    pytest.param([_OBJECT, 1], "number", id="mixed-object-and-number"),
+    pytest.param([None], "null", id="null"),
+    pytest.param([[{"bug_key": "OLD-1"}]], "array", id="nested-array"),
+    pytest.param([_MARKER], "string", id="string"),
+    pytest.param([True], "boolean", id="boolean"),
+]
+
+_DENSITY_VALUE_CASES = [
+    pytest.param({"Authentication": 1}, "number", id="number"),
+    pytest.param({"Authentication": None}, "null", id="null"),
+    pytest.param({"Authentication": [1]}, "array", id="array"),
+    pytest.param({_MARKER: _MARKER}, "string", id="string"),
+    pytest.param({"Authentication": {"bug_density": 0.1}, "Payment": True}, "boolean",
+                 id="mixed-object-and-boolean"),
+]
+
+_LIST_FILES = [
+    ("analysis_results.json", ResultsRepository.load_results),
+    ("webhook_results.json", ResultsRepository.load_webhook_results),
+]
+
+
+def _assert_moved_aside_alone(directory: Path, name: str, original: bytes) -> None:
+    files = sorted(p.name for p in directory.iterdir())
+    assert len(files) == 1, files
+    assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
+    assert (directory / files[0]).read_bytes() == original
+
+
+@pytest.mark.parametrize("content,found", _ELEMENT_CASES)
+@pytest.mark.parametrize("name,read", _LIST_FILES, ids=["results", "webhook"])
+def test_an_array_with_an_element_that_is_not_an_object_is_quarantined_whole(
+    tmp_path, caplog, name, read, content, found
+):
+    original = json.dumps(content).encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+
+    assert read(_repository(tmp_path)) == []
+
+    _assert_moved_aside_alone(tmp_path, name, original)
+    assert _warnings(caplog) == [
+        f"Unexpected JSON shape in {tmp_path / name}: "
+        f"expected array of objects, found array containing {found}."
+    ]
+    assert any(message.startswith("Moved corrupt file to ") for message in _errors(caplog))
+    assert not [m for m in caplog.messages if _MARKER in m], caplog.messages
+
+
+@pytest.mark.parametrize("content,found", _DENSITY_VALUE_CASES)
+def test_a_density_map_with_a_module_value_that_is_not_an_object_is_quarantined(
+    tmp_path, caplog, content, found
+):
+    name = "defect_density.json"
+    original = json.dumps(content).encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+
+    assert _repository(tmp_path).load_defect_density() == {}
+
+    _assert_moved_aside_alone(tmp_path, name, original)
+    assert _warnings(caplog) == [
+        f"Unexpected JSON shape in {tmp_path / name}: "
+        f"expected object of objects, found object containing {found}."
+    ]
+    assert not [m for m in caplog.messages if _MARKER in m], caplog.messages
+
+
+@pytest.mark.parametrize(
+    "content",
+    [[1, "x"], [_OBJECT, 1]],
+    ids=["number-and-string", "mixed-object-and-number"],
+)
+@pytest.mark.parametrize(
+    "name,write,read",
+    [
+        ("analysis_results.json", ResultsRepository.upsert_result, ResultsRepository.load_results),
+        ("webhook_results.json", ResultsRepository.append_webhook_result,
+         ResultsRepository.load_webhook_results),
+    ],
+    ids=["upsert", "append-webhook"],
+)
+def test_a_writer_moves_an_array_with_bad_elements_aside_and_starts_a_new_one(
+    tmp_path, caplog, name, write, read, content
+):
+    """The valid record of a mixed array goes aside with the rest, byte for
+    byte; it is not carried into the new file (user decision, 2026-12-21)."""
+    original = json.dumps(content).encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+    repository = _repository(tmp_path)
+
+    assert write(repository, _result("NEW-1", 30)) is True
+
+    assert read(repository) == [_result("NEW-1", 30)]
+    moved = _moved_aside(tmp_path, name)
+    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert moved[0].read_bytes() == original
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([name, moved[0].name])
+    assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
+
+
+def test_after_a_density_map_with_bad_values_is_moved_aside_the_next_save_starts_a_new_file(
+    tmp_path,
+):
+    original = json.dumps({"Authentication": 1}).encode("utf-8")
+    (tmp_path / "defect_density.json").write_bytes(original)
+    repository = _repository(tmp_path)
+    density = {"Auth": {"bug_density": 0.1}}
+
+    assert repository.load_defect_density() == {}
+    assert repository.save_defect_density(density) is True
+
+    assert repository.load_defect_density() == density
+    moved = _moved_aside(tmp_path, "defect_density.json")
+    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert moved[0].read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    "name,read,content",
+    [
+        ("analysis_results.json", ResultsRepository.load_results, [_OBJECT]),
+        ("analysis_results.json", ResultsRepository.load_results, []),
+        ("webhook_results.json", ResultsRepository.load_webhook_results, [_OBJECT]),
+        ("webhook_results.json", ResultsRepository.load_webhook_results, []),
+        ("defect_density.json", ResultsRepository.load_defect_density,
+         {"Authentication": {"bug_density": 0.1}}),
+        ("defect_density.json", ResultsRepository.load_defect_density, {}),
+    ],
+    ids=["results-objects", "results-empty", "webhook-objects", "webhook-empty",
+         "density-objects", "density-empty"],
+)
+def test_files_whose_elements_are_all_objects_are_read_as_they_are(
+    tmp_path, caplog, name, read, content
+):
+    """Guard: the element check leaves a well-formed file alone — and an empty
+    array or map has no element to object to."""
+    original = json.dumps(content).encode("utf-8")
+    (tmp_path / name).write_bytes(original)
+
+    assert read(_repository(tmp_path)) == content
+
+    assert [p.name for p in tmp_path.iterdir()] == [name]
+    assert (tmp_path / name).read_bytes() == original
+    assert not [r for r in caplog.records if r.name == LOGGER], caplog.messages
