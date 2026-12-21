@@ -85,6 +85,14 @@ class BugRiskResult(BaseModel):
         default="live_analysis",
         description="Origin: live_analysis, bulk_analysis, webhook.",
     )
+    persisted: bool = Field(
+        False,
+        description=(
+            "True when this result was saved to disk. A webhook result counts only "
+            "when both the analysis history and the webhook history were saved. "
+            "False also when nothing was meant to be saved (a skipped non-bug issue)."
+        ),
+    )
 
 
 class BulkAnalyzeResponse(BaseModel):
@@ -100,6 +108,14 @@ class BulkAnalyzeResponse(BaseModel):
     circuit_breaker_triggered: bool = Field(
         False,
         description="True if bulk analysis was halted by circuit breaker.",
+    )
+    persisted: bool = Field(
+        False,
+        description=(
+            "False when any result in `results` was not saved (see each result's "
+            "`persisted`); `analyzed` still counts it. True when every result was "
+            "saved, including when there are none."
+        ),
     )
 
 

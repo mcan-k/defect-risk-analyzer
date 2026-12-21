@@ -61,6 +61,10 @@ def render_single_analysis():
 
             if result:
                 display_analysis_result(result)
+                # The result stays on screen; what did not reach disk is said
+                # under it (6E-2 PR13).
+                if result.get("persisted") is False:
+                    st.warning(t("analysis.not_saved"))
 
 
 def render_bulk_analysis():
@@ -121,6 +125,14 @@ def render_bulk_analysis():
                             )
                         ):
                             display_analysis_result(r)
+
+                    unsaved = [
+                        r.get("bug_key") or "?"
+                        for r in result.get("results", [])
+                        if r.get("persisted") is False
+                    ]
+                    if unsaved:
+                        st.warning(t("analysis.bulk.not_saved", bug_keys=", ".join(unsaved)))
     else:
         st.info(t("analysis.no_bugs"))
 

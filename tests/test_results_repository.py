@@ -16,23 +16,34 @@ the service relies on:
     overwritten by the next write;
   * a write that fails returns False and logs; it never raises.
 
-What is NOT pinned here: that a failed write reaches nobody but the log, and
-that a write failing part way leaves a truncated file behind. Both are known
-defects, measured in 6E-2 PR12 (KNOWN-DEBT, "Failed result writes are logged,
-not surfaced"); they are documented with xfail(strict) tests of their own, and
-their fix is a separate PR.
+PR13 (6E-2) added three contracts, pinned at the end of this file:
+
+  * a file that is not valid UTF-8 is quarantined like one that is not JSON
+    (user decision 1a, 2026-11-22);
+  * the two writers that read first refuse to write — False, file untouched —
+    when the read failed or a corrupt file could not be moved aside (2a);
+  * every write is atomic: a failure part way, an OSError from the final
+    replace or a value json cannot serialise (which still raises) leaves the
+    previous file byte for byte and no temporary file behind.
+
+Whether a caller learns that a write failed is tested where the callers are
+(tests/test_failed_result_writes.py, tests/test_dashboard_pages.py).
 
 Every repository gets explicit paths under tmp_path, so no test reads or writes
 config's data directory — except the one that checks the defaults, which only
 compares paths.
 """
 
+import builtins
 import json
 import logging
 import re
 from pathlib import Path
 
+import pytest
+
 from defect_risk_analyzer import config
+from defect_risk_analyzer.adapters import results_repository as results_repository_module
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
 
 LOGGER = "defect_risk_analyzer.adapters.results_repository"
@@ -255,3 +266,168 @@ def test_the_default_paths_come_from_config():
     assert repository._results_file == config.ANALYSIS_RESULTS_FILE
     assert repository._webhook_results_file == config.WEBHOOK_RESULTS_FILE
     assert repository._defect_density_file == config.DEFECT_DENSITY_FILE
+
+
+# ---------------------------------------------------------------------------
+# PR13 — atomic writes
+# ---------------------------------------------------------------------------
+
+_OLD = [_result("OLD-1", 10), _result("OLD-2", 20)]
+
+
+def _with_history(tmp_path: Path) -> tuple[ResultsRepository, bytes]:
+    repository = _repository(tmp_path)
+    for result in _OLD:
+        assert repository.upsert_result(result) is True
+    return repository, (tmp_path / "analysis_results.json").read_bytes()
+
+
+def test_a_successful_write_leaves_no_temporary_file(tmp_path):
+    repository, _ = _with_history(tmp_path)
+
+    assert repository.append_webhook_result(_result("AP-1", 10)) is True
+    assert repository.save_defect_density({"Auth": {"bug_density": 0.1}}) is True
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "analysis_results.json",
+        "defect_density.json",
+        "webhook_results.json",
+    ]
+
+
+def test_a_value_json_cannot_serialise_raises_and_leaves_the_file_as_it_was(tmp_path):
+    """Measured at f9fb47a: the TypeError left the file cut short, and the next
+    read quarantined it — the two results before it were gone. It still raises
+    (it is a bug, not a disk problem), but the file is no longer touched."""
+    repository, before = _with_history(tmp_path)
+
+    with pytest.raises(TypeError):
+        repository.upsert_result({"bug_key": "AP-9", "value": object()})
+
+    assert (tmp_path / "analysis_results.json").read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["analysis_results.json"]
+    assert repository.load_results() == _OLD
+
+
+def test_a_replace_that_fails_returns_false_and_leaves_the_file_as_it_was(
+    tmp_path, monkeypatch, caplog
+):
+    repository, before = _with_history(tmp_path)
+
+    def refuse(source, destination):
+        raise PermissionError(13, "Permission denied", str(destination))
+
+    monkeypatch.setattr(results_repository_module.os, "replace", refuse)
+
+    assert repository.upsert_result(_result("AP-9", 90)) is False
+
+    assert (tmp_path / "analysis_results.json").read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["analysis_results.json"]
+    assert any(message.startswith("Failed to write ") for message in _errors(caplog))
+
+
+# ---------------------------------------------------------------------------
+# PR13 — a file that is not valid UTF-8 (user decision 1a, 2026-11-22)
+# ---------------------------------------------------------------------------
+
+_NOT_UTF8 = b'[{"bug_key": "OLD-1", "query": "\xff\xfe not utf-8"}]'
+
+
+@pytest.mark.parametrize(
+    "name,read,empty",
+    [
+        ("analysis_results.json", ResultsRepository.load_results, []),
+        ("webhook_results.json", ResultsRepository.load_webhook_results, []),
+        ("defect_density.json", ResultsRepository.load_defect_density, {}),
+    ],
+    ids=["results", "webhook", "density"],
+)
+def test_a_file_that_is_not_utf8_is_quarantined_byte_for_byte(
+    tmp_path, caplog, name, read, empty
+):
+    """Measured at f9fb47a: UnicodeDecodeError was not caught — every read of
+    the file raised, and nothing was moved aside."""
+    (tmp_path / name).write_bytes(_NOT_UTF8)
+
+    assert read(_repository(tmp_path)) == empty
+
+    files = sorted(p.name for p in tmp_path.iterdir())
+    assert len(files) == 1
+    assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
+    assert (tmp_path / files[0]).read_bytes() == _NOT_UTF8
+    assert any(message.startswith("Corrupt JSON in ") for message in _errors(caplog))
+
+
+def test_after_a_not_utf8_file_is_quarantined_the_next_write_starts_a_new_file(tmp_path):
+    repository = _repository(tmp_path)
+    (tmp_path / "analysis_results.json").write_bytes(_NOT_UTF8)
+
+    assert repository.upsert_result(_result("AP-2", 10)) is True
+
+    assert repository.load_results() == [_result("AP-2", 10)]
+    (moved,) = [p for p in tmp_path.iterdir() if ".corrupt-" in p.name]
+    assert moved.read_bytes() == _NOT_UTF8
+
+
+# ---------------------------------------------------------------------------
+# PR13 — a writer does not replace what it could not read (user decision 2a)
+# ---------------------------------------------------------------------------
+# Measured at f9fb47a: when the read failed (OSError) or a corrupt file could
+# not be moved aside, the writer took the history as empty and wrote a single
+# record over it, returning True.
+
+# A value that must not reach the log; only the path does.
+_MARKER = "VALUE-THAT-STAYS-OUT-OF-THE-LOG"
+
+
+def _unreadable(monkeypatch):
+    real_open = builtins.open
+
+    def refuse_reads(file, mode="r", *args, **kwargs):
+        if not set(mode) & set("wxa+"):
+            raise PermissionError(13, "Permission denied", str(file))
+        return real_open(file, mode, *args, **kwargs)
+
+    monkeypatch.setattr(results_repository_module, "open", refuse_reads, raising=False)
+
+
+def _unmovable(monkeypatch):
+    def refuse(self, destination):
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "rename", refuse)
+
+
+@pytest.mark.parametrize(
+    "condition,content",
+    [
+        ("read-fails", json.dumps([_result("OLD-1", 10, query=_MARKER)]).encode("utf-8")),
+        ("corrupt-and-unmovable", f'[{{"bug_key": "OLD-1", "query": "{_MARKER}"'.encode()),
+    ],
+    ids=["read-fails", "corrupt-and-unmovable"],
+)
+@pytest.mark.parametrize(
+    "name,write",
+    [
+        ("analysis_results.json", ResultsRepository.upsert_result),
+        ("webhook_results.json", ResultsRepository.append_webhook_result),
+    ],
+    ids=["upsert", "append-webhook"],
+)
+def test_a_writer_does_not_replace_a_file_it_could_not_read(
+    tmp_path, monkeypatch, caplog, condition, content, name, write
+):
+    (tmp_path / name).write_bytes(content)
+    (_unreadable if condition == "read-fails" else _unmovable)(monkeypatch)
+    repository = _repository(tmp_path)
+
+    assert write(repository, _result("NEW-1", 30)) is False
+
+    assert (tmp_path / name).read_bytes() == content
+    assert [p.name for p in tmp_path.iterdir()] == [name]
+    errors = _errors(caplog)
+    assert errors[-1] == (
+        f"Did not write {tmp_path / name}: its current contents could not be read, "
+        "and writing would replace them."
+    ), errors
+    assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
