@@ -63,9 +63,12 @@ are green on main by construction; their red was observed only under mutation
 (docs/KNOWN-DEBT.md, "Faz 6D-6 eki"). Their job starts with the bumps.
 `test_bars_in_a_stack_share_one_offset_group` (6D-6b) is the exception: it is
 red on Plotly 5 by design, so reverting the Plotly 7 bump on its own turns it
-red. That bump and this test are reverted as a pair.
+red. That bump and this test are reverted as a pair. The JSON-engine section at
+the end is the second exception: two of its tests are red on an app.py that
+does not set the engine, so that setting and those tests revert as a pair.
 """
 
+import ast
 import base64
 import json
 import os
@@ -679,3 +682,177 @@ def test_rendering_raises_no_future_or_deprecation_warning(fake_dashboard, scrip
         at = _render(script)
 
     assert not at.exception, [f"{e.value}" for e in at.exception]
+
+
+# ---------------------------------------------------------------------------
+# Plotly's JSON engine: no chart goes through orjson.dumps
+# ---------------------------------------------------------------------------
+#
+# orjson 3.13.0 is installed (a mandatory dependency of chromadb 0.6.3) with
+# four advisories and no fixed release; two are in dumps() and its default
+# compact output (docs/KNOWN-DEBT.md, CVE-2026-111186 and CVE-2026-120506).
+# Plotly's default engine "auto" picks orjson whenever it is importable, and
+# streamlit serialises every chart with plotly.io.to_json — measured 2026-12-20:
+# two orjson.dumps calls per chart. app.py sets the engine to "json", which
+# takes dumps off that path. orjson itself stays installed and is still
+# imported by plotly (plotly/io/_json.py loads the module whatever the engine);
+# only the call goes.
+
+
+@pytest.fixture(scope="module")
+def engine_watch(fake_dashboard) -> dict:
+    """app.py rendered once from Plotly's default engine, orjson.dumps watched.
+
+    The engine is put back to "auto" first, so whether app.py sets it is
+    measured here rather than inherited from an earlier render in this
+    process. Everything patched is restored.
+    """
+    import orjson
+    import plotly.io
+
+    dumps_calls: list = []
+    serialised: list = []
+    real_dumps = orjson.dumps
+    real_to_json = plotly.io.to_json
+
+    def watched_dumps(*args, **kwargs):
+        dumps_calls.append(kwargs.get("option"))
+        return real_dumps(*args, **kwargs)
+
+    def watched_to_json(figure, *args, **kwargs):
+        text = real_to_json(figure, *args, **kwargs)
+        serialised.append((figure, text))
+        return text
+
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(plotly.io.json.config, "default_engine", "auto")
+        mp.setattr(orjson, "dumps", watched_dumps)
+        mp.setattr(plotly.io, "to_json", watched_to_json)
+        at = _render("app.py")
+        engine_after = plotly.io.json.config.default_engine
+    finally:
+        mp.undo()
+
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+    return {
+        "at": at,
+        "dumps_calls": dumps_calls,
+        "serialised": serialised,
+        "engine_after": engine_after,
+        "real_to_json": real_to_json,
+    }
+
+
+@pytest.mark.slow
+def test_the_overview_sets_plotly_to_the_stdlib_json_engine(engine_watch):
+    assert engine_watch["engine_after"] == "json"
+
+
+@pytest.mark.slow
+def test_no_chart_is_serialised_by_orjson(engine_watch):
+    """Zero dumps calls, and not because nothing was drawn: all five charts."""
+    assert len(_specs(engine_watch["at"])) == len(EXPECTED_CHARTS["app.py"])
+    assert len(engine_watch["serialised"]) == len(EXPECTED_CHARTS["app.py"])
+    assert engine_watch["dumps_calls"] == []
+
+
+@pytest.mark.slow
+def test_each_chart_reads_the_same_as_under_orjson(engine_watch):
+    """The engine changes how a chart is written, never what it says.
+
+    Every figure the page sent is serialised again with the orjson engine and
+    compared after json.loads, so whitespace or escaping may differ but no
+    value, key or order inside a list may.
+
+    ONE NAMED EXCEPTION (measured 2026-12-21, plotly 7.2.0; user's decision
+    (A) the same day). The "json" engine writes a datetime with its zero
+    microseconds, '2026-03-02T00:00:00.000000'; orjson drops them,
+    '2026-03-02T00:00:00'. Same instant. Only that suffix is removed before
+    comparing, and only where it is exactly six zeros: a non-zero fraction,
+    any other format or any other field still has to match. Where it happens
+    is pinned too — the weekly chart's four x values — so the exception
+    cannot spread, and a Plotly that stops writing the suffix is noticed.
+    """
+    serialised = engine_watch["serialised"]
+    to_json = engine_watch["real_to_json"]
+
+    assert len(serialised) == len(EXPECTED_CHARTS["app.py"])
+    dropped = {}
+    for figure, sent in serialised:
+        ours, ours_dropped = _drop_zero_microseconds(json.loads(sent))
+        theirs, theirs_dropped = _drop_zero_microseconds(
+            json.loads(to_json(figure, validate=False, engine="orjson"))
+        )
+        assert ours == theirs, (_kind(ours), _first_difference(ours, theirs))
+        assert theirs_dropped == 0, _kind(theirs)
+        if ours_dropped:
+            dropped[_kind(ours)] = ours_dropped
+
+    assert dropped == {"weekly": 4}
+
+
+_ZERO_MICROSECONDS = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.000000")
+
+
+def _drop_zero_microseconds(value):
+    """`value` with every exact '….000000' datetime cut to seconds, and how many."""
+    if isinstance(value, str):
+        match = _ZERO_MICROSECONDS.fullmatch(value)
+        return (match.group(1), 1) if match else (value, 0)
+    if isinstance(value, dict):
+        pairs = {key: _drop_zero_microseconds(item) for key, item in value.items()}
+        return {key: pair[0] for key, pair in pairs.items()}, sum(
+            pair[1] for pair in pairs.values()
+        )
+    if isinstance(value, list):
+        pairs = [_drop_zero_microseconds(item) for item in value]
+        return [pair[0] for pair in pairs], sum(pair[1] for pair in pairs)
+    return value, 0
+
+
+def _first_difference(left, right, path="$"):
+    """Where two decoded JSON values first differ, and both sides there."""
+    if type(left) is not type(right):
+        return path, left, right
+    if isinstance(left, dict):
+        for key in sorted(set(left) | set(right)):
+            if key not in left or key not in right:
+                return f"{path}.{key}", left.get(key, "<absent>"), right.get(key, "<absent>")
+            found = _first_difference(left[key], right[key], f"{path}.{key}")
+            if found:
+                return found
+        return None
+    if isinstance(left, list):
+        if len(left) != len(right):
+            return f"{path} (length)", len(left), len(right)
+        for index, (a, b) in enumerate(zip(left, right, strict=True)):
+            found = _first_difference(a, b, f"{path}[{index}]")
+            if found:
+                return found
+        return None
+    return None if left == right else (path, left, right)
+
+
+def test_only_the_overview_imports_plotly():
+    """The engine is set in app.py, so app.py must be the only chart page.
+
+    A module elsewhere under src/ that imports plotly could draw a chart the
+    setting does not cover (another page runs without app.py). Red here means:
+    move the setting to where it covers both, then extend this list.
+    """
+    package = Path(config.__file__).resolve().parent
+    importers = set()
+    for path in package.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                names = [node.module]
+            else:
+                continue
+            if any(name == "plotly" or name.startswith("plotly.") for name in names):
+                importers.add(path.relative_to(package).as_posix())
+
+    assert importers == {"ui/app.py"}

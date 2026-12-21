@@ -59,6 +59,11 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **K-G3(a)** · 2026-10-23 · Bir PR'ı yeni `main`'e göre yeniden koşturmak
   için kendi PR'ımız kapatılıp açılır, Dependabot PR'ında "@dependabot
   rebase" yazılır. "Re-run" eski ref'i kullanır.
+  *Not (denetleyici, 2026-12-21):* kapat/aç, merge'ten hemen sonra yapılırsa
+  GitHub eski `main`'le koşturabiliyor; birkaç dakika beklenir. Ölçüldü: #93'ün
+  2026-12-20T21:27Z koşusu, #94'ün merge'ünden 2,5 dakika sonra, aralığı
+  "f9fb47a..b3a4450" (eski `main`) ve 37 kayıtla kırmızı; 21:33Z'deki koşu
+  yeni tabanla yeşil.
 - **K-G4(a)** · 2026-10-23 · Dependabot'un açtığı PR'a dokunulmaz.
 - 2026-12-20 · orjson'un dört açığı (CVE-2026-111182, -111186, -111189,
   -120506) düzeltme yokken pip-audit istisnasında; gerekçe KNOWN-DEBT'te.
@@ -68,6 +73,17 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **(c)** · 2026-12-20 · orjson'un `dumps` tarafındaki iki kaydı dashboard'un
   plotly grafik yolunda erişilebilir (ölçüldü). İstisna şimdi girer; azaltma
   (plotly motoru `json`) ayrı bir PR'da, testiyle gelir.
+- **(a)** · 2026-12-21 · Sıra: #92'nin merge'ü ve K-V → orjson azaltma PR'ı
+  (plotly 7.2.0 üzerinde) → 6E-2'nin kalanı (dizi olmayan JSON → ui/results
+  ve cli testleri → api.py HTTP testleri). "Açık sorular"dan taşındı.
+- **(A)** · 2026-12-21 · `"json"` motoru tarihleri sıfır mikrosaniyesiyle
+  yazıyor (`….000000`), orjson yazmıyor; aynı an, yalnız haftalık trend
+  grafiğinde. Fark kabul edildi; grafik kodu değişmez. Test yalnız bu eki,
+  adıyla ve yeriyle, karşılaştırmadan önce siler; öteki her alan katı.
+- 2026-12-21 · Azaltma uygulandı: `ui/app.py`'de
+  `pio.json.config.default_engine = "json"`; çizimde `orjson.dumps` 0
+  (ölçüldü). Ignore satırları kalır; iki `dumps` kaydının gerekçesi
+  KNOWN-DEBT'te "erişilemez (ölçüldü)".
 
 ## Ortam
 
@@ -236,5 +252,4 @@ taşınır.
 - **K-E6** · Gerçek API ölçümü, kullanıcının yerelinde (yaklaşık 15 çağrı).
 - **K-E6b** · Ağ envanterinin yöntemi.
 - **Faz 7** · 7a/7b bölünmesi.
-- **orjson azaltması** · Ayrı PR'ın (plotly motoru `json`) sırası ve fazı.
 - **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.

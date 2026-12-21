@@ -16,9 +16,11 @@
 #
 # orjson 3.13.0 (2026-12-20, PR13'ün CI'ı): dört kayıt, hiçbirinde düzeltme
 # sürümü yok ve PyPI'da 3.13.0'dan yeni sürüm yok. orjson'u chromadb 0.6.3
-# zorunlu bağımlılık olarak istiyor; kaldırılamaz. chromadb'nin üçünden farkı:
-# dumps tarafındaki iki kayıt dashboard'un plotly grafik yolunda erişilebilir
-# (ölçüldü); azaltması ayrı bir PR. Düzeltme yayımlanınca hedefli tazelemeyle
+# zorunlu bağımlılık olarak istiyor; kaldırılamaz. dumps tarafındaki iki kayıt
+# 2026-12-20'de dashboard'un plotly grafik yolunda erişilebilirdi (ölçüldü);
+# 2026-12-21'den beri erişilemez: ui/app.py plotly'yi "json" motoruna çeviriyor,
+# çizimde orjson.dumps 0 (ölçüldü). Paket kurulu kaldığı için pip-audit yine
+# raporlar ve satırlar kalır. Düzeltme yayımlanınca hedefli tazelemeyle
 # kaldırılır; kapının "bayat ignore"u o gün satırları sildirir.
 ignore = [
   # chromadb 0.6.3
