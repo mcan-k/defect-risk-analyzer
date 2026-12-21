@@ -18,6 +18,7 @@ import html
 
 import pandas as pd
 import plotly.express as px
+import plotly.io as pio
 import streamlit as st
 
 from defect_risk_analyzer.ui.i18n import t
@@ -31,6 +32,14 @@ from defect_risk_analyzer.ui.theme import (
     risk_color_map,
     risk_level_label,
 )
+
+# Charts are serialised with the standard library, not orjson. orjson 3.13.0
+# is installed (chromadb needs it) with two unfixed advisories in dumps(), and
+# Plotly's default engine "auto" would route every st.plotly_chart through it.
+# This page is the only one that draws charts, and the setting is process-wide.
+# docs/KNOWN-DEBT.md, CVE-2026-111186 / CVE-2026-120506;
+# tests/test_dashboard_values.py, the JSON-engine section.
+pio.json.config.default_engine = "json"
 
 bootstrap()
 
