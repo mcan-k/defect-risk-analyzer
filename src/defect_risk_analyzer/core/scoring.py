@@ -53,6 +53,28 @@ def get_risk_level(score: int) -> str:
 
 
 # =============================================================================
+# Open or closed
+# =============================================================================
+
+#: Status names that mean "closed" when Jira's status category is not known.
+CLOSED_STATUSES: frozenset[str] = frozenset({"done", "closed", "resolved"})
+
+
+def _is_closed(bug: dict[str, Any]) -> bool:
+    """Whether a bug is finished: by Jira's status category, else by its name.
+
+    Every Jira status, a team's own ones included, belongs to one of three
+    categories with fixed keys: "new", "indeterminate" and "done". The name can
+    be anything ("Won't Do") in any language. A bug without a known category —
+    the sample data, a bugs.json from before 6E-3a — is judged by its name.
+    """
+    category = bug.get("status_category")
+    if category in ("new", "indeterminate", "done"):
+        return category == "done"
+    return bug.get("status", "").lower() in CLOSED_STATUSES
+
+
+# =============================================================================
 # Module Statistics
 # =============================================================================
 
@@ -132,10 +154,7 @@ def calculate_module_stats(
 
     for module, bugs_in_module in module_bugs.items():
         total = len(bugs_in_module)
-        open_bugs = sum(
-            1 for b in bugs_in_module
-            if b.get("status", "").lower() not in ("done", "closed", "resolved")
-        )
+        open_bugs = sum(not _is_closed(b) for b in bugs_in_module)
         closed_bugs = total - open_bugs
         open_ratio = open_bugs / total if total > 0 else 0
 
