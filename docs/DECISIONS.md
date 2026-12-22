@@ -253,6 +253,12 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - Karantina adındaki saniye çözünürlüklü damga v1.1 bilinen sınır. K-E9
     uygulaması (denetleyici); "güvenli taraf" öncülü yalnız Windows'ta
     ölçüldü (KNOWN-DEBT).
+- 2026-12-22:
+  - **(a)** Karantina adındaki saniye çözünürlüklü damga v1.1'de kalır,
+    öncülü düzeltilerek: Linux'ta aynı saniyedeki ikinci karantina ilk
+    kopyayı ezebilir; pratikte aynı dosyanın bir saniye içinde iki kez
+    bozulmasını gerektirir. Python belgesi; Linux'ta ölçülmedi
+    (KNOWN-DEBT). 6E-2 PR16.
 
 ## Faz 7 ve sonrası
 
