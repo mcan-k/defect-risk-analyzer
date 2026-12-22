@@ -208,8 +208,8 @@ def calculate_risk_score(module_name: str, module_stats: dict[str, Any]) -> int:
              adjusted  = base_score × open_ratio_factor × trend_multiplier × volume_factor
              clamped   = clamp(adjusted, 0, 100)
 
-    Volume factor prevents modules with 1-2 bugs from reaching CRITICAL.
-    You need statistical significance (3+ bugs) for a high confidence score.
+    Volume factor lowers the score of modules with fewer than 4 bugs. It is
+    not a cap: two recent, open Highest bugs still reach CRITICAL (82).
 
     Args:
         module_name: Name of the module. Currently unused by the formula —
