@@ -958,9 +958,15 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
 bulunan küçük test boşlukları" ve "Failed result writes are logged, not
 surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
 
-- [ ] `api.py`'nin kalan HTTP testleri: `/analyze`, webhook, `/patterns`,
+- [x] `api.py`'nin kalan HTTP testleri: `/analyze`, webhook, `/patterns`,
       duplicates ve `/blind-spots`'un 500 dışındaki yolları, ve testi
-      olmayan sekiz uç.
+      olmayan sekiz uç. Yapıldı: 6E-2 PR18, `3b65413` + `055eebd` (2026-12-22).
+      Kanıt: `tests/test_api_endpoints.py`, 78 durum + 10 `xfail(strict)`;
+      `api.py` kapsamı satırda 125/145 → 145/145, dalda 6/10 → 10/10;
+      95 mutasyonun 95'i kırmızı (74'ünü önceki HTTP testleri görmüyordu),
+      öngörülen iki mutasyon daha hayatta kaldı. Ölçülen dört kusur
+      düzeltilmedi (K-E3(a); `KNOWN-DEBT.md`, "6E-2 PR18 HTTP testlerinde
+      ölçülen kusurlar").
 - [x] `adapters/results_repository.py` testleri: var olan dosyanın
       okunması, karantina, `upsert_result`, `append_webhook_result`,
       `save_defect_density`, `_write_json`. Yapıldı: 6E-2 PR12, `28f2633`
@@ -991,6 +997,15 @@ surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
       `tests/test_llm_output_validation.py`, 92 durum + 2 sayfa testi (83'ü
       düzeltmeden önce kırmızı); üç ucun durum kodu ve gövdesi aynı;
       22 mutasyonun 22'si kırmızı, 23.'sü eşdeğer.
+
+**6E-2 kapandı (2026-12-22; kullanıcı kararı (a), 2026-11-22) — 6E-2 PR18'in
+merge'üyle geçerli.** Yukarıdaki altı kutu ve 6E kapsamının 6E-2 kutuları
+kanıtla işaretli (K-E8). PR'lar: PR1 #73, PR2 #74, PR3 #75, PR4 #76, PR4b #77,
+PR4c #78 (2026-11-11 – 11-13); PR5 #80, PR6 #82, PR7 #83, PR8 #84, PR9 #85,
+PR10 #86, PR11 #87 (2026-11-16 – 11-22); kalanı PR12 #89, PR13 #93, PR14 #96,
+PR15 #97, PR16 #99, PR17 #100 (2026-11-22 – 12-22) ve PR18. Kararların belge
+PR'ı #88. Kapanış 6E'nin bütününü kapsamıyor: doğrulama soruları (6E-3 ve
+sonrası) açık.
 
 #### Doğrulama soruları
 
