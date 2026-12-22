@@ -263,10 +263,7 @@ def _days_since(date_str: str, now: datetime) -> int:
     A date that cannot be read counts as 0 days.
     """
     try:
-        if "T" in date_str:
-            created = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-        else:
-            created = datetime.fromisoformat(date_str)
+        created = datetime.fromisoformat(date_str)
         reference = now if created.tzinfo is not None else now.astimezone().replace(tzinfo=None)
         delta = reference - created
         return max(0, delta.days)
