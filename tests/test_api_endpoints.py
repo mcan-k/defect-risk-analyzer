@@ -12,6 +12,9 @@ the success bodies, startup, and the API key on every route — every earlier HT
 test of an endpoint's body overrides the key dependency, so dropping it from a
 route turned almost nothing red.
 
+FOUR DEFECTS MEASURED WHILE WRITING IT are xfail(strict) at the end (K-E3): the
+fix is another PR's, and what the claims ask for fits more than one fix.
+
 THE REAL KEY CHECK RUNS. Requests carry X-API-Key against a synthetic
 config.API_KEY instead of overriding the dependency.
 
@@ -831,3 +834,76 @@ def test_running_the_module_starts_uvicorn_on_the_configured_address(run_as_main
             {"host": "127.0.0.9", "port": 9111, "reload": True},
         )
     ]
+
+
+# ---------------------------------------------------------------------------
+# Defects measured at a0828c3, not fixed here (K-E3)
+# ---------------------------------------------------------------------------
+
+_DEBT = "KNOWN-DEBT.md, '6E-2 PR18 HTTP testlerinde ölçülen kusurlar'"
+
+
+@pytest.mark.xfail(strict=True, reason=f"bare 500 on a malformed webhook issue: {_DEBT}")
+@pytest.mark.parametrize(
+    "fields",
+    [None, {"issuetype": None}, {"issuetype": {"name": None}}, {"components": ["x"]}],
+    ids=["fields-null", "issuetype-null", "issuetype-name-null", "component-not-an-object"],
+)
+def test_a_malformed_webhook_issue_gets_an_answer_the_api_wrote(client, fields):
+    """Today the AttributeError escapes before the endpoint's try block: the
+    caller gets a plain-text "Internal Server Error" and the api logger nothing.
+    Any status will do, as long as it is JSON like every other answer."""
+    body = _webhook(**(fields or {}))
+    if fields is None:
+        body["issue"]["fields"] = None
+
+    response = client.post("/webhook/jira", json=body)
+
+    assert response.headers["content-type"] == "application/json", response.text
+
+
+@pytest.mark.xfail(strict=True, reason=f"a webhook answered 500 is saved anyway: {_DEBT}")
+@pytest.mark.parametrize(
+    "key,summary", [("AP-9", None), ("AP-9", 5), (9, "Login fails")],
+    ids=["summary-null", "summary-number", "key-number"],
+)
+def test_a_webhook_that_is_answered_with_an_error_leaves_no_record(client, key, summary):
+    """Today BugRiskResult refuses the type after both histories were written:
+    500, and the record stays. 6E-2 PR17 checks the LLM's fields before the
+    write, not the ones the webhook brings."""
+    body = _webhook(summary=summary)
+    body["issue"]["key"] = key
+
+    status = client.post("/webhook/jira", json=body).status_code
+    records = client.get("/results").json() + client.get("/results/webhook").json()
+
+    assert status == 200 or records == [], (status, len(records))
+
+
+@pytest.mark.xfail(strict=True, reason=f"a failed reload is half applied: {_DEBT}")
+@pytest.mark.parametrize("value", ["", "abc"], ids=["empty", "not-a-number"])
+def test_a_reload_that_fails_changes_no_setting(client, write_env, monkeypatch, value):
+    """Today config.reload() assigns as it goes and float(GROQ_SLEEP) raises in
+    the middle: a plain-text 500, the provider and the limit already new, the
+    mock mode still old, and the LLM provider not reset."""
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    write_env(LLM_PROVIDER="openai", GROQ_SLEEP=value)
+
+    status = client.post("/reload-config").status_code
+
+    assert status == 200 or config.LLM_PROVIDER == "groq", status
+
+
+@pytest.mark.xfail(strict=True, reason=f"python -m ignores API_HOST/API_PORT: {_DEBT}")
+def test_running_the_module_reads_the_address_from_the_env_file(
+    run_as_main, write_env, monkeypatch
+):
+    """Today `__main__` reads config.API_HOST and API_PORT before config.init():
+    the defaults, whatever `.env` says. Only `python -m defect_risk_analyzer.api`
+    is affected; the documented command line names its own address."""
+    write_env(API_HOST="127.0.0.9", API_PORT="9111")
+    monkeypatch.setattr(config, "_initialized", False)
+
+    ((_, kwargs),) = run_as_main()
+
+    assert (kwargs["host"], kwargs["port"]) == ("127.0.0.9", 9111)
