@@ -269,7 +269,9 @@ class AnalysisService:
             # Simple keyword matching — enhanced by vector similarity below
             if module_name.lower() in query_lower:
                 score = self.calculate_risk_score(module_name, stats)
-                if score > best_score:
+                # "Was one named yet" is asked apart from the score: a named
+                # module that scores 0 is an answer, not a missing match.
+                if best_module is None or score > best_score:
                     best_score = score
                     best_module = module_name
 
