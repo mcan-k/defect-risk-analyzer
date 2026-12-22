@@ -333,6 +333,7 @@ def test_reload_config_answers_with_what_the_env_file_now_says(
     assert response.status_code == 200
     assert response.json() == {"status": "ok", **answer}
     assert "synthetic-" not in response.text + caplog.text, "a credential was shown"
+    assert KEY not in response.text + caplog.text, "the API key was shown"
 
 
 def test_reload_config_makes_the_next_analysis_use_a_new_provider(
