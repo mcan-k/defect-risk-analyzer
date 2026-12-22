@@ -44,9 +44,12 @@ def detect_blind_spots(
             which is what lets the two bug categories be pinned by a test at
             all — see tests/test_blind_spots.py. Keyword-only so the
             positional contract stays fixed when Phase 5B moves this module.
-            Pass an *aware* datetime: the bugs carry a Jira UTC offset, and
-            subtracting a naive reference from those raises TypeError, which
-            _days_since swallows into a silent 0.
+            Must be *aware*: the bugs carry a Jira UTC offset, and which
+            instant a naive reference means depends on the machine.
+
+    Raises:
+        ValueError: `now` has no UTC offset. Refused here because _days_since
+            would swallow the TypeError it causes and report 0 days for all.
 
     Returns:
         Dict with categorized blind spots:
@@ -63,6 +66,8 @@ def detect_blind_spots(
     # Resolved once rather than per bug, so a run that straddles midnight
     # cannot put two bugs on opposite sides of the 14-day staleness line.
     now = now or datetime.now(UTC)
+    if now.utcoffset() is None:
+        raise ValueError("detect_blind_spots() needs an aware `now` (with a UTC offset).")
 
     result = {
         "unanalyzed_risky_modules": _find_unanalyzed_risky_modules(
@@ -246,20 +251,16 @@ def _find_rising_unattended(
 def _days_since(date_str: str, now: datetime) -> int:
     """Calculate days since a given ISO date string, against a fixed reference.
 
-    `now` replaces what used to be `datetime.now(created.tzinfo)` inline. That
-    expression did two different things depending on the bug, and both are
-    preserved here:
+    `now` is aware; detect_blind_spots() refuses a naive one. The two kinds of
+    `created` are compared differently:
 
       * aware `created` (every real Jira timestamp, e.g. "+0300") compared
         against the same instant — aware minus aware is instant arithmetic, so
         the offset the reference carries does not matter;
       * naive `created` (no offset in the string) compared in local wall time,
-        which is what datetime.now(None) returned.
+        because the string does not say which offset it was written in.
 
-    The TypeError branch below is load-bearing and unchanged: passing a *naive*
-    `now` while the bugs are aware raises there and every result silently
-    becomes 0. Pinned in tests/test_blind_spots.py rather than fixed — this
-    commit changes no behaviour.
+    A date that cannot be read counts as 0 days.
     """
     try:
         if "T" in date_str:
