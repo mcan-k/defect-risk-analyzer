@@ -42,7 +42,7 @@ from defect_risk_analyzer import config
 logger = logging.getLogger(__name__)
 
 
-def _json_type(value: Any) -> str:
+def json_type(value: Any) -> str:
     """The JSON name of a parsed value's type — for the log, never the value."""
     if value is None:
         return "null"
@@ -200,13 +200,13 @@ class ResultsRepository:
             # must be an object. Only the type is checked, not the fields
             # inside. A mixed file goes aside whole: nothing is filtered out.
             elements = data if isinstance(data, list) else data.values()
-            others = sorted({_json_type(e) for e in elements if not isinstance(e, dict)})
+            others = sorted({json_type(e) for e in elements if not isinstance(e, dict)})
             if not others:
                 return data
-            wanted = f"{_json_type(expected())} of objects"
-            found = f"{_json_type(data)} containing {', '.join(others)}"
+            wanted = f"{json_type(expected())} of objects"
+            found = f"{json_type(data)} containing {', '.join(others)}"
         else:
-            wanted, found = _json_type(expected()), _json_type(data)
+            wanted, found = json_type(expected()), json_type(data)
         # Valid JSON of the wrong shape: taking it as empty would let the next
         # write replace it with a single record (user decision (a), 2026-12-20).
         # Only JSON type names reach the log, never a value (or a key) from the file.

@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Any
 
 from defect_risk_analyzer import config
-from defect_risk_analyzer.adapters.results_repository import ResultsRepository
+from defect_risk_analyzer.adapters.results_repository import ResultsRepository, json_type
 from defect_risk_analyzer.adapters.vector_store import VectorStore
 from defect_risk_analyzer.anonymizer import DataAnonymizer
 from defect_risk_analyzer.component_classifier import classify_bugs
@@ -44,6 +44,40 @@ from defect_risk_analyzer.prompt_templates import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: The result fields the LLM fills with a list. Together with `reasoning` they
+#: are every field a result takes from the answer; the rest is computed here.
+_LLM_LIST_FIELDS = ("affected_modules", "test_scenarios", "recommended_actions")
+
+
+def _llm_fields_are_valid(result: dict[str, Any]) -> bool:
+    """Whether the fields the LLM filled have the types a saved result needs.
+
+    A provider only guarantees that the answer is JSON. The types are the ones
+    `BugRiskResult` declares, stated again because the core does not import
+    api_models (tests/tools/core_boundary_check.py); a test keeps the two equal.
+
+    On a mismatch one WARNING names each wrong field with its expected and
+    found type, never a value. Nothing is repaired or coerced, and nothing is
+    raised: the caller skips the write and returns the result as it is, so every
+    endpoint answers as before and the dashboard shows it with its "not saved"
+    warning. (User decision 3a, 2026-12-22.)
+    """
+    wrong = []
+    if not isinstance(result["reasoning"], str):
+        wrong.append(f"reasoning expected string, found {json_type(result['reasoning'])}")
+    for field in _LLM_LIST_FIELDS:
+        value = result[field]
+        found = json_type(value)
+        if isinstance(value, list):
+            others = sorted({json_type(item) for item in value if not isinstance(item, str)})
+            if not others:
+                continue
+            found = f"array containing {', '.join(others)}"
+        wrong.append(f"{field} expected array of strings, found {found}")
+    if wrong:
+        logger.warning("LLM answer not saved: %s.", "; ".join(wrong))
+    return not wrong
 
 
 class BugNotFoundError(LookupError):
@@ -412,8 +446,11 @@ class AnalysisService:
                 "source": source,
             }
 
-            # Added after the write, so the flag itself is never on disk.
-            result["persisted"] = self._persist(result, module_stats)
+            # An answer with a field of the wrong type is not saved. The flag is
+            # added after the write, so it is never on disk itself.
+            result["persisted"] = _llm_fields_are_valid(result) and self._persist(
+                result, module_stats
+            )
 
         return result
 
@@ -470,6 +507,10 @@ class AnalysisService:
                 "analyzed_at": datetime.now().isoformat(),
                 "source": "webhook",
             }
+
+            if not _llm_fields_are_valid(result):
+                result["persisted"] = False
+                return result
 
             saved = self._persist(result, module_stats)
             saved_to_webhook_history = self._repository.append_webhook_result(result)

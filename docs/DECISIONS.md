@@ -273,7 +273,9 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     diske yazılması 6E'de, ayrı PR'da düzeltilir (6E-2 PR17), `api.py`'nin
     kalan HTTP testlerinden (PR18) önce. 2026-12-21 tarihli 3a dosyadan
     okunan alanlar için v1.1 olarak kalır; bu karar yazılan LLM çıktısı
-    için.
+    için. Uygulandı: 6E-2 PR17. Yanlış tür varsa kayıt yapılmaz, değer
+    taşımayan bir `WARNING` yazılır, değer dönüştürülmez; üç ucun durum
+    kodu ve gövdesi değişmez.
 
 ## Faz 7 ve sonrası
 
