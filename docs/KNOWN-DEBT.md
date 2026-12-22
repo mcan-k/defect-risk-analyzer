@@ -3296,7 +3296,7 @@ gözlenir.
 |---|---|
 | Yerel kurulum kısıt kullanmıyor: `Dockerfile`, `BASLAT.bat` ve README'nin komutları dolaylı paketleri serbest çözüyor; CI'ın denetlediği küme kullanıcının kurduğu küme değil | Sahibi **Faz 7**, kurulum yolu kararıyla (ROADMAP: "Kurulum yolu Faz 7'de kararlaştırılacak") |
 | Hash kilidi yok (`--require-hashes`); pip'in kısıt dosyalarındaki hash desteği ölçülmedi | Sahibi **Faz 7'nin v1.1 değerlendirmesi** (kullanıcı kararı, 2026-10-12) |
-| Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10). 2026-12-20'de üçüncü kez (filelock 4.3.0 ve orjson 3.13.0); orjson'da düzeltme yok, yolun ikinci kolu (ignore listesi ve gerekçe satırı) ilk kez kullanıldı — aşağıdaki "Tetikleyicinin üçüncü ateşlenmesi" |
+| Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10). 2026-12-20'de üçüncü kez (filelock 4.3.0 ve orjson 3.13.0); orjson'da düzeltme yok, yolun ikinci kolu (ignore listesi ve gerekçe satırı) ilk kez kullanıldı — aşağıdaki "Tetikleyicinin üçüncü ateşlenmesi". 2026-12-22'de dördüncü kez (pillow 13.0.0, düzeltme yok; yine ikinci kol) — aşağıdaki "Tetikleyicinin dördüncü ateşlenmesi" |
 | Üreteç uv 0.12.19'a sabit ve Dependabot uv'yi görmüyor (`requirements-dev.txt`'te değil, bilerek) | Tetikleyici: **yeniden üretim uv yüzünden başarısız olduğunda ya da Faz 7** |
 | Kısıt dosyası tazelenmedikçe bayatlar: dolaylı paketlerin yeni sürümleri gelmiyor | Tetikleyici: **her sürümden önce tam tazeleme** (`--upgrade`); ilki Faz 7'de, v1.0'dan önce (kullanıcı kararı, 2026-10-12) |
 
@@ -3513,6 +3513,41 @@ uvloop). Yukarıdaki `orjson.dumps` ölçümü bu venv'de de aynı (iki çağrı
 | **CVE-2026-120506** (GHSA-x24x-6cph-g679, PYSEC-2026-4406), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` iç içe dizileri kompakt biçimde yazarken kapanış parantezleri çıktı tamponunun dışına yazılabiliyor (heap bozulması). 3.8.4–3.8.9 ve 3.10.6–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilemez (ölçüldü, 2026-12-21)**, yukarıdaki dumps kaydıyla aynı yol ve aynı azaltma. 2026-12-20'de erişilebilirdi (ölçüldü) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
 | ~~orjson'un `dumps` yolu dashboard'da açık: plotly'nin `"auto"` motoru orjson'u seçiyor. Azaltma: uygulama girişinde `plotly.io.json.config.default_engine = "json"`, testi ve mutasyonuyla; ignore satırları kalır, gerekçe "erişilemez (ölçüldü)"ye döner~~ | **Kapandı (`guvenlik/orjson-azaltma`, 2026-12-21;** kullanıcı kararları (c) 2026-12-20, sıra (a) ve tarih farkı (A) 2026-12-21). Ayar `ui/app.py`'de, dört testi ve 11 mutasyonuyla; çizimde `orjson.dumps` 0 (ölçüldü). Ignore satırları kaldı; iki `dumps` kaydının gerekçesi "erişilemez (ölçüldü)" |
 | v1.0 orjson 3.13.0 ile çıkarsa düzeltmesiz dört kayıt sürüm notlarına girer, her birinin bu depodaki erişilebilirliğiyle (chromadb'nin üç kaydı gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıtlar o güne kadar kapandıysa satır silinir |
+
+### Tetikleyicinin dördüncü ateşlenmesi — düzeltmesi olmayan pillow (2026-12-22)
+
+**Ne oldu.** 6E-2 PR16'nın push öncesi yerel kapısı, bağımlılığa dokunmayan
+bir dalda kırmızıya döndü: yeni bulgu `pillow==13.0.0`, CVE-2026-137940
+(GHSA-rr9w-vmjp-9cg9). Kayıt GitHub'da 2026-12-22T00:26Z'de yayımlandı; aynı
+kapı kayıttan önce yeşildi. pillow `main`'in kısıt dosyasında da olduğu için
+açık her PR'ı etkiler; bu yüzden ayrı ve önce gelen bir PR (kullanıcı kararı
+1a, 2026-12-22).
+
+**Kayıt.** "reviewed", MODERATE (CVSS 4.0: 5.7), CWE-190. `PIL.ImageMath`'in
+tamsayı bölme ve mod işlemleri sıfıra bölmeyi denetliyor, `INT32_MIN / -1`'i
+denetlemiyor; işlem donanım istisnası veriyor ve süreç çöküyor. Etkilenen
+sürümler 13.0.0 ve öncesi. Düzeltme sürümü yok, PyPI'da 13.0.0'dan yeni sürüm
+yok (2026-12-22).
+
+**Kim istiyor.** Yalnız streamlit (1.68.0: `pillow<14,>=9.2.0`, extra
+işaretsiz, yani zorunlu). Kaldırılamaz. Üst sınır `<14` olduğu için 13.x'te
+gelecek bir düzeltme streamlit yükseltmesi gerektirmez.
+
+**Erişilebilirlik — erişilemez (ölçüldü, 2026-12-22).** `src/` PIL'i içe
+aktarmıyor ve kullanıcıdan görsel almıyor. Kurulu Python kodunda
+`ImageMath`'i içe aktaran modül yok, PIL'in kendisi dahil (metin araması,
+taze venv). Çalışma anı: Streamlit 127.0.0.1'de, depo dışı mock veriyle,
+`PIL.ImageMath` ve C modülü `PIL._imagingmath`'in içe aktarımını, `lambda_eval`,
+`unsafe_eval`, `binop` ve `unop` çağrılarını sayan bir casusla açıldı.
+Genel bakış (beş grafik), Analiz, Buglar ve Ayarlar gezildi: `PIL.Image`
+yüklü, iki modülün içe aktarımı **0**, çağrı **0**. Pozitif kontrol: aynı
+casus, `ImageMath.lambda_eval`'i bilerek çağıran bir süreçte içe aktarımı ve
+çağrıları saydı. LLM ve Jira çağrısı yapılmadı.
+
+| Borç | İşaret |
+|---|---|
+| **CVE-2026-137940** (GHSA-rr9w-vmjp-9cg9), MODERATE — `PIL.ImageMath`'in tamsayı bölme ve mod işlemleri `INT32_MIN / -1`'de donanım istisnası veriyor; hazırlanmış bir TIFF'ten gelen `I` kipli görüntü süreci çökertebilir (CWE-190). 13.0.0 ve öncesi, düzeltme yok. pillow'u streamlit zorunlu olarak istiyor (`<14,>=9.2.0`). Bu depoda **erişilemez (ölçüldü, 2026-12-22)**: dört sayfa açılırken `ImageMath` hiç içe aktarılmıyor, çağrı 0 | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package pillow==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
+| v1.0 pillow 13.0.0 ile çıkarsa düzeltmesiz kayıt sürüm notlarına girer, bu depodaki erişilebilirliğiyle (chromadb ve orjson gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıt o güne kadar kapandıysa satır silinir |
 
 ---
 
