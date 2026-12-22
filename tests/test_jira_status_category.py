@@ -70,7 +70,9 @@ def test_the_category_decides_whatever_the_status_is_called(jira, source, name, 
 )
 @pytest.mark.parametrize("name,is_open", [("Closed", 0), ("Open", 1)])
 def test_without_a_known_category_the_name_decides(jira, category, name, is_open):
-    assert _open(jira._normalize_issue(_issue(name, category))) == is_open
+    bug = jira._normalize_issue(_issue(name, category))
+    assert _open(bug) == is_open
+    assert isinstance(bug["status_category"], str), "GET /bugs: text, whatever Jira sent"
 
 
 @pytest.mark.parametrize("name,is_open", [("Closed", 0), ("RESOLVED", 0), ("Won't Do", 1)])

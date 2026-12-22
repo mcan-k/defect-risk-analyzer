@@ -7,7 +7,7 @@ the level thresholds, most of the status names, the order of the rising list, an
 the "Z" suffix all survived the full suite. Each test here turns one of them red.
 """
 
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 import pytest
 from test_blind_spots import NOW, _bug, _stats  # sibling module, not a package
@@ -71,3 +71,12 @@ def test_days_open_counts_from_the_instant_whatever_offset_wrote_it(created):
     """Both strings name one instant, exactly 14 days before 2026-04-01T09:00Z."""
     (bug,) = _spots([_bug("S-1", created=created)])["stale_bugs"]
     assert bug["days_open"] == 14
+
+
+def test_a_date_without_an_offset_is_this_machine_s_wall_time():
+    """An hour short of 14 days on the local clock, whatever offset `now` carries."""
+    local = NOW.astimezone().replace(tzinfo=None)
+    bug = _bug("S-1", priority="High", created=(local - timedelta(days=13, hours=23)).isoformat())
+    far_ahead = NOW.astimezone(timezone(timedelta(hours=14)))
+    (found,) = _spots([bug], now=far_ahead)["neglected_critical_bugs"]
+    assert found["days_open"] == 13
