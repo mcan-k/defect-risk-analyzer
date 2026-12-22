@@ -8,7 +8,7 @@ through it, and so does analyze_query at analysis_service.py:352.
 
 It has two ways of choosing a module and they behave nothing alike:
 
-    keyword  — the module *name* appears inside the query string
+    keyword  — the query names the module, as a word (tests/test_query_module_match.py)
     fallback — the most common component among vector-similar bugs
 
 Only the first is deterministic. The second reaches the vector store, which is
@@ -106,7 +106,7 @@ def test_a_module_named_in_the_query_is_matched_without_the_vector_store():
 
 
 def test_the_match_is_the_module_name_inside_the_query_not_the_reverse():
-    """`module_name.lower() in query_lower` — direction matters.
+    """The query has to name the module — direction matters.
 
     A query shorter than the module name cannot match, however obviously it
     refers to it. "auth" does not find "Authentication".

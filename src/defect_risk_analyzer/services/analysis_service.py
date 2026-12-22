@@ -29,7 +29,7 @@ from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository, json_type
 from defect_risk_analyzer.adapters.vector_store import VectorStore
 from defect_risk_analyzer.anonymizer import DataAnonymizer
-from defect_risk_analyzer.component_classifier import classify_bugs
+from defect_risk_analyzer.component_classifier import classify_bugs, mentions
 from defect_risk_analyzer.core import scoring
 from defect_risk_analyzer.llm_provider import (
     LLMError,
@@ -282,13 +282,12 @@ class AnalysisService:
             return (0, "LOW", "Unknown")
 
         # Find the module most relevant to the query
-        query_lower = query.lower()
         best_module = None
         best_score = 0
 
         for module_name, stats in module_stats.items():
-            # Simple keyword matching — enhanced by vector similarity below
-            if module_name.lower() in query_lower:
+            # Matched as a word — enhanced by vector similarity below
+            if mentions(query, module_name):
                 score = self.calculate_risk_score(module_name, stats)
                 # "Was one named yet" is asked apart from the score: a named
                 # module that scores 0 is an answer, not a missing match.

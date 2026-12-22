@@ -226,6 +226,15 @@ def _matches(text: str) -> list[tuple[int, int, str]]:
 # Classifier
 # =============================================================================
 
+def mentions(text: str, name: str) -> bool:
+    """Whether `text` names `name` as a word, with at most one inflection.
+
+    The keyword rule, for a name that is not a keyword: "API'ye" and "Payments"
+    name API and Payment, "capital" and "genellikle" do not name API and Genel.
+    """
+    return bool(_pattern(_normalize(name)).search(_normalize(text)))
+
+
 def classify_component(bug: dict[str, Any]) -> str:
     """
     Classify a bug into a component based on keyword matching.
