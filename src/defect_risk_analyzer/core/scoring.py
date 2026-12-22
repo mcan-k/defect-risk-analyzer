@@ -11,7 +11,7 @@ reproduce them exactly.
 """
 
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 # =============================================================================
@@ -56,6 +56,34 @@ def get_risk_level(score: int) -> str:
 # Module Statistics
 # =============================================================================
 
+TREND_WINDOW: timedelta = timedelta(days=30)
+
+
+def _is_recent(created: str, now: datetime) -> bool:
+    """Whether a bug was created inside the trend window that ends at `now`.
+
+    Compares instants, not texts. Until 6E-3a two ISO strings were compared
+    character by character, so a "+0300" timestamp met the machine's own wall
+    clock: a UTC container and a Turkish laptop disagreed for three hours about
+    every bug crossing the 30-day line.
+
+    A side without an offset is read as wall time: a naive `now` (the frozen
+    snapshots) meets the bug's own clock, a naive `created` this machine's.
+    A missing or unreadable date is not recent.
+    """
+    if not created:
+        return False
+    try:
+        moment = datetime.fromisoformat(created)
+    except ValueError:
+        return False
+    if now.tzinfo is None:
+        moment = moment.replace(tzinfo=None)
+    elif moment.tzinfo is None:
+        now = now.astimezone().replace(tzinfo=None)
+    return moment >= now - TREND_WINDOW
+
+
 def calculate_module_stats(
     bugs: list[dict[str, Any]],
     now: datetime | None = None,
@@ -91,7 +119,7 @@ def calculate_module_stats(
 
     # Resolved here rather than in the signature default, which would freeze
     # the value at import time and silently skew trends after midnight.
-    now = now or datetime.now()
+    now = now or datetime.now(UTC)
 
     # Group bugs by module/component
     module_bugs: dict[str, list[dict]] = {}
@@ -124,18 +152,8 @@ def calculate_module_stats(
         )
 
         # Trend detection: count bugs created in last 30 days vs older.
-        # Note: this compares two ISO strings lexicographically, not datetimes.
-        # Preserved deliberately — switching to parsed datetimes changes results
-        # for timezone-suffixed Jira timestamps.
-        thirty_days_ago = (now - timedelta(days=30)).isoformat()
-        recent_count = 0
-        old_count = 0
-        for b in bugs_in_module:
-            created = b.get("created", "")
-            if created and created >= thirty_days_ago:
-                recent_count += 1
-            else:
-                old_count += 1
+        recent_count = sum(_is_recent(b.get("created", ""), now) for b in bugs_in_module)
+        old_count = total - recent_count
 
         if recent_count > old_count:
             trend = "increasing"
