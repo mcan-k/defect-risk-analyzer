@@ -2260,3 +2260,42 @@ def test_a_saved_bulk_analysis_has_no_warning(monkeypatch, tmp_path):
     assert llm.calls == 2
     assert [r["bug_key"] for r in repository.load_results()] == ["AP-101", "AP-102"]
     assert not at.warning and not at.error
+
+
+def _answers(monkeypatch, llm, *modules):
+    """The LLM's next answers, differing only in `affected_modules`."""
+    queue = list(modules)
+    good = llm.analyze
+
+    def analyze(system_prompt, user_prompt):
+        return {**good(system_prompt, user_prompt), "affected_modules": queue.pop(0)}
+
+    monkeypatch.setattr(llm, "analyze", analyze)
+
+
+def test_an_analysis_with_a_wrong_type_is_shown_and_said_to_be_unsaved(monkeypatch, tmp_path):
+    """6E-2 PR17: measured at 0e53cf6, the result was drawn, written to disk
+    and nothing was said. It is still drawn; PR13's warning now covers it."""
+    at, repository, llm = _saved_analysis_page(monkeypatch, tmp_path)
+    _answers(monkeypatch, llm, None)
+
+    _run_single(at)
+
+    assert llm.calls == 1
+    assert repository.load_results() == []
+    assert [w.value for w in at.warning] == [_on_screen("analysis.not_saved")]
+    assert not at.error
+    assert any("stub reasoning" in m.value for m in at.markdown), "the result is gone"
+
+
+def test_a_bulk_analysis_names_only_the_bug_with_a_wrong_type(monkeypatch, tmp_path):
+    at, repository, llm = _saved_analysis_page(monkeypatch, tmp_path)
+    _answers(monkeypatch, llm, ["Authentication"], "Authentication")
+
+    _run_bulk(at)
+
+    assert llm.calls == 2
+    assert [r["bug_key"] for r in repository.load_results()] == ["AP-101"]
+    expected = _TR["analysis.bulk.not_saved"].format(bug_keys="AP-102")
+    assert [w.value for w in at.warning] == [expected.removeprefix("⚠️ ")]
+    assert len(at.expander) == 2, "the results are gone"
