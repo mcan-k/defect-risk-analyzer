@@ -953,8 +953,8 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
       (biri yalnız yeni katalog anahtarı yüzünden), bu PR'la yeşil; üçü
       regresyon. PR10'un öteki üç açık satırı v1.1 (karar 2a).
 
-*6E-2'nin kalanı (kullanıcı kararı 1a, 2026-11-22).* 6E-2 aşağıdaki beş kutu
-kanıtla kapanınca kapanır (K-E8). Kaynak: `KNOWN-DEBT.md`, "6E keşfinde
+*6E-2'nin kalanı (kullanıcı kararı 1a, 2026-11-22).* 6E-2 aşağıdaki altı kutu
+(altıncısı 2026-12-22'de eklendi, karar 3a) kanıtla kapanınca kapanır (K-E8). Kaynak: `KNOWN-DEBT.md`, "6E keşfinde
 bulunan küçük test boşlukları" ve "Failed result writes are logged, not
 surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
 
@@ -985,6 +985,12 @@ surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
       `xfail(strict)` testi savları değişmeden normal teste döndü; üç ucun
       yanıtında `persisted`, analiz sayfasında uyarı, atomik yazım; tam süit
       1146 passed / 0 xfailed.
+- [x] LLM'in yanlış türde verdiği alanlar (`reasoning`, `affected_modules`,
+      `test_scenarios`, `recommended_actions`) diske yazılmaz. Yapıldı: 6E-2
+      PR17, `8a641c5` (2026-12-22; kullanıcı kararı 3a, 2026-12-22). Kanıt:
+      `tests/test_llm_output_validation.py`, 92 durum + 2 sayfa testi (83'ü
+      düzeltmeden önce kırmızı); üç ucun durum kodu ve gövdesi aynı;
+      22 mutasyonun 22'si kırmızı, 23.'sü eşdeğer.
 
 #### Doğrulama soruları
 
