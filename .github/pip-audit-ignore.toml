@@ -5,7 +5,8 @@
 #
 # Gerekçe ve tetikleyici burada DEĞİL, docs/KNOWN-DEBT.md'de: her kimliğin
 # orada kendi `| **CVE-…** (GHSA-…)` satırı var (chromadb bölümü; orjson'un
-# dördü "Tetikleyicinin üçüncü ateşlenmesi" alt başlığında), ve
+# dördü "Tetikleyicinin üçüncü ateşlenmesi", pillow'unki "Tetikleyicinin
+# dördüncü ateşlenmesi" alt başlığında), ve
 # tests/test_pip_audit_gate.py bunu tutuyor. Bir kimlik eklemek o satırı
 # eklemeyi gerektirir.
 #
@@ -22,6 +23,13 @@
 # çizimde orjson.dumps 0 (ölçüldü). Paket kurulu kaldığı için pip-audit yine
 # raporlar ve satırlar kalır. Düzeltme yayımlanınca hedefli tazelemeyle
 # kaldırılır; kapının "bayat ignore"u o gün satırları sildirir.
+#
+# pillow 13.0.0 (2026-12-22, kullanıcı kararı 1a): bir kayıt
+# (GHSA-rr9w-vmjp-9cg9, MODERATE), düzeltme sürümü yok ve PyPI'da 13.0.0'dan
+# yeni sürüm yok. pillow'u streamlit zorunlu olarak istiyor
+# (`pillow<14,>=9.2.0`). Açık yalnız PIL.ImageMath'te; bu depoda erişilemez
+# (ölçüldü): dashboard'un dört sayfası açılırken ImageMath hiç içe
+# aktarılmıyor. Düzeltme yayımlanınca hedefli tazelemeyle kaldırılır.
 ignore = [
   # chromadb 0.6.3
   "CVE-2026-45830",
@@ -32,4 +40,6 @@ ignore = [
   "CVE-2026-111186",
   "CVE-2026-111189",
   "CVE-2026-120506",
+  # pillow 13.0.0
+  "CVE-2026-137940",
 ]

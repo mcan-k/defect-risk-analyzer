@@ -84,6 +84,11 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   `pio.json.config.default_engine = "json"`; çizimde `orjson.dumps` 0
   (ölçüldü). Ignore satırları kalır; iki `dumps` kaydının gerekçesi
   KNOWN-DEBT'te "erişilemez (ölçüldü)".
+- **1a** · 2026-12-22 · pillow'un düzeltmesi olmayan açığı (CVE-2026-137940)
+  ayrı bir güvenlik PR'ıyla, 6E-2 PR16'dan önce, pip-audit istisnasına girer.
+  Bu depoda erişilemez (ölçüldü); gerekçe KNOWN-DEBT'te. Tetikleyici:
+  düzeltme yayımlanınca hedefli tazelemeyle kaldırılır; her sürümden önce
+  kontrol edilir. Sürüm notlarına girer (orjson emsali).
 
 ## Ortam
 
