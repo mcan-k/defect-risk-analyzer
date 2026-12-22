@@ -136,7 +136,11 @@ def test_the_event_changes_no_loaded_bug_no_file_and_no_density(
     }
 
 
-def test_the_llm_is_told_the_module_the_bug_was_scored_by(service_with, sample):
+@pytest.mark.parametrize("anonymize", [True, False])
+def test_the_llm_is_told_the_module_the_bug_was_scored_by(
+    service_with, sample, monkeypatch, anonymize
+):
+    monkeypatch.setattr(config, "ANONYMIZE_DATA", anonymize)
     service = service_with(sample)
     service.analyze_bug_for_webhook(normalize_webhook_issue(_issue()))
     assert "Module/Component: Authentication" in service._llm.prompt

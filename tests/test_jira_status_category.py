@@ -53,7 +53,7 @@ def test_the_client_asks_jira_for_english_names(jira):
         ("Won't Do", "done", 0), ("Bitti", "done", 0), ("Done", "done", 0),
         ("Yapılacaklar", "new", 1), ("QA", "indeterminate", 1),
         # The category wins over the name in both directions.
-        ("Closed", "indeterminate", 1), ("Open", "done", 0),
+        ("Closed", "indeterminate", 1), ("Closed", "new", 1), ("Open", "done", 0),
     ],
 )
 def test_the_category_decides_whatever_the_status_is_called(jira, source, name, key, is_open):
