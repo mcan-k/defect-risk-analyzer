@@ -20,15 +20,16 @@ assertion circular.
 
 NOT PINNED HERE, on purpose: what happens when a stored result carries a
 field of the wrong type (an `analyzed_at` that is not a string, a module list
-that is a string) or a level or score that is not one of the four constants.
-Those are documented defects with their own owners in docs/KNOWN-DEBT.md —
-"risk_level_label tanınmayan seviyeyi ham HTML'e geçiriyor" and the field-type
-row of 6E-2 PR15 (user decision 3a) — and a test asserting today's output
-would turn them into a contract. The one exception is the unknown level's
-pass-through, which `risk_level_label`'s docstring states as deliberate.
-"""
+that is a string). That is the field-type row of 6E-2 PR15 in
+docs/KNOWN-DEBT.md, and a test asserting today's output would turn it into a
+contract. An unknown level's plain spelling is pinned, because
+`risk_level_label`'s docstring states the pass-through as deliberate.
 
-import copy
+ONE DEFECT IS RECORDED, not fixed (K-E3): a score or an unknown level read
+from an edited results file reaches the header's raw HTML unescaped. See the
+xfail(strict) test at the end and KNOWN-DEBT, "risk_level_label tanınmayan
+seviyeyi ham HTML'e geçiriyor".
+"""
 
 import pytest
 
@@ -45,17 +46,20 @@ LEVEL_COLOURS = {
 }
 UNKNOWN_COLOUR = "#666"
 
-FULL_RESULT = {
-    "bug_key": "AP-101",
-    "risk_level": "HIGH",
-    "risk_score": 72,
-    "reasoning": "Ödeme modülünde aynı hata üç kez görüldü.",
-    "affected_modules": ["Payment", "Checkout"],
-    "test_scenarios": ["Kartla ödeme", "İade akışı"],
-    "recommended_actions": ["Regresyon testini genişlet"],
-    "source": "groq",
-    "analyzed_at": "2026-12-22T10:11:12.345678+00:00",
-}
+
+def _full_result() -> dict:
+    """A fresh dict per call: a shared one would let a test that changes it hide the change."""
+    return {
+        "bug_key": "AP-101",
+        "risk_level": "HIGH",
+        "risk_score": 72,
+        "reasoning": "Ödeme modülünde aynı hata üç kez görüldü.",
+        "affected_modules": ["Payment", "Checkout"],
+        "test_scenarios": ["Kartla ödeme", "İade akışı"],
+        "recommended_actions": ["Regresyon testini genişlet", "Ödeme loglarını incele"],
+        "source": "groq",
+        "analyzed_at": "2026-12-22T10:11:12.345678+00:00",
+    }
 
 
 class _Screen:
@@ -107,7 +111,7 @@ def _header(score, colour, label):
 
 
 def test_a_full_result_is_drawn_in_this_order_and_in_these_columns(screen):
-    ui_results.display_analysis_result(FULL_RESULT)
+    ui_results.display_analysis_result(_full_result())
 
     assert screen.calls == [
         ("page", "markdown", _header(72, "#F97316", t("risk.level.high")), True),
@@ -122,6 +126,7 @@ def test_a_full_result_is_drawn_in_this_order_and_in_these_columns(screen):
         ("col1", "markdown", "- İade akışı", False),
         ("col2", "markdown", t("result.recommended_actions"), False),
         ("col2", "markdown", "- Regresyon testini genişlet", False),
+        ("col2", "markdown", "- Ödeme loglarını incele", False),
         ("page", "caption", t("result.footer", source="groq", date="2026-12-22T10:11:12")),
     ]
 
@@ -236,7 +241,7 @@ def test_only_the_header_may_carry_html(screen):
 def test_headings_and_level_follow_the_active_language(screen, monkeypatch):
     monkeypatch.setattr(i18n, "_active", "en")
 
-    ui_results.display_analysis_result(FULL_RESULT)
+    ui_results.display_analysis_result(_full_result())
 
     assert screen.calls[0][2].startswith("### Risk Score: ")
     assert screen.calls[0][2].endswith(">HIGH</span>")
@@ -245,8 +250,30 @@ def test_headings_and_level_follow_the_active_language(screen, monkeypatch):
 
 
 def test_the_result_is_left_as_it_was(screen):
-    result = copy.deepcopy(FULL_RESULT)
+    result = _full_result()
 
     ui_results.display_analysis_result(result)
 
-    assert result == FULL_RESULT
+    assert result == _full_result()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "KNOWN-DEBT, \"risk_level_label tanınmayan seviyeyi ham HTML'e geçiriyor\": "
+        "the header interpolates risk_score and an unknown risk_level unescaped"
+    ),
+)
+@pytest.mark.parametrize("field", ["risk_score", "risk_level"])
+def test_markup_in_a_stored_score_or_level_does_not_reach_the_page_as_html(screen, field):
+    """Measured in 6E-2 PR16; reachable only by editing a results file by hand.
+
+    The service computes both values itself, so neither an LLM answer nor a
+    request body can set them (measured on /analyze, /analyze/bulk and
+    /webhook/jira). Design-neutral: escaping, dropping or refusing the value
+    all satisfy it, only the raw tag in an HTML-enabled call does not.
+    """
+    ui_results.display_analysis_result({"risk_score": 5, "risk_level": "LOW", field: "<b>x</b>"})
+
+    html_bodies = [c[2] for c in screen.calls if c[1] == "markdown" and c[3]]
+    assert not any("<b>x</b>" in body for body in html_bodies)
