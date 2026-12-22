@@ -276,6 +276,22 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     için. Uygulandı: 6E-2 PR17. Yanlış tür varsa kayıt yapılmaz, değer
     taşımayan bir `WARNING` yazılır, değer dönüştürülmez; üç ucun durum
     kodu ve gövdesi değişmez.
+  - **(a)** Analiz sayfasının, LLM'in liste yerine sayı verdiği bir sonucu
+    çizerken `TypeError` ile düşmesi v1.1 (KNOWN-DEBT; 6E-2 PR17'de ölçüldü,
+    böyle bir kayıt diske yazılmıyor).
+  - **6E-2, PR18'in merge'üyle kapanır** ((a), 2026-11-22: son iş `api.py`'nin
+    kalan HTTP testleri). PR18'in ölçtüğü dört kusur düzeltilmedi (K-E3(a));
+    sahipleri 2a ve 3a (PR18), aşağıda.
+  - **1a (PR18)** Push edilmemiş PR18 dalı, sahte test anahtarı gizli bilgi
+    taramasında yanlış alarm vermesin diye `main`'den yeniden kuruldu; uzak
+    geçmiş değişmedi, `.gitleaks.toml`'a istisna eklenmedi.
+  - **2a (PR18)** Webhook gövdesinde beklenmeyen türler (düz metin 500; 500
+    ile yanıtlanıp yine de kaydedilen sonuç) v1.1: gelen yükün şema
+    doğrulaması, 2026-12-21 tarihli 3a'nın ailesi (KNOWN-DEBT).
+  - **3a (PR18)** `.env`'deki geçersiz `GROQ_SLEEP` ve
+    `python -m defect_risk_analyzer.api`'nin `API_HOST`/`API_PORT`'u
+    okumaması Faz 7 (kurulum/yapılandırma, K-E9). İkincisi `0.0.0.0`'a
+    bağlandığı için README'deki başlatma yönergesi yazılırken öncelikli.
 
 ## Faz 7 ve sonrası
 

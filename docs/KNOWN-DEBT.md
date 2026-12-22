@@ -420,8 +420,9 @@ dayandığı faz bayat.
   `dev` extra'sına taşıyor (bu dosyada "`chromadb` 1.x `fastapi`yi
   runtime'dan `dev` extra'sına taşıyor" satırı). Geçiş 6D-5 → v1.1.
 - **Sahibi v1.1** (büyük bağımlılık değişikliği; K-E9 kuralı).
-- Cümlenin son yarısı da bayat: `api.py`'nin HTTP davranışını test eden bir
-  test yok. Kaydı "`GET /blind-spots` sözleşmesi" bölümünde; sahibi 6E.
+- Cümlenin son yarısı da bayat: ~~`api.py`'nin HTTP davranışını test eden bir
+  test yok.~~ Kaydı "`GET /blind-spots` sözleşmesi" bölümünde; ~~sahibi 6E~~
+  6E-2 PR18'de kapandı (2026-12-22), 14 ucun HTTP testleri var.
 
 ---
 
@@ -640,8 +641,9 @@ route API anahtarı bağımlılığı taşıyor). Sözleşme servis seviyesinde 
   (2026-11-22):* K-E5(a) 2026-11-11'de verildi, api.py "küçük boşluklar"
   arasında sahipli kaldı; kalan HTTP testleri **6E-2**'de (kullanıcı kararı
   1a, 2026-11-22). Satırı: "6E keşfinde bulunan küçük test boşlukları".
-- `TestClient` artık pakette kullanılıyor (`tests/test_api_auth.py`), ama
-  `api.py`'nin kendisine değil.
+  **Kapandı (6E-2 PR18, 2026-12-22):** `tests/test_api_endpoints.py`.
+- `TestClient` artık pakette kullanılıyor (`tests/test_api_auth.py`), ~~ama
+  `api.py`'nin kendisine değil~~ 6E-2 PR5'ten beri `api.py` için de.
 - ~~`params`'ın ayrımlı birliğe çevrilmesine sahip yazılmadı. Kurala tek
   başına uymuyor; kullanıcı kararı bekliyor.~~ *Sahip (kullanıcı kararı,
   2026-11-10; depoya 2026-11-22'de yazıldı):* `params`'ın ayrımlı birliğe
@@ -3902,15 +3904,46 @@ bir test borcu. Sahipler K-E9 kuralıyla yazıldı (test borcu → 6E). ~~Hangi
 6E paketinde kapanacakları 6E-5'e kadar belirlenir.~~ *Paket (kullanıcı
 kararı 1a, 2026-11-22):* aşağıdaki dört açık satır **6E-2**'de kapanır;
 6E-2, bunlar ve "Failed result writes are logged, not surfaced" kaydı
-bitince kapanır (ROADMAP, 6E kapsamının açık kutuları).
+bitince kapanır (ROADMAP, 6E kapsamının açık kutuları). *6E-2 PR18
+(2026-12-22):* dördü de kapandı.
 
 | Borç | İşaret |
 |---|---|
-| `api.py`'nin HTTP davranışı test edilmiyor. Kapsam ölçümünde %0'dı: 137 satırın hiçbiri çalışmadı, çünkü testler modülü hiç import etmiyor. fastapi .venv'de kurulu (0.143.0) ve `TestClient` `tests/test_api_auth.py`'de kullanılıyor; engel, `api.py`'nin modül seviyesinde servis kurması. Ayrıntı: "`GET /blind-spots` sözleşmesi" bölümünün "Kalan borç"u. *Kısmen (2026-11-13, 6E-2 PR5):* ilk HTTP testi `tests/test_api_refresh.py`, yalnız `POST /refresh` (2 test; 6E-2 PR6'da 3); engel `monkeypatch` ile `api.analyzer` ve `dependency_overrides` ile aşıldı. Öteki 13 uç açık. *6E-2 PR7 (2026-11-17):* `POST /analyze`, `POST /webhook/jira`, `GET /patterns`, `GET /patterns/{bug_key}/duplicates` ve `GET /blind-spots`'un yalnız 500 dalları `tests/test_api_error_responses.py`'de (6 vaka). Bu beş ucun öteki yolları ve kalan sekiz uç açık | **6E-2** (test borcu; K-E9 kuralı; K-E5; paket: kullanıcı kararı 1a, 2026-11-22) |
+| ~~`api.py`'nin HTTP davranışı test edilmiyor. Kapsam ölçümünde %0'dı: 137 satırın hiçbiri çalışmadı, çünkü testler modülü hiç import etmiyor. fastapi .venv'de kurulu (0.143.0) ve `TestClient` `tests/test_api_auth.py`'de kullanılıyor; engel, `api.py`'nin modül seviyesinde servis kurması. Ayrıntı: "`GET /blind-spots` sözleşmesi" bölümünün "Kalan borç"u. *Kısmen (2026-11-13, 6E-2 PR5):* ilk HTTP testi `tests/test_api_refresh.py`, yalnız `POST /refresh` (2 test; 6E-2 PR6'da 3); engel `monkeypatch` ile `api.analyzer` ve `dependency_overrides` ile aşıldı. Öteki 13 uç açık. *6E-2 PR7 (2026-11-17):* `POST /analyze`, `POST /webhook/jira`, `GET /patterns`, `GET /patterns/{bug_key}/duplicates` ve `GET /blind-spots`'un yalnız 500 dalları `tests/test_api_error_responses.py`'de (6 vaka). Bu beş ucun öteki yolları ve kalan sekiz uç açık~~ — **Kapandı (6E-2 PR18, `3b65413` + `055eebd`, 2026-12-22):** `tests/test_api_endpoints.py` (78 durum + 10 `xfail(strict)`) 14 ucun hepsini `TestClient` ile sınıyor ve bugünkü yanıtları sabitliyor. "Kalan sekiz uç" sayısı bu PR'a kadar bayatlamıştı: PR12–PR17 `/health`, `/analyze/bulk`, `/risks`, `/results` ve `/results/webhook`'u dolaylı çalıştırıyordu. Hiç çalışmayan yollar `/analyze` 404 ve 429, webhook 400 ve 429, `/reload-config`, `/rate-limit`, `/bugs`, duplicates 200 ve 404, başlangıçta bug yükleme ve `python -m defect_risk_analyzer.api` idi. Asıl boşluk anahtardaydı: gövde testleri `require_api_key`'i override ettiği için bir uçtan anahtar şartı kalksa eski HTTP testleri 13 ucun 12'sinde yeşil kalıyordu; artık her uç gerçek bağımlılıkla sınanıyor ve uç listesi kapalı. Kapsam (tam süit, dal açık): `api.py` `a0828c3`'te satır 125/145, dal 6/10; bu PR'la 145/145 ve 10/10. `api_auth.py` iki ölçümde de 17/17 ve 8/8. Mutasyonlar (depo dışı klon): 95 kod mutasyonunun 95'i hedefini kırmızıya çevirdi, 74'ünü önceki HTTP testleri görmüyordu; öngörülen ikisi hayatta kaldı: `llm_semaphore`'un genişliği (servisin `_llm_lock`'u LLM çağrılarını zaten sıralıyor) ve kapanış günlük satırı. Yazarken ölçülen dört kusur aşağıda, "6E-2 PR18 HTTP testlerinde ölçülen kusurlar" | ~~**6E-2** (test borcu; K-E9 kuralı; K-E5; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
 | ~~`ui/service.call()`'ın hata dalları (`RateLimitError`, `LLMError`, `BugNotFoundError`, `ValueError`, genel `Exception`) hiç çalışmıyor: `ui/service.py:81–92`, 12 satır. 6E-2'nin 3. PR'ı (`OSError` hata sınırı, K-E4) bu fonksiyona bir dal ekleyecek~~ — **Kapandı (6E-2 PR3, 2026-11-11):** `tests/test_ui_service_call.py` her dalı ayrı sınıyor (`1b25521`): başarı, `RateLimitError`, `LLMError`, `BugNotFoundError`, `ValueError`, genel `Exception` ve yeni `OSError` dalı (iki istisnayla); hangi mesaj anahtarının gösterildiğini, dönüşün `None` olduğunu ve günlüğe yazan iki dalda ayrıntının günlükte kaldığını | ~~**6E** (test borcu; en geç 6E-2'nin 3. PR'ıyla birlikte değerlendirilir)~~ |
 | ~~`adapters/results_repository.py`'nin satır kapsamı %47.8, dal kapsamı %25'ti. Çalışmayan kısımlar:<br>• var olan bir dosyanın okunması: `_read_json`'ın `try` bloğu, bozuk JSON'da `_quarantine` ve `OSError` dalı;<br>• `upsert_result`, `append_webhook_result` ve `save_defect_density`;<br>• `_write_json`'ın tamamı.<br>Testler yalnız "dosya yok" yolundan geçiyor. "Failed result writes are logged, not surfaced" kaydının davranışı bu yolda~~ — **Kapandı (6E-2 PR12, 2026-11-22):** `tests/test_results_repository.py` (13 test, `28f2633`) her okuma ve yazma yolunu sınıyor: eksik ve biçimi yanlış dosya, bozuk JSON'un bayt bayt karantinası, taşınamayan karantina, okunamayan dosya, `upsert_result`'ın değiştirme ve ekleme kuralı, webhook geçmişi, yoğunluk haritası, eksik üst dizin, UTF-8 biçimi, başarısız yazımın `False` dönüşü, varsayılan yollar. Kapsam (tam süit, dal açık): `b7713e0`'da satır 32/67 (%47.8), dal 1/4 (%25); bu PR'la 67/67 ve 4/4 (%100). 17 mutasyonun 17'si hedef testini kırmızıya çevirdi. Başarısız yazımın kendisi yukarıdaki kayıtta `xfail(strict)` | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
 | ~~`ui/results.py`'nin satır kapsamı %12.9'du (`display_analysis_result`: 31 satırdan 27'si, 14 dalın hepsi çalışmıyor)~~ — **Kapandı (6E-2 PR16, `8b7b87f` + `cc288d6`, 2026-12-22):** `tests/test_ui_results.py` bugünkü çıktıyı sabitliyor: çağrı sırası ve sütunlar, dört seviyenin rengi ve etiketi, tanınmayan seviye, eksik ve boş alanlar, altbilginin saniyeye kesilmesi, yalnız başlığın HTML taşıması, dil, girdinin değişmemesi (16 durum; ayrıca "`risk_level_label` tanınmayan seviyeyi ham HTML'e geçiriyor" kusuru için 2 `xfail(strict)`). Kapsam (tam süit, dal açık): `01cd4b2`'de satır 25/31, dal 6/14 — 11-09'daki %12.9'dan yüksek, çünkü PR13'ün altı sayfa testi fonksiyonu yan etki olarak çalıştırıyordu ve çizilenden yalnız bir gerekçe satırını denetliyordu; bu PR'la 31/31 ve 14/14. 23 mutasyonun 23'ü hedefini kırmızıya çevirdi; ikisi ilk koşuda hayatta kalmıştı (tek aksiyonlu örnek ve testler arasında paylaşılan sözlük), testler düzeltildi | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
 | ~~`cli.py` %0'dı: `main()` hiç çağrılmıyor; `tests/test_entry_points.py` dosyayı yalnız statik okuyor. `dra --version` Faz 7'de eklenecek (kullanıcı kararı, 2026-11-10); bu satır bugünkü `main()`'in testi~~ — **Kapandı (6E-2 PR16, `ff71a47`, 2026-12-22):** `tests/test_cli.py` (7 durum): `config.init()` bir kez ve port okunmadan önce, Streamlit'in tam komut satırı, çalışma dizininden bağımsız mutlak yol, çıkış kodunun geri verilmesi, init hatasında başlatma olmaması, `python -m` yolu. Hiçbir süreç başlamıyor (`subprocess.call` sahte, `Popen` testi düşürür). Kapsam (tam süit, dal açık): `01cd4b2`'de satır 0/10, dal 0/2; bu PR'la 10/10 ve 2/2. 11 mutasyonun 10'u hedefini kırmızıya çevirdi; hayatta kalan (`.resolve()`'un kaldırılması) eşdeğer: içe aktarılan modülün `__file__`'ı zaten mutlak | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
+
+---
+
+## 6E-2 PR18 HTTP testlerinde ölçülen kusurlar
+
+**Where:** [`api.py`](../src/defect_risk_analyzer/api.py) (`jira_webhook`,
+`reload_config`, `__main__`), [`jira_client.py`](../src/defect_risk_analyzer/jira_client.py)
+(`normalize_webhook_issue`, `get_webhook_issue_type`),
+[`config.py`](../src/defect_risk_analyzer/config.py) (`reload`).
+
+6E-2 PR18 (2026-12-22) `api.py`'nin kalan HTTP testlerini yazarken ölçüldü:
+`a0828c3` kodu, sahte LLM, depo dışı klon ve geçici `DRA_BASE_DIR`. K-E3(a)
+gereği yalnız belgelendi: her satırın bir `xfail(strict=True)` testi var,
+`tests/test_api_endpoints.py`'nin sonunda; savlar düzeltmenin biçiminden
+bağımsız. İlk üçünün düzeltmesi bir HTTP yanıtını değiştirebilir, yani önce
+kullanıcı kararı (kalıcı `api.py` kuralı). Sahipler kullanıcı kararları 2a ve
+3a (2026-12-22).
+
+| Borç | İşaret |
+|---|---|
+| **Biçimi bozuk bir webhook issue'su düz metin 500 alıyor.** `issue.fields`, `issuetype` ya da `issuetype.name` `null` ise, ya da `components`'in ilk elemanı nesne değilse `AttributeError` uçtaki `try` bloğundan önce çıkıyor: yanıt JSON değil, "Internal Server Error" metni; sabit `detail` yok, `api` günlüğüne satır düşmüyor. Dosya yazılmıyor. `issue` `{}` ise sorun yok: "bug değil" diye atlanıyor. Gerçek Jira'nın böyle bir gövde gönderip göndermediği ölçülmedi. Test: `test_a_malformed_webhook_issue_gets_an_answer_the_api_wrote` (4 durum) | **v1.1** (kullanıcı kararı 2a, 2026-12-22: gelen yükün şema doğrulaması, 3a (2026-12-21) ailesi) |
+| **500 ile yanıtlanan bir webhook yine de kaydediliyor.** `summary` `null` ya da sayıysa, ya da `key` sayıysa `BugRiskResult` türü iki geçmiş yazıldıktan SONRA reddediyor: yanıt 500 "Webhook analysis failed; see server log.", kayıt `analysis_results.json`'da da `webhook_results.json`'da da kalıyor ve bir LLM isteği harcanıyor. 6E-2 PR17 yalnız LLM'in doldurduğu alanları yazımdan önce denetliyor, webhook'un getirdiklerini değil. `summary` `null` kaydından sonra `GET /results`, `/results/webhook`, `/risks` ve `/blind-spots` 200 dönüyor. Gerçek Jira'nın bu alanları başka türde gönderip göndermediği ölçülmedi. 500 yanıtı Jira'nın yeniden denemesine yol açabilir; her denemede kayıt yeniden yazılır ve LLM kotası harcanır (tahmin, ölçülmedi). Test: `test_a_webhook_that_is_answered_with_an_error_leaves_no_record` (3 durum) | **v1.1** (kullanıcı kararı 2a, 2026-12-22; yukarıdaki satırla birlikte) |
+| **`.env`'de sayı olmayan `GROQ_SLEEP` yeniden yüklemeyi yarıda bırakıyor.** `config.reload()` değerleri sırayla atıyor ve `float()` ortada `ValueError` veriyor. `GROQ_SLEEP=` (boş) ya da `abc` ile `POST /reload-config` düz metin 500 dönüyor; sağlayıcı ve günlük sınır yeni, `USE_MOCK_DATA` ve sonrası eski, LLM sağlayıcısı sıfırlanmamış. Aynı değerlerle, ve `1,5` ile, `config.init()` de `ValueError` veriyor, yani API sunucusu açılmıyor. Tam sayı ayarları (`MAX_DAILY_REQUESTS` …) bozuk değerde varsayılana dönüyor. Ayarlar sayfası sayı alanı kullanıyor; değer elle düzenlemeyle oluşur. Test: `test_a_reload_that_fails_changes_no_setting` (2 durum) | **Faz 7** (kullanıcı kararı 3a, 2026-12-22: kurulum/yapılandırma, K-E9) |
+| **`python -m defect_risk_analyzer.api` `.env`'deki `API_HOST` ve `API_PORT`'u okumuyor.** `__main__` bloğu ikisini `config.init()`'ten önce okuyor ve varsayılanlarla (`0.0.0.0:8000`) başlıyor. `API_HOST=127.0.0.1` yazan biri sunucuyu yine bütün arayüzlerde açmış olur. README, `docker-compose.yml` ve `Dockerfile` bu yolu değil, adresi kendisi veren `uvicorn` komutunu kullanıyor. Test: `test_running_the_module_reads_the_address_from_the_env_file` | **Faz 7** (kullanıcı kararı 3a, 2026-12-22: kurulum/yapılandırma, K-E9). `0.0.0.0`'a bağlanıyor — Faz 7'de README'deki başlatma yönergesi yazılırken öncelikli |
+
+Kusur sayılmayan, yalnız sabitlenen ya da görülen davranışlar: FastAPI'nin
+`/docs`, `/redoc` ve `/openapi.json`'u anahtarsız açık; CORS her kökene açık ve
+gelen `Origin`'i yankılıyor (kimlik çerezde değil `X-API-Key` başlığında);
+ayrıştırılamayan bir JSON gövdesi anahtar denetiminden önce 422 alıyor; yalnız
+boşluktan oluşan bir `query` LLM'i çağırıyor.
 
 ---
 
@@ -3997,7 +4030,7 @@ okunan alanlar v1.1'de kalıyor. Keşifte ölçülen, kapsam dışı kalan:
 
 | Borç | İşaret |
 |---|---|
-| **Analiz sayfası, LLM'in liste yerine sayı verdiği bir sonucu çizerken düşüyor.** `affected_modules` sayıysa `display_analysis_result` `TypeError` veriyor (`'int' object is not iterable`); sayfanın kalanı, "kaydedilemedi" uyarısı da içinde, çizilmiyor. Toplu sekmede o bug'dan sonraki sonuçlar da görünmüyor. Ölçüldü (sahte LLM, `0e53cf6` ve `8a641c5`, davranış aynı). PR17'den beri böyle bir kayıt diske yazılmıyor, yani hata yalnız o anki ekranda. `null`, dize, nesne ve karışık listede sayfa çiziliyor ve uyarı görünüyor. Gerçek bir modelin bunu ne sıklıkla yaptığı ölçülmedi | **v1.1** (öneri; kullanıcı kararı bekliyor) |
+| **Analiz sayfası, LLM'in liste yerine sayı verdiği bir sonucu çizerken düşüyor.** `affected_modules` sayıysa `display_analysis_result` `TypeError` veriyor (`'int' object is not iterable`); sayfanın kalanı, "kaydedilemedi" uyarısı da içinde, çizilmiyor. Toplu sekmede o bug'dan sonraki sonuçlar da görünmüyor. Ölçüldü (sahte LLM, `0e53cf6` ve `8a641c5`, davranış aynı). PR17'den beri böyle bir kayıt diske yazılmıyor, yani hata yalnız o anki ekranda. `null`, dize, nesne ve karışık listede sayfa çiziliyor ve uyarı görünüyor. Gerçek bir modelin bunu ne sıklıkla yaptığı ölçülmedi | **v1.1** (kullanıcı kararı (a), 2026-12-22) |
 
 ### `api.py`: istisna metni yanıta giren öteki uçlar
 
