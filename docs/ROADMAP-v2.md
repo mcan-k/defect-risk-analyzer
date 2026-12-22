@@ -967,8 +967,15 @@ surfaced". Sıfır-skor guard'ı ve `_days_since` 6E-3a'da (karar 2a).
       (2026-11-22). Kanıt: `tests/test_results_repository.py`, 13 test;
       kapsam satırda 32/67 → 67/67, dalda 1/4 → 4/4; 17 mutasyonun 17'si
       hedef testini kırmızıya çevirdi.
-- [ ] `ui/results.py` testleri (`display_analysis_result`).
-- [ ] `cli.py` testleri (bugünkü `main()`; `dra --version` Faz 7).
+- [x] `ui/results.py` testleri (`display_analysis_result`). Yapıldı: 6E-2
+      PR16, `8b7b87f` + `cc288d6` (2026-12-22). Kanıt: `tests/test_ui_results.py`,
+      16 durum + 2 `xfail(strict)`; kapsam satırda 25/31 → 31/31, dalda
+      6/14 → 14/14; 23 mutasyonun 23'ü hedef testini kırmızıya çevirdi
+      (ikisi test düzeltmesinden sonra).
+- [x] `cli.py` testleri (bugünkü `main()`; `dra --version` Faz 7). Yapıldı:
+      6E-2 PR16, `ff71a47` (2026-12-22). Kanıt: `tests/test_cli.py`, 7 durum;
+      kapsam satırda 0/10 → 10/10, dalda 0/2 → 2/2; 11 mutasyonun 10'u
+      kırmızı, kalan biri eşdeğer.
 - [x] Başarısız sonuç yazımının gösterilmemesi: önce `xfail(strict)` ve
       `KNOWN-DEBT.md` kaydı, sonra ayrı PR'da düzeltme (K-E3). Düzeltme bir
       HTTP ucunun yanıtını değiştirirse önce kullanıcı kararı. *İlk adım

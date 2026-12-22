@@ -258,6 +258,22 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - Karantina adındaki saniye çözünürlüklü damga v1.1 bilinen sınır. K-E9
     uygulaması (denetleyici); "güvenli taraf" öncülü yalnız Windows'ta
     ölçüldü (KNOWN-DEBT).
+- 2026-12-22:
+  - **(a)** Karantina adındaki saniye çözünürlüklü damga v1.1'de kalır,
+    öncülü düzeltilerek: Linux'ta aynı saniyedeki ikinci karantina ilk
+    kopyayı ezebilir; pratikte aynı dosyanın bir saniye içinde iki kez
+    bozulmasını gerektirir. Python belgesi; Linux'ta ölçülmedi
+    (KNOWN-DEBT). 6E-2 PR16.
+  - **2a** Sonuç kaydındaki `risk_score`'un ve tanınmayan `risk_level`'ın
+    başlığın ham HTML'ine kaçırılmadan girmesi v1.1: ölçülen tek yol
+    dosyayı elle ya da başka bir araçla düzenlemek (KNOWN-DEBT; 6E-2
+    PR16'da iki `xfail(strict)`).
+  - **3a** LLM'in yanlış türde verdiği alanların (`affected_modules`,
+    `test_scenarios`, `recommended_actions`, `reasoning`) doğrulanmadan
+    diske yazılması 6E'de, ayrı PR'da düzeltilir (6E-2 PR17), `api.py`'nin
+    kalan HTTP testlerinden (PR18) önce. 2026-12-21 tarihli 3a dosyadan
+    okunan alanlar için v1.1 olarak kalır; bu karar yazılan LLM çıktısı
+    için.
 
 ## Faz 7 ve sonrası
 
