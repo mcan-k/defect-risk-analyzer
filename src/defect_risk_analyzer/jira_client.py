@@ -173,6 +173,12 @@ class JiraClient:
         self._session.headers.update({
             "Accept": "application/json",
             "Content-Type": "application/json",
+            # Jira Cloud answers in the language of the account's profile and
+            # ignores Accept-Language unless the second header is sent too
+            # (REST API v3 docs, "Special headers"). Scoring knows the priority
+            # and status names in English.
+            "Accept-Language": "en",
+            "X-Force-Accept-Language": "true",
         })
 
     def test_connection(self) -> bool:
@@ -363,6 +369,7 @@ class JiraClient:
             "description": description.strip(),
             "priority": priority,
             "status": status,
+            "status_category": _status_category(status_data),
             "component": component,
             "created": fields.get("created", ""),
             "updated": fields.get("updated", ""),
@@ -376,6 +383,17 @@ class JiraClient:
 # =============================================================================
 # Data Loading Functions
 # =============================================================================
+
+def _status_category(status_data: Any) -> str:
+    """Key of Jira's status category ("new", "indeterminate", "done"), or ''.
+
+    core/scoring.py decides open or closed by it and falls back to the status
+    name when it is ''.
+    """
+    category = status_data.get("statusCategory") if status_data else None
+    key = category.get("key") if isinstance(category, dict) else None
+    return key if isinstance(key, str) else ""
+
 
 def load_bugs_from_file(file_path=None) -> list[dict[str, Any]]:
     """
@@ -431,6 +449,7 @@ def normalize_webhook_issue(issue: dict[str, Any]) -> dict[str, Any]:
         "description": fields.get("description", ""),
         "priority": priority_data.get("name", "Medium") if priority_data else "Medium",
         "status": status_data.get("name", "Open") if status_data else "Open",
+        "status_category": _status_category(status_data),
         "component": components[0].get("name", "Unknown") if components else "Unknown",
         "created": fields.get("created", datetime.now().isoformat()),
     }

@@ -69,6 +69,14 @@ def test_volume_factor_steps(total_bugs: int, expected: int):
     assert scoring.calculate_risk_score("M", make_stats(total_bugs=total_bugs)) == expected
 
 
+def test_two_bugs_can_still_reach_critical():
+    """60 * 1.5 * 1.3 * 0.70 = 81.9 -> 82, even when the module is a vanishing
+    share of all bugs. README said until 6E-3a that this could not happen."""
+    stats = make_stats(total_bugs=2, open_ratio=1.0, trend="increasing")
+    assert scoring.get_risk_level(scoring.calculate_risk_score("M", stats)) == "CRITICAL"
+    assert scoring.calculate_risk_score("M", stats) == 82
+
+
 # ===========================================================================
 # Trend multiplier
 # ===========================================================================

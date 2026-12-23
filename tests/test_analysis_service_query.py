@@ -8,7 +8,7 @@ through it, and so does analyze_query at analysis_service.py:352.
 
 It has two ways of choosing a module and they behave nothing alike:
 
-    keyword  — the module *name* appears inside the query string
+    keyword  — the query names the module, as a word (tests/test_query_module_match.py)
     fallback — the most common component among vector-similar bugs
 
 Only the first is deterministic. The second reaches the vector store, which is
@@ -16,9 +16,9 @@ why this was never covered: the existing stubs return [] from query_similar and
 exercise only the empty leg. RecordingVectorStore below returns controlled
 similar bugs, which is what opens the fallback branch.
 
-Two behaviours here are wrong and are pinned as characterizations, named in
-their own docstrings: a keyword match that scores 0 is discarded, and the
-fallback can name a module it has no score for. Neither is fixed here.
+One behaviour here is pinned as a characterization, named in its own docstring:
+the fallback can name a module it has no score for. The other one this file used
+to pin, a keyword match that scores 0 being discarded, was fixed in 6E-3a.
 
 No network, no ChromaDB, no LLM: every collaborator is injected, and bugs are
 seeded straight into _bugs so load_bugs() never drives the vector store —
@@ -106,7 +106,7 @@ def test_a_module_named_in_the_query_is_matched_without_the_vector_store():
 
 
 def test_the_match_is_the_module_name_inside_the_query_not_the_reverse():
-    """`module_name.lower() in query_lower` — direction matters.
+    """The query has to name the module — direction matters.
 
     A query shorter than the module name cannot match, however obviously it
     refers to it. "auth" does not find "Authentication".
@@ -172,21 +172,18 @@ def test_a_similar_bug_with_no_component_falls_back_to_unknown():
 
 
 # =============================================================================
-# Characterizations — current behaviour, and wrong
+# A named module that scores zero
 # =============================================================================
 
 def test_no_module_built_from_real_bugs_can_score_zero():
-    """Why the guard below is latent rather than live — worth stating, because
-    the obvious reading of the code says otherwise.
+    """Why the zero below has to be injected.
 
-    The keyword loop uses `score > best_score` from best_score = 0, so a
-    0-scoring module would be silently discarded. It never happens through
-    calculate_module_stats: an unrecognised priority still weighs
-    DEFAULT_PRIORITY_WEIGHT (2.5) and the lowest real weight is Low at 2.0, so
-    priority_factor bottoms out at 0.4. The quietest possible module — one
-    closed Low bug, decreasing trend, negligible density — still scores 11:
+    An unrecognised priority still weighs DEFAULT_PRIORITY_WEIGHT (2.5) and the
+    lowest real weight is Lowest at 1.0, so priority_factor bottoms out at 0.2.
+    The quietest possible module — one closed Lowest bug, decreasing trend,
+    negligible density — still scores 5:
 
-        (0.4 * 60 + 0.0 * 40) * 1.0 * 0.8 * 0.55 = 10.56 -> 11
+        (0.2 * 60 + 0.0 * 40) * 1.0 * 0.8 * 0.55 = 5.28 -> 5
 
     A module with no bugs at all would score 0, but it cannot appear in
     module_stats, which is built by grouping bugs.
@@ -199,37 +196,42 @@ def test_no_module_built_from_real_bugs_can_score_zero():
         assert svc.calculate_risk_score(name, module_stats) > 0, name
 
 
-def test_a_zero_scoring_keyword_match_would_be_discarded(monkeypatch):
-    """Characterization of a latent defect, not endorsement.
+ZERO_SCORING = {
+    "total_bugs": 1, "open_bugs": 0, "closed_bugs": 1, "open_ratio": 0.0,
+    "bug_density": 0.0, "priority_distribution": {}, "weighted_priority_score": 0.0,
+    "trend": "decreasing", "recent_bug_count": 0,
+}
 
-    Reached here by injecting stats that score 0, which real bug data cannot
-    produce (see the test above). Pinned because the guard is wrong on its own
-    terms: a named module that scores 0 should be reported as 0, not treated
-    as if the name never appeared. Today it falls through to the vector store
-    and can come back attributed to a different module entirely.
 
-    If a future scoring change ever lets a real module reach 0 — a new
-    priority weight, a different volume factor — this becomes live silently.
+def test_a_named_module_that_scores_zero_is_still_the_match(monkeypatch):
+    """The stats are injected; real bug data cannot score 0 (see above).
+
+    Until 6E-3a the loop compared with `score > best_score` from 0, so a named
+    module scoring 0 was treated as never named: the query fell through to the
+    vector store and came back with another module's score.
     """
-    zero_scoring = {
-        "total_bugs": 1, "open_bugs": 0, "closed_bugs": 1, "open_ratio": 0.0,
-        "bug_density": 0.0, "priority_distribution": {}, "weighted_priority_score": 0.0,
-        "trend": "decreasing", "recent_bug_count": 0,
-    }
-    similar = [{"key": "AP-1", "component": "Authentication"}]
-    svc, store = make_service(similar=similar)
+    svc, store = make_service(similar=[{"key": "AP-1", "component": "Authentication"}])
+    real = svc.calculate_module_stats()
     monkeypatch.setattr(
-        svc, "calculate_module_stats",
-        lambda: {"Payment": zero_scoring, "Authentication": zero_scoring},
+        svc, "calculate_module_stats", lambda: {**real, "Payment": ZERO_SCORING}
     )
 
-    assert svc.calculate_risk_score("Payment", zero_scoring) == 0
+    assert svc.calculate_risk_for_query("payment refunds are stuck") == (0, "LOW", "Payment")
+    assert store.queries == [], "a named module needs no similarity lookup"
 
-    _, _, module = svc.calculate_risk_for_query("payment refunds are stuck")
 
-    assert store.queries, "the vector store was consulted despite a keyword hit"
-    assert module == "Authentication", "the named module was discarded"
+@pytest.mark.parametrize("order", [("Payment", "Authentication"), ("Authentication", "Payment")])
+def test_a_scoring_module_still_beats_a_named_one_at_zero(monkeypatch, order):
+    svc, _ = make_service()
+    stats = {**svc.calculate_module_stats(), "Payment": ZERO_SCORING}
+    monkeypatch.setattr(svc, "calculate_module_stats", lambda: {m: stats[m] for m in order})
 
+    assert svc.calculate_risk_for_query("payment and authentication")[2] == "Authentication"
+
+
+# =============================================================================
+# Characterizations — current behaviour, and wrong
+# =============================================================================
 
 def test_the_fallback_can_name_a_module_it_has_no_score_for():
     """Characterization, not endorsement.

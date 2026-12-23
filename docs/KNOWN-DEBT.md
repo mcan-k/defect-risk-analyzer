@@ -471,10 +471,9 @@ senkronizasyon gerekir. Varsayılan kurulum tek servis çalıştırdığı ve ka
 etki tek turluk bayatlamaya indiği için önceliklendirilmedi; bir faza
 bağlanmadı.
 
-*Sahip (kullanıcı kararı, 2026-11-10; depoya 2026-11-22'de yazıldı):* açık
-soru **Q-A**'ya bağlı (K-E1, "5. Ölçek ve dayanıklılık" başlığı). Başlık
-kabul edilirse 6E-3e'de; Q-A henüz karar bekliyor (bkz.
-[Kararlar](DECISIONS.md#açık-sorular)).
+*Sahip:* **6E-3e** (Q-A (a), kullanıcı kararı, 2026-12-22: "5. Ölçek ve
+dayanıklılık" başlığı eklendi; API ile panelin aynı dizine eşzamanlı yazması
+orada ölçülür).
 
 ---
 
@@ -947,7 +946,7 @@ ayrıca ölçülmeli.
 
 ---
 
-## `calculate_risk_for_query`'nin sıfır-skor guard'ı — latent, canlı değil
+## ~~`calculate_risk_for_query`'nin sıfır-skor guard'ı — latent, canlı değil~~ — 6E-3a'da kapatıldı
 
 **Where:** [`src/defect_risk_analyzer/services/analysis_service.py:226-232`](../src/defect_risk_analyzer/services/analysis_service.py)
 
@@ -981,13 +980,15 @@ varsayımsal olmaktan çıkar.
 **Planned fix:** guard `score > best_score` yerine "modül adlandırıldı mı"
 sorusunu ayrı tutmalı — `best_module is None or score > best_score`. Faz 6.
 
-*Sahip:* **6E-3a** (deterministik doğruluk; kullanıcı kararı 2a, 2026-11-22;
-2026-11-10'da 6E'ye alınmıştı). Yukarıdaki "Faz 6" bayat: Faz 6 bu iş
-yapılmadan kapandı.
+**Kapandı (6E-3a, `bf798c2`, 2026-12-22; kullanıcı kararı (a)):** döngü tam bu
+koşulu kullanıyor. Gerçek veride hiçbir skor değişmiyor (10.505 sentetik
+modülde 0 skor yok); 0'ı enjekte eden test M28 kodunda kırmızıydı. *Düzeltme:*
+yukarıdaki "en düşük skor 11" yanlıştı, `Lowest` (ağırlık 1.0) unutulmuş:
+`(0.2 × 60) × 0.8 × 0.55 = 5.28 -> 5`.
 
 ---
 
-## `_days_since` naive bir referans saatini sessizce 0'a çeviriyor
+## ~~`_days_since` naive bir referans saatini sessizce 0'a çeviriyor~~ — 6E-3a'da kapatıldı
 
 **Where:** [`src/defect_risk_analyzer/blind_spot_detector.py`](../src/defect_risk_analyzer/blind_spot_detector.py)
 
@@ -1010,9 +1011,11 @@ tam olarak bu hataydı. Test aware bir saat kuruyor ve tuzağı ayrıca pinliyor
 karşılaştırma hatasını ayırmalı; ikincisi yutulmamalı. Faz 5A davranış
 değiştirmediği için yalnızca görünür kılındı. Faz 6.
 
-*Sahip:* **6E-3a** (deterministik doğruluk; kullanıcı kararı 2a, 2026-11-22;
-2026-11-10'da 6E'ye alınmıştı). Yukarıdaki "Faz 6" bayat: Faz 6 bu iş
-yapılmadan kapandı.
+**Kapandı (6E-3a, `fc08d7c`, 2026-12-22; kullanıcı kararı (a)):**
+`detect_blind_spots` saat dilimsiz bir `now`'ı girişte `ValueError` ile
+reddediyor; "yerel saat say" seçeneği sonucu makineye bağlardı. Üretim hep
+`datetime.now(UTC)` kullandığı için hiçbir ekran ya da HTTP yanıtı değişmedi.
+Test: `test_a_naive_now_is_refused`.
 
 ---
 
@@ -3883,10 +3886,10 @@ ortak ilke "kullanıcı başarısız bir işlemi başarılı sanmamalı".
 | ~~**Başarılı senkronun "✅ N bug yüklendi!" satırı `st.rerun()`'dan önce çiziliyor; kullanıcı görmüyor olabilir.** Aynı yoldaki K3 uyarısı bu yüzden `session_state` ile rerun'dan sonraya taşındı (6E-2 PR5; MG mutasyonu: rerun'dan önce çizilen uyarı son ağaçta yok). Başarı satırının kendisi ölçülmedi~~ | **Ölçüldü (6E-2 PR6, 2026-11-17): kusur VAR.** Satır aşağıdaki "6E-2 PR6 keşfinde belgelenen kusurlar" bölümüne taşındı (xfail(strict) testiyle) |
 | ~~**`POST /refresh`'in 500 `detail`'i `OSError`'da `bugs.json`'un tam yolunu taşır** (Windows'ta kullanıcı adını içerebilir). Uç her istisnada `detail=f"Refresh failed: {e}"` yazıyor; K4 (yazma hatası artık yutulmuyor) bu yolu açtı~~ | **Kapandı (6E-2 PR6, `a8d0411`, 2026-11-17;** kullanıcı kararı 2026-11-17). Durum kodu yine 500; `detail` her istisnada sabit "Refresh failed; see server log.", ayrıntı `logger.exception` ile günlüğe. Testler: `test_a_failed_jira_page_is_a_500_not_an_ok` (sabit metne güncellendi), `test_a_failure_keeps_its_details_in_the_log_not_the_response` (yol yanıtta yok, günlükte var). Öteki uçların aynı sınıftaki yanıtları aşağıdaki bölümde listelendi, değişmedi |
 
-**Q-A ("5. Ölçek ve dayanıklılık", karar bekliyor) için not (2026-11-13):**
+**Q-A ("5. Ölçek ve dayanıklılık") için not (2026-11-13):**
 6E keşif raporunun bu başlık altında topladığı ilk iki madde, 10.000 kayıt
-sınırı ve sayfa hatası, bu PR'la cevaplandı (K3 ve K1/K2). Başlığın kendisi
-hâlâ kullanıcı kararı bekliyor (ROADMAP, 6E "Bekleyenler").
+sınırı ve sayfa hatası, bu PR'la cevaplandı (K3 ve K1/K2). *2026-12-22:*
+başlık doğrulama sorularına eklendi (Q-A (a)); ölçümü 6E-3e'de.
 
 ---
 
@@ -3914,6 +3917,38 @@ bitince kapanır (ROADMAP, 6E kapsamının açık kutuları). *6E-2 PR18
 | ~~`adapters/results_repository.py`'nin satır kapsamı %47.8, dal kapsamı %25'ti. Çalışmayan kısımlar:<br>• var olan bir dosyanın okunması: `_read_json`'ın `try` bloğu, bozuk JSON'da `_quarantine` ve `OSError` dalı;<br>• `upsert_result`, `append_webhook_result` ve `save_defect_density`;<br>• `_write_json`'ın tamamı.<br>Testler yalnız "dosya yok" yolundan geçiyor. "Failed result writes are logged, not surfaced" kaydının davranışı bu yolda~~ — **Kapandı (6E-2 PR12, 2026-11-22):** `tests/test_results_repository.py` (13 test, `28f2633`) her okuma ve yazma yolunu sınıyor: eksik ve biçimi yanlış dosya, bozuk JSON'un bayt bayt karantinası, taşınamayan karantina, okunamayan dosya, `upsert_result`'ın değiştirme ve ekleme kuralı, webhook geçmişi, yoğunluk haritası, eksik üst dizin, UTF-8 biçimi, başarısız yazımın `False` dönüşü, varsayılan yollar. Kapsam (tam süit, dal açık): `b7713e0`'da satır 32/67 (%47.8), dal 1/4 (%25); bu PR'la 67/67 ve 4/4 (%100). 17 mutasyonun 17'si hedef testini kırmızıya çevirdi. Başarısız yazımın kendisi yukarıdaki kayıtta `xfail(strict)` | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
 | ~~`ui/results.py`'nin satır kapsamı %12.9'du (`display_analysis_result`: 31 satırdan 27'si, 14 dalın hepsi çalışmıyor)~~ — **Kapandı (6E-2 PR16, `8b7b87f` + `cc288d6`, 2026-12-22):** `tests/test_ui_results.py` bugünkü çıktıyı sabitliyor: çağrı sırası ve sütunlar, dört seviyenin rengi ve etiketi, tanınmayan seviye, eksik ve boş alanlar, altbilginin saniyeye kesilmesi, yalnız başlığın HTML taşıması, dil, girdinin değişmemesi (16 durum; ayrıca "`risk_level_label` tanınmayan seviyeyi ham HTML'e geçiriyor" kusuru için 2 `xfail(strict)`). Kapsam (tam süit, dal açık): `01cd4b2`'de satır 25/31, dal 6/14 — 11-09'daki %12.9'dan yüksek, çünkü PR13'ün altı sayfa testi fonksiyonu yan etki olarak çalıştırıyordu ve çizilenden yalnız bir gerekçe satırını denetliyordu; bu PR'la 31/31 ve 14/14. 23 mutasyonun 23'ü hedefini kırmızıya çevirdi; ikisi ilk koşuda hayatta kalmıştı (tek aksiyonlu örnek ve testler arasında paylaşılan sözlük), testler düzeltildi | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
 | ~~`cli.py` %0'dı: `main()` hiç çağrılmıyor; `tests/test_entry_points.py` dosyayı yalnız statik okuyor. `dra --version` Faz 7'de eklenecek (kullanıcı kararı, 2026-11-10); bu satır bugünkü `main()`'in testi~~ — **Kapandı (6E-2 PR16, `ff71a47`, 2026-12-22):** `tests/test_cli.py` (7 durum): `config.init()` bir kez ve port okunmadan önce, Streamlit'in tam komut satırı, çalışma dizininden bağımsız mutlak yol, çıkış kodunun geri verilmesi, init hatasında başlatma olmaması, `python -m` yolu. Hiçbir süreç başlamıyor (`subprocess.call` sahte, `Popen` testi düşürür). Kapsam (tam süit, dal açık): `01cd4b2`'de satır 0/10, dal 0/2; bu PR'la 10/10 ve 2/2. 11 mutasyonun 10'u hedefini kırmızıya çevirdi; hayatta kalan (`.resolve()`'un kaldırılması) eşdeğer: içe aktarılan modülün `__file__`'ı zaten mutlak | ~~**6E-2** (test borcu; K-E9 kuralı; paket: kullanıcı kararı 1a, 2026-11-22)~~ |
+
+---
+
+## 6E-3a: deterministik skorun ölçümü
+
+**Where:** [`core/scoring.py`](../src/defect_risk_analyzer/core/scoring.py),
+[`services/analysis_service.py`](../src/defect_risk_analyzer/services/analysis_service.py),
+[`jira_client.py`](../src/defect_risk_analyzer/jira_client.py).
+
+6E-3a (2026-12-22) doğrulama soruları d ve e'yi `3b66aa0` kodunda ölçtü. Normal
+kullanımda yanlış skor veren dört kusur ve README'deki bir yanlış cümle aynı
+PR'da düzeltildi (durma kuralı, [Kararlar](DECISIONS.md)); eski→yeni skor
+tablosu PR gövdesinde. Örnek veride hiçbir modülün skoru değişmedi.
+
+| Kusur | Kapanış |
+|---|---|
+| ~~**K1 — Jira'nın dili skoru değiştiriyordu.** Jira Cloud durum ve öncelik adlarını API kullanıcısının profil dilinde veriyor (Atlassian belgesi); skorlama yalnız İngilizce adları tanıyordu. Örnek veri Türkçe adlarla 6 modülün 6'sında farklı skor, 2'sinde farklı seviye aldı; "Won't Do" gibi özel kapalı durumlar açık sayılıyordu~~ | **Kapandı (`f0def5c`).** İstemci İngilizce yanıt istiyor, açık/kapalı Jira'nın durum kategorisinden; kategori yoksa ad eşlemesi. **Canlı Jira ile doğrulanmadı:** kullanıcının 6E-3b+3c koşusunda |
+| ~~**K2 — Bileşensiz webhook bug'ı 0 LOW alıyordu.** Bug ne sınıflandırılıyor ne de hesaba katılıyordu; yeni bir modülün ilk bug'ı da 0 alıyordu~~ | **Kapandı (`b9d66c9`).** Senkrondan sonra alacağı skoru alıyor; yüklü kopyası varsa onun yerine sayılıyor. Hesap bellekte. 488 gövdede durum kodu ve alanlar aynı |
+| ~~**K3 — 30 günlük pencere makinenin saat dilimine bağlıydı.** İki tarih metin olarak karşılaştırılıyordu; UTC'deki konteyner ile Türkiye saatindeki makine 3000 saatin 30'unda farklı skor verdi~~ | **Kapandı (`097023e`).** An karşılaştırması; dört saat diliminde fark 0 |
+| ~~**K4 — Serbest metin sorgusu modül adını kelime içinde buluyordu** ("Capital" → API, "genellikle" → Genel), "ödeme işlemleri" ise "Ödeme İşlemleri"ni bulamıyordu~~ | **Kapandı (`3aed6fc`).** Sınıflandırıcının kuralı: tam kelime, en çok bir ek |
+| ~~**K5 — README "bir iki bug'lı modül CRITICAL'e çıkamaz" diyordu;** iki yeni, açık Highest bug 82 alıyor~~ | **Kapandı (`d1386f4`).** Cümle düzeltildi, formül aynı |
+
+Aynı ölçümde görülen, yanlış skor vermeyen ya da yeni yetenek isteyenler:
+
+| Borç | İşaret |
+|---|---|
+| Skor tam .5 sınırındaysa kayan nokta 1 puan oynatabiliyor (59.5 → 59; 20.001 rastgele modülün 7'si) | **v1.1** |
+| Özel öncelik adları ("Blocker", "Critical", "Major") bilinmeyen sayılıp 2.5 ağırlık alıyor; eşleme yeni bir yetenek | **v1.1** |
+| Kör nokta listeleri özel "açık" durumları görmüyor; Açık/Kapalı grafiği `Backlog`'u kapalı sayıyor; pattern önemi kapalıyı yalnız addan okuyor. Üçü de `status_category`'yi kullanmıyor | **v1.1** |
+| Okunamayan ya da eksik `created` kör noktalarda sessizce "0 gün" görünüyor | **v1.1** |
+| LLM hata verdiğinde analiz sayfası ve `/analyze` hazır skoru göstermiyor, yalnız hatayı söylüyor | **v1.1** |
+| Hiç bug yüklü değilken gelen webhook, tek bug'lık bir projenin skorunu alıyor (High, açık, yeni → 94); K2'den önce 0'dı | **v1.1** |
 
 ---
 

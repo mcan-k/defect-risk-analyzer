@@ -29,7 +29,7 @@ from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository, json_type
 from defect_risk_analyzer.adapters.vector_store import VectorStore
 from defect_risk_analyzer.anonymizer import DataAnonymizer
-from defect_risk_analyzer.component_classifier import classify_bugs
+from defect_risk_analyzer.component_classifier import classify_bugs, mentions
 from defect_risk_analyzer.core import scoring
 from defect_risk_analyzer.llm_provider import (
     LLMError,
@@ -78,6 +78,27 @@ def _llm_fields_are_valid(result: dict[str, Any]) -> bool:
     if wrong:
         logger.warning("LLM answer not saved: %s.", "; ".join(wrong))
     return not wrong
+
+
+def _as_synced(bug_data: dict[str, Any]) -> dict[str, Any]:
+    """A copy of a webhook's bug, filed under the module a sync would give it.
+
+    A sync classifies a bug that has no component (load_bugs); a webhook's bug
+    used to skip that and score 0 under "Unknown".
+
+    Until 6E-3a a webhook's priority, status and date were not read for the
+    score, so a payload carrying null there was answered with 200. It still is:
+    a value that is not text becomes what normalize_webhook_issue() writes for a
+    missing one. A numeric component name is read as text for the same reason.
+    """
+    bug = dict(bug_data)
+    for field, default in (("priority", "Medium"), ("status", "Open"), ("created", "")):
+        if not isinstance(bug.get(field), str):
+            bug[field] = default
+    component = bug.get("component") or "Unknown"
+    bug["component"] = str(component) if isinstance(component, (int, float)) else component
+    classify_bugs([bug])
+    return bug
 
 
 class BugNotFoundError(LookupError):
@@ -261,15 +282,16 @@ class AnalysisService:
             return (0, "LOW", "Unknown")
 
         # Find the module most relevant to the query
-        query_lower = query.lower()
         best_module = None
         best_score = 0
 
         for module_name, stats in module_stats.items():
-            # Simple keyword matching — enhanced by vector similarity below
-            if module_name.lower() in query_lower:
+            # Matched as a word — enhanced by vector similarity below
+            if mentions(query, module_name):
                 score = self.calculate_risk_score(module_name, stats)
-                if score > best_score:
+                # "Was one named yet" is asked apart from the score: a named
+                # module that scores 0 is an answer, not a missing match.
+                if best_module is None or score > best_score:
                     best_score = score
                     best_module = module_name
 
@@ -458,6 +480,11 @@ class AnalysisService:
         """
         Simplified analysis for webhook-triggered events (no similar bug search).
 
+        The bug is scored as if a sync had just brought it: classified, and
+        counted among the loaded bugs in place of its older copy when it has one.
+        The count lives in this call only — the loaded bugs, bugs.json and the
+        density map keep what the last sync gave them.
+
         Args:
             bug_data: Bug record from a Jira webhook.
 
@@ -467,19 +494,20 @@ class AnalysisService:
         with self._llm_lock:
             self._check_daily_limit()
 
-            module_stats = self.calculate_module_stats()
-            module = bug_data.get("component", "Unknown") or "Unknown"
-            stats_for_module = module_stats.get(module, {})
-            risk_score = self.calculate_risk_score(module, stats_for_module)
+            bug = _as_synced(bug_data)
+            others = [b for b in self._bugs if b.get("key") != bug.get("key")]
+            module_stats = scoring.calculate_module_stats([*others, bug])
+            module = bug["component"]
+            risk_score = self.calculate_risk_score(module, module_stats[module])
             risk_level = scoring.get_risk_level(risk_score)
 
             # One scope per call — same rule as analyze_bug_risk above.
             with self._anonymizer.session() as anon:
                 if config.ANONYMIZE_DATA:
-                    anon_bugs = anon.anonymize_bugs([bug_data])
-                    anon_bug_data = anon_bugs[0] if anon_bugs else bug_data
+                    anon_bugs = anon.anonymize_bugs([bug])
+                    anon_bug_data = anon_bugs[0] if anon_bugs else bug
                 else:
-                    anon_bug_data = bug_data
+                    anon_bug_data = bug
 
                 # Webhook prompt skips similar bugs for speed
                 user_prompt = build_webhook_prompt(
@@ -512,7 +540,7 @@ class AnalysisService:
                 result["persisted"] = False
                 return result
 
-            saved = self._persist(result, module_stats)
+            saved = self._persist(result, self.calculate_module_stats())
             saved_to_webhook_history = self._repository.append_webhook_result(result)
             if not saved_to_webhook_history:
                 logger.warning("Webhook result for %s was not persisted.", result["bug_key"])

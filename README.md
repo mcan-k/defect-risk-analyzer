@@ -230,7 +230,7 @@ risk_score = clamp(adjusted, 0, 100)
 - **Bug density** (0-1): Module's share of total bugs (Defect Clustering / Pareto Principle)
 - **Open ratio factor** (1.0-1.5): More open bugs = higher risk
 - **Trend multiplier**: Increasing=1.3×, Stable=1.0×, Decreasing=0.8×
-- **Volume factor** (0.55-1.0): Statistical confidence damper — `0.4 + (min(total_bugs / 4, 1.0) × 0.6)`. Prevents modules with only one or two bugs from reaching CRITICAL; a high-confidence score needs 3+ bugs.
+- **Volume factor** (0.55-1.0): Statistical confidence damper — `0.4 + (min(total_bugs / 4, 1.0) × 0.6)`. Lowers the score of modules with fewer than four bugs. It is not a cap: two recent, open Highest bugs still reach CRITICAL (82).
 
 | Bugs in module | Volume factor |
 |----------------|---------------|

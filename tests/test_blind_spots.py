@@ -43,11 +43,8 @@ TESTS_DATA = Path(__file__).resolve().parent / "data"
 SNAPSHOT = "scores-aff55c6-now2026-04-01.json"
 
 # The snapshot records its clock as "2026-04-01T12:00:00" — naive. It cannot be
-# used as-is: every sample bug carries a +0300 Jira offset, and subtracting a
-# naive reference from an aware timestamp raises TypeError, which _days_since
-# swallows into a silent 0. That failure is green, not red: stale_bugs would
-# simply come back empty and this file would pin nothing.
-# Pinned as a behaviour in test_a_naive_now_is_swallowed_into_zero_days.
+# used as-is: every sample bug carries a +0300 Jira offset, and the detector
+# refuses a reference without one (test_a_naive_now_is_refused).
 JIRA_TZ = timezone(timedelta(hours=3))
 NOW = datetime(2026, 4, 1, 12, 0, tzinfo=JIRA_TZ)
 
@@ -427,24 +424,17 @@ def test_an_unparseable_created_date_reports_zero_days():
     assert spots["neglected_critical_bugs"][0]["days_open"] == 0
 
 
-def test_a_naive_now_is_swallowed_into_zero_days(bugs, module_stats, risk_scores):
-    """Characterization, not endorsement. This behaviour is wrong.
+def test_a_naive_now_is_refused(bugs, module_stats, risk_scores):
+    """The snapshot's own "_baseline_now" is naive, so this is the first mistake
+    a caller makes. Until 6E-3a it was swallowed: every bug looked brand new and
+    stale_bugs came back empty, with nothing raised and nothing logged."""
+    with pytest.raises(ValueError, match="aware"):
+        run(bugs, module_stats, risk_scores, now=datetime(2026, 4, 1, 12, 0))
 
-    Every sample bug carries a +0300 offset. Subtracting a naive reference from
-    an aware timestamp raises TypeError, and _days_since catches TypeError and
-    returns 0. So passing the snapshot's own naive "_baseline_now" makes every
-    bug look brand new: stale_bugs empties out and the suite stays green.
 
-    Pinned because it is a trap that fails silently and in the safe-looking
-    direction. Recorded in KNOWN-DEBT; not fixed here, because this phase
-    changes no behaviour.
-    """
-    naive = datetime(2026, 4, 1, 12, 0)
-
-    spots = run(bugs, module_stats, risk_scores, now=naive)
-
-    assert spots["stale_bugs"] == []
-    assert {i["days_open"] for i in spots["neglected_critical_bugs"]} == {0}
+def test_a_naive_now_is_refused_even_with_no_bugs_to_compare():
+    with pytest.raises(ValueError, match="aware"):
+        detect_blind_spots([], {}, [], {}, now=datetime(2026, 4, 1, 12, 0))
 
 
 def test_an_ancient_analysis_still_counts_a_module_as_analyzed():

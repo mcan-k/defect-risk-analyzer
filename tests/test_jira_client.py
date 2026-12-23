@@ -300,7 +300,7 @@ def test_normalize_issue_maps_every_field():
         "AP-7",
         description="Sepet boşalıyor",
         priority={"name": "High"},
-        status={"name": "In Progress"},
+        status={"name": "In Progress", "statusCategory": {"id": 4, "key": "indeterminate"}},
         components=[{"name": "Payment"}],
         created="2026-03-01T10:00:00.000+0300",
         updated="2026-03-02T11:00:00.000+0300",
@@ -315,6 +315,7 @@ def test_normalize_issue_maps_every_field():
         "description": "Sepet boşalıyor",
         "priority": "High",
         "status": "In Progress",
+        "status_category": "indeterminate",
         "component": "Payment",
         "created": "2026-03-01T10:00:00.000+0300",
         "updated": "2026-03-02T11:00:00.000+0300",
@@ -520,14 +521,15 @@ def test_a_write_that_fails_part_way_leaves_the_old_file_whole(previous_file, mo
 def test_normalize_webhook_issue_maps_the_payload():
     payload = {"key": "AP-5", "fields": {
         "summary": "Login hatası", "description": "düz metin",
-        "priority": {"name": "Highest"}, "status": {"name": "Open"},
+        "priority": {"name": "Highest"},
+        "status": {"name": "Open", "statusCategory": {"id": 2, "key": "new"}},
         "components": [{"name": "Authentication"}, {"name": "Frontend"}],
         "created": "2026-03-05T09:00:00.000+0300",
     }}
     assert normalize_webhook_issue(payload) == {
         "key": "AP-5", "summary": "Login hatası", "description": "düz metin",
-        "priority": "Highest", "status": "Open", "component": "Authentication",
-        "created": "2026-03-05T09:00:00.000+0300",
+        "priority": "Highest", "status": "Open", "status_category": "new",
+        "component": "Authentication", "created": "2026-03-05T09:00:00.000+0300",
     }
 
 

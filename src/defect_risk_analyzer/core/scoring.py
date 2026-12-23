@@ -11,7 +11,7 @@ reproduce them exactly.
 """
 
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 # =============================================================================
@@ -53,8 +53,58 @@ def get_risk_level(score: int) -> str:
 
 
 # =============================================================================
+# Open or closed
+# =============================================================================
+
+#: Status names that mean "closed" when Jira's status category is not known.
+CLOSED_STATUSES: frozenset[str] = frozenset({"done", "closed", "resolved"})
+
+
+def _is_closed(bug: dict[str, Any]) -> bool:
+    """Whether a bug is finished: by Jira's status category, else by its name.
+
+    Every Jira status, a team's own ones included, belongs to one of three
+    categories with fixed keys: "new", "indeterminate" and "done". The name can
+    be anything ("Won't Do") in any language. A bug without a known category —
+    the sample data, a bugs.json from before 6E-3a — is judged by its name.
+    """
+    category = bug.get("status_category")
+    if category in ("new", "indeterminate", "done"):
+        return category == "done"
+    return bug.get("status", "").lower() in CLOSED_STATUSES
+
+
+# =============================================================================
 # Module Statistics
 # =============================================================================
+
+TREND_WINDOW: timedelta = timedelta(days=30)
+
+
+def _is_recent(created: str, now: datetime) -> bool:
+    """Whether a bug was created inside the trend window that ends at `now`.
+
+    Compares instants, not texts. Until 6E-3a two ISO strings were compared
+    character by character, so a "+0300" timestamp met the machine's own wall
+    clock: a UTC container and a Turkish laptop disagreed for three hours about
+    every bug crossing the 30-day line.
+
+    A side without an offset is read as wall time: a naive `now` (the frozen
+    snapshots) meets the bug's own clock, a naive `created` this machine's.
+    A missing or unreadable date is not recent.
+    """
+    if not created:
+        return False
+    try:
+        moment = datetime.fromisoformat(created)
+    except ValueError:
+        return False
+    if now.tzinfo is None:
+        moment = moment.replace(tzinfo=None)
+    elif moment.tzinfo is None:
+        now = now.astimezone().replace(tzinfo=None)
+    return moment >= now - TREND_WINDOW
+
 
 def calculate_module_stats(
     bugs: list[dict[str, Any]],
@@ -91,7 +141,7 @@ def calculate_module_stats(
 
     # Resolved here rather than in the signature default, which would freeze
     # the value at import time and silently skew trends after midnight.
-    now = now or datetime.now()
+    now = now or datetime.now(UTC)
 
     # Group bugs by module/component
     module_bugs: dict[str, list[dict]] = {}
@@ -104,10 +154,7 @@ def calculate_module_stats(
 
     for module, bugs_in_module in module_bugs.items():
         total = len(bugs_in_module)
-        open_bugs = sum(
-            1 for b in bugs_in_module
-            if b.get("status", "").lower() not in ("done", "closed", "resolved")
-        )
+        open_bugs = sum(not _is_closed(b) for b in bugs_in_module)
         closed_bugs = total - open_bugs
         open_ratio = open_bugs / total if total > 0 else 0
 
@@ -124,18 +171,8 @@ def calculate_module_stats(
         )
 
         # Trend detection: count bugs created in last 30 days vs older.
-        # Note: this compares two ISO strings lexicographically, not datetimes.
-        # Preserved deliberately — switching to parsed datetimes changes results
-        # for timezone-suffixed Jira timestamps.
-        thirty_days_ago = (now - timedelta(days=30)).isoformat()
-        recent_count = 0
-        old_count = 0
-        for b in bugs_in_module:
-            created = b.get("created", "")
-            if created and created >= thirty_days_ago:
-                recent_count += 1
-            else:
-                old_count += 1
+        recent_count = sum(_is_recent(b.get("created", ""), now) for b in bugs_in_module)
+        old_count = total - recent_count
 
         if recent_count > old_count:
             trend = "increasing"
@@ -171,8 +208,8 @@ def calculate_risk_score(module_name: str, module_stats: dict[str, Any]) -> int:
              adjusted  = base_score × open_ratio_factor × trend_multiplier × volume_factor
              clamped   = clamp(adjusted, 0, 100)
 
-    Volume factor prevents modules with 1-2 bugs from reaching CRITICAL.
-    You need statistical significance (3+ bugs) for a high confidence score.
+    Volume factor lowers the score of modules with fewer than 4 bugs. It is
+    not a cap: two recent, open Highest bugs still reach CRITICAL (82).
 
     Args:
         module_name: Name of the module. Currently unused by the formula —

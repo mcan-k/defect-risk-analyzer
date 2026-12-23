@@ -147,7 +147,8 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   sıfır-skor guard'ı; `_days_since`'in naive saati.
 - **v1.1:** istisna metinlerinin çevrilmemesi; kör nokta tazelik penceresi;
   `/blind-spots` `params`'ının ayrımlı birliği; `classify_bugs` kalıcılığı.
-- **Açık soru Q-A'ya bağlı:** iki sürecin aynı ChromaDB dizinini paylaşması.
+- **6E-3e** (Q-A (a), 2026-12-22; önce Q-A'ya bağlıydı): iki sürecin aynı
+  ChromaDB dizinini paylaşması.
 - **tests/tools** · 2026-11-11 · Kapsam ölçümünde %0 görünen
   `tests/tools/` araçları **Faz 7** (denetleyici; kullanıcının 2026-10-11
   "geliştirici araçlarının kusurları Faz 7" kararının uygulanması).
@@ -182,6 +183,47 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   taşıması başarısız olursa `upsert_result` ve `append_webhook_result`
   yazmaz, `False` döner (`persisted` false); dosya bayt bayt aynı kalır,
   günlüğe değer içermeyen bir satır düşer. Durum kodları aynı.
+
+### 6E-3 ve sonrası — 2026-12-22
+
+- **Durma kuralı** · 2026-12-22 · Kalıcı süreç kuralı; 6E'de yeni bulunan
+  kusurlar için K-E3'ün yerine geçer. Keşifte bulunan bir kusur yeni PR ya da
+  alt faz açmaz. Yalnız normal kullanımda (arayüz, API, Jira ya da LLM
+  yolundan ulaşılabilen durum) veri kaybı, güvenlik açığı ya da yanlış risk
+  skoru doğuruyorsa eldeki PR'da düzeltilir. Geri kalanı KNOWN-DEBT'e tek
+  satırla v1.1 yazılır: `xfail` yok, soru yok. Yalnız elle bozulmuş dosyada
+  görülen durum normal kullanım değildir.
+- **6E'nin kapalı listesi** · 2026-12-22 · 6E-3a; 6E-3b+3c; 6E-4+6E-3d;
+  6E-3e; 6E-5.
+- **Q-A (a) (K-E1)** · 2026-12-22 · Doğrulama sorularına "5. Ölçek ve
+  dayanıklılık" eklenir, 6E-3e'de iki ölçümle: 100/1.000/10.000 bug'da süre ve
+  bellek; API ile panel aynı ChromaDB dizinine ve sonuç dosyalarına aynı anda
+  yazınca ne olduğu.
+- **Q-B (a) (K-E2)** · 2026-12-22 · Altın veri seti yapılır (6E-4, 6E-3d'den
+  önce): sentetik, yaklaşık 80 kayıt. Aday kayıt ve etiketleri uygulayıcı
+  üretir, kullanıcı onaylar; modül adları `module-map.json` ile uyumlu.
+- **K-E6 (a)** · 2026-12-22 · Gerçek LLM ölçümünü kullanıcı kendi makinesinde,
+  uygulayıcının hazırladığı betikle koşar: yalnız sentetik veri, anahtar
+  ortamdan, çıktıda sır ya da kişisel bilgi yok, çağrı sayısı ve kota önceden
+  sorulur.
+- **K-E6b (a)** · 2026-12-22 · Ağ envanteri Python denetim kancasıyla
+  (`socket.connect`: adres, port, sayı; içerik değil); gönderilen alanlar
+  kaynaktan ve sahte LLM yükünden. Sınır: Python dışı bağlantılar görünmeyebilir.
+- **6E-3a, yedi karar, hepsi (a)** · 2026-12-22 · Her biri ayrı commit, tek PR.
+  Onaylanan HTTP değişiklikleri: Jira'dan gelen bug'larda `GET /bugs`'a
+  eklemeli `status_category`; skor ve seviye **değerleri**. Durum kodları ve
+  mevcut alanlar aynı.
+  - Guard: sorguda adı geçen modül, skoru 0 olsa da seçilir.
+  - `_days_since`: saat dilimsiz `now` açık hata.
+  - K1: Jira'dan İngilizce yanıt istenir, açık/kapalı durum kategorisinden;
+    kategori yoksa ad eşlemesi. Canlı doğrulama 6E-3b+3c'deki kullanıcı
+    koşusunda.
+  - K2: webhook bug'ı senkrondan sonraki skoru alır; kayıtlı bug çift
+    sayılmaz; hesap bellekte.
+  - K3: 30 günlük pencere anı karşılaştırır.
+  - K4: sorgu modül adını tam kelime + en çok bir ek olarak eşleştirir.
+  - K5: README'nin "bir iki bug CRITICAL olamaz" cümlesi düzeltilir; tavan
+    eklenmez.
 
 ## Sınıflandırıcı
 
@@ -312,12 +354,5 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 Karar bekliyor. Kullanıcı karar verince madde yukarıdaki ilgili başlığa
 taşınır.
 
-- **Q-A (K-E1)** · "5. Ölçek ve dayanıklılık" başlığı doğrulama sorularına
-  eklensin mi? 6E-3e ve iki sürecin aynı ChromaDB dizinini paylaşması buna
-  bağlı.
-- **Q-B (K-E2)** · Altın veri seti (6E-4). Keşifteki öneri: sentetik,
-  yaklaşık 80 kayıt. Karar bekliyor.
-- **K-E6** · Gerçek API ölçümü, kullanıcının yerelinde (yaklaşık 15 çağrı).
-- **K-E6b** · Ağ envanterinin yöntemi.
 - **Faz 7** · 7a/7b bölünmesi.
 - **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.

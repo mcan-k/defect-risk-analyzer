@@ -869,8 +869,8 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
             (6E-3a, karar 2a, 2026-11-22).
           - **v1.1:** istisna metinlerinin çevrilmemesi, kör nokta tazelik
             penceresi, `/blind-spots` `params`'ı, `classify_bugs` kalıcılığı.
-          - **Açık soru Q-A'ya bağlı:** iki sürecin aynı ChromaDB dizinini
-            paylaşması.
+          - ~~**Açık soru Q-A'ya bağlı:**~~ **6E-3e** (Q-A (a), 2026-12-22):
+            iki sürecin aynı ChromaDB dizinini paylaşması.
       - **İfade taraması.** Depo genelinde "sahipsiz", "no phase owns" ve
         işaretsiz "Trigger:" arandı. Tek işaretsiz "Trigger:"
         `.streamlit/config.toml`'da; sahibi `KNOWN-DEBT.md`'deki gömülü CSS
@@ -1023,14 +1023,33 @@ kutusu işaretlenir, cevabı ve ölçümü yanına yazılır. 2026-10-11'deki so
 - [ ] **c. Yapay zekâ analizi ne kadar tutarlı?** Aynı girdi, tekrarlanan
       çağrılar. Gerçek API kotası harcanacağı için küçük, sabit bir örnekle
       planlanır.
-- [ ] **d. Deterministik hesaplamanın kapsamı yeterli mi?** LLM
+- [x] **d. Deterministik hesaplamanın kapsamı yeterli mi?** LLM
       çağrılamadığında (anahtar yok, kota, 429) kullanıcı anlamlı bir sonuç
       alıyor mu; LLM'in yorumu deterministik skorla çelişebiliyor mu.
+      **Cevap (6E-3a, 2026-12-22; gerçek SDK istemcisi, sahte taşıma):** genel
+      bakış, `/risks` ve `/blind-spots` anahtar yokken, kota dolunca, 429, 401
+      ve 500'de tam çalışıyor; analiz sayfası ve `/analyze` yalnız hatayı
+      söylüyor, hazır skoru göstermiyor (v1.1). LLM skoru ve seviyeyi
+      değiştiremiyor, ama yorum metni onlarla çelişebiliyor; ne sıklıkta
+      olduğu 6E-3b+3c'de. Formül README'yle aynı: 20.001 rastgele modülde
+      bağımsız kesirli hesapla en çok yarım puan fark. Kapsamdaki dört kusur
+      (Jira dili, bileşensiz webhook, saat dilimi, sorgu eşlemesi) aynı PR'da
+      düzeltildi. Kanıt: `tests/test_scoring_properties.py`,
+      `test_without_llm.py`, `test_webhook_scoring.py`,
+      `test_jira_status_category.py`, `test_query_module_match.py`;
+      `KNOWN-DEBT.md`, "6E-3a: deterministik skorun ölçümü".
 
 2026-10-11 akşamı eklenenler:
 
-- [ ] **e. Deterministik hesaplama kararlı mı?** Her çalıştırmada, her
+- [x] **e. Deterministik hesaplama kararlı mı?** Her çalıştırmada, her
       makinede, her açılışta aynı sonuç; tarihe bağlı hesaplar.
+      **Cevap (6E-3a, 2026-12-22):** evet. Hash tohumu, süreç, bug ve alan
+      sırası skoru değiştirmiyor. Tarihe bağlı olanlar: 30 günlük trend
+      penceresi, `days_open` ve 14 günlük bayatlık; üçü de bilerek zamanla
+      değişiyor. Pencere makinenin saat dilimine de bağlıydı (3000 saatin
+      30'unda farklı skor), düzeltildi: dört saat diliminde fark 0. Kanıt:
+      `tests/test_scoring_properties.py`, `test_trend_window.py`,
+      `test_blind_spot_boundaries.py`.
 - [ ] **f. Yapay zekâ halüsinasyon görüyor mu?** Çıktıdaki bug numarası,
       modül ve sayılar girdide var mı.
 - [ ] **g. Yapay zekâ neyi referans alıyor?** Gönderilen bağlam, ve
@@ -1049,14 +1068,33 @@ Soruların toplandığı başlıklar (aynı gün):
 4. **Pattern / benzerlik kalitesi** — kümelerin anlamı, 0.35 eşiği
    (`services/analysis_service.py`, `similarity_threshold`), Türkçe metin,
    kopya tespiti.
+5. **Ölçek ve dayanıklılık** (kullanıcı kararı Q-A (a), 2026-12-22) — ölçümü
+   6E-3e'de.
+
+Beşinci başlığın soruları:
+
+- [ ] **i. Büyük projede ne oluyor?** 100, 1.000 ve 10.000 bug'da süre ve
+      bellek.
+- [ ] **j. API ile panel aynı anda yazarsa ne oluyor?** Aynı ChromaDB dizini
+      ve aynı sonuç dosyaları (`KNOWN-DEBT.md`, ChromaDB dizininin
+      paylaşılması).
+
+**6E'nin kalanı, kapalı liste (kullanıcı kararı, 2026-12-22):** 6E-3a →
+6E-3b+3c → 6E-4+6E-3d → 6E-3e → 6E-5. Keşifte bulunan bir kusur bu listeye PR
+eklemez (durma kuralı, `DECISIONS.md`). 6E-3b+3c'deki kullanıcı koşusuna bir
+madde eklendi: Jira'nın iki dil başlığıyla İngilizce ad ve `statusCategory.key`
+döndürdüğünün canlı doğrulaması (6E-3a, K1).
 
 Bekleyenler:
 
-- [ ] "5. Ölçek ve dayanıklılık" başlığı — önerildi, kullanıcı kararı
-      bekliyor (açık soru Q-A, K-E1). *2026-11-13:* 6E keşif raporunun bu başlıktaki ilk iki
+- [x] "5. Ölçek ve dayanıklılık" başlığı — eklendi (yukarıda; Q-A (a),
+      2026-12-22). *2026-11-13:* 6E keşif raporunun bu başlıktaki ilk iki
       maddesi (10.000 kayıt sınırı, sayfa hatası) 6E-2 PR5'le cevaplandı;
       `KNOWN-DEBT.md`, "`JiraClient` kusurları".
-- [ ] Altın veri seti (Q-B, karar bekliyor).
+- [ ] Altın veri seti — **6E-4**, 6E-3d'den önce (kullanıcı kararı Q-B (a),
+      2026-12-22): sentetik, yaklaşık 80 kayıt; aday kayıt ve etiketleri
+      uygulayıcı üretir, kullanıcı onaylar; modül adları `module-map.json` ile
+      uyumlu.
 
 ### Faz 7 — Vitrin (yarım gün)
 - [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
