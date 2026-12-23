@@ -65,6 +65,7 @@ def build_user_prompt(
     module_stats: dict[str, Any],
     similar_bugs: list[dict[str, Any]],
     bug_data: dict[str, Any] | None = None,
+    scored_module: str | None = None,
 ) -> str:
     """
     Build the user prompt with pre-calculated data for LLM interpretation.
@@ -76,6 +77,8 @@ def build_user_prompt(
         module_stats: Per-module statistics from calculate_module_stats().
         similar_bugs: Similar historical bugs from ChromaDB.
         bug_data: Full bug record if analyzing a specific bug.
+        scored_module: The module the score was calculated for, when only a
+            free-text query is analyzed. With a bug, Bug Details names it.
 
     Returns:
         Formatted user prompt string.
@@ -87,6 +90,8 @@ def build_user_prompt(
     sections.append(f"Query: {query}")
     sections.append(f"Pre-calculated Risk Score: {risk_score}/100")
     sections.append(f"Pre-calculated Risk Level: {risk_level}")
+    if scored_module:
+        sections.append(f"The score and the level are those of this module: {scored_module}")
 
     # Section 2: Bug details (if specific bug)
     if bug_data:

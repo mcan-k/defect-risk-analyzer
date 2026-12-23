@@ -408,12 +408,17 @@ class AnalysisService:
             module_stats = self.calculate_module_stats()
 
             # Determine risk score
+            scored_module = None
             if bug_data:
                 module = bug_data.get("component", "Unknown") or "Unknown"
                 stats_for_module = module_stats.get(module, {})
                 risk_score = self.calculate_risk_score(module, stats_for_module)
             else:
-                risk_score, _, _ = self.calculate_risk_for_query(query)
+                risk_score, _, matched = self.calculate_risk_for_query(query)
+                # The LLM explains the score, and without the name it had to
+                # guess whose it is. No loaded module, no score to attribute.
+                if matched in module_stats:
+                    scored_module = matched
 
             risk_level = scoring.get_risk_level(risk_score)
 
@@ -446,6 +451,7 @@ class AnalysisService:
                     module_stats=module_stats,
                     similar_bugs=anon_similar,
                     bug_data=anon_bug_data,
+                    scored_module=scored_module,
                 )
 
                 llm_response = self._call_llm(user_prompt)
