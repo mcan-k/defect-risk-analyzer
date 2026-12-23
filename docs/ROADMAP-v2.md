@@ -1113,6 +1113,56 @@ Beşinci başlığın soruları:
       ve aynı sonuç dosyaları (`KNOWN-DEBT.md`, ChromaDB dizininin
       paylaşılması).
 
+**Dördüncü başlığın cevabı (6E-4 + 6E-3d, 2026-12-24).** 80 sentetik kayıt ve
+20 serbest sorguyla ölçüldü; etiketleri kullanıcı onayladı
+(`tests/data/golden-set.json`, araç `tests/tools/golden_set_eval.py`). Kök
+neden: gömme modeli (all-MiniLM-L6-v2) konudan çok **dili** ölçüyor. İlgisiz iki
+Türkçe kaydın benzerliği (medyan 0,78), aynı konudaki bir Türkçe–İngilizce
+çiftininkinden (0,52) yüksek; 0,35 eşiğini 861 çiftin 861'i geçti.
+
+Test yarısı (38 kayıt), bileşen = onaylı etiket; köşeli parantez %95 aralık.
+Sınırlar ölçümden önce yazıldı ve değiştirilmedi. Serbest sorgular bölünmedi ve
+ayar için kullanılmadı.
+
+| Ölçüt | Önce | Sonra | Sınır | Sonuç |
+|---|---|---|---|---|
+| Sınıflandırıcı, doğruluk | 21/38 = %55 [40–70] | 21/38 = %55 [40–70] | %75 | **tutmadı** |
+| Sınıflandırıcı, en zayıf modül | Performance 0/4, Security 0/4 | aynı | %50 | **tutmadı** |
+| Benzer bug, ilk 1 | 3/15 = %20 [7–45] | aynı | %60 | **tutmadı** |
+| Benzer bug, ilk 3 | 4/15 = %27 [11–52] | aynı | %75 | **tutmadı** |
+| Benzer bug, ilk 5 | 4/15 = %27 [11–52] | aynı | %85 | **tutmadı** |
+| Kopya, kesinlik | 2/89 = %2 [1–8] | 3/34 = %9 [3–23] | %80 | **tutmadı** |
+| Kopya, duyarlılık | 2/9 = %22 [6–55] | 3/9 = %33 [12–65] | %50 | **tutmadı** |
+| Pattern, kesinlik | 5/109 = %4,6 [2–10] | 31/52 = %59,6 [46–72] | %60 | **tutmadı** |
+| Pattern, duyarlılık | 5/37 = %14 [6–28] | 31/37 = %84 [69–92] | %50 | sınırı geçti, *aşağıda* |
+| Pattern, F1 | %6,8 [3–15] | %69,7 [58–79] | %55 | sınırı geçti, *aşağıda* |
+| *Temel çizgi: aynı modüldekileri grupla* | *31/52, 31/37, F1 %69,7* | *aynı* | | |
+| Serbest sorgu, doğru modül | 14/20 = %70 [48–85] | 17/20 = %85 [64–95] | %75 | tuttu, kesin değil |
+
+- **Pattern:** sonuç temel çizgiyle birebir aynı, yani **bu sette modül
+  gruplamasından fazlasını göstermedi**; "yeterli" denmiyor. Kazanç
+  benzerlikten değil modülden geliyor. Bu sette bir modülde en çok 10 kayıt
+  var; modülde yüzlerce kayıt olan bir projede kümeler 8 kişilik ve zayıf
+  olabilir (çıkarım, ölçülmedi).
+- **Serbest sorgu:** modülü adıyla anan 3/3 → 3/3; anmayan 11/17 → 14/17
+  (Türkçe 4/9 → 7/9, İngilizce 7/8 → 7/8).
+- **Sınıflandırıcı:** eşitlik kuralı (3a) geliştirme yarısında 28/42 → 30/42
+  getirdi, test yarısında hiçbir kaydı değiştirmedi; kazanç doğrulanmadı.
+- **Bileşen boşken** (sınıflandırıcı dolduruyor), test yarısı: serbest sorgu
+  10/20 → 14/20; pattern F1 %4 → %15; kopya kesinliği 3/90 → 2/43,
+  duyarlılığı 3/9 → 2/9, **düştü**.
+- **Diller arası:** eşi yalnız öteki dilde olan 13 kaydın (iki yarı) hiçbiri
+  ilk 5'te bulunmadı.
+
+Ölçümün sınırları: set küçük ve sentetik; Inventory testte 1 kayıtla
+ölçülemedi. Kayıtları yazan, sınıflandırıcının Authentication kelime listesini
+bir önizlemede görmüştü, ötekileri görmedi. Yanlış kopya listesinde bazı test
+kayıtlarının numaraları göründü. 3a'ya karar verilirken Performance 0/7 ve
+Security 0/6 toplamları iki yarıda birden görülmüştü. Kopya kesinliği için bir
+ara raporda geçen 5/9, yalnız 42 kayıtlık geliştirme dizinindeydi; asıl ölçümün
+80 kayıtlık dizininde aynı yarı 5/95 → 6/37 (duyarlılık 5/8 → 6/8) verir: dizin
+büyüdükçe yanlış aday artıyor.
+
 **6E'nin kalanı, kapalı liste (kullanıcı kararı, 2026-12-22):** 6E-3a →
 6E-3b+3c → 6E-4+6E-3d → 6E-3e → 6E-5. Keşifte bulunan bir kusur bu listeye PR
 eklemez (durma kuralı, `DECISIONS.md`). 6E-3b+3c'deki kullanıcı koşusuna bir
@@ -1126,13 +1176,18 @@ Bekleyenler:
       2026-12-22). *2026-11-13:* 6E keşif raporunun bu başlıktaki ilk iki
       maddesi (10.000 kayıt sınırı, sayfa hatası) 6E-2 PR5'le cevaplandı;
       `KNOWN-DEBT.md`, "`JiraClient` kusurları".
-- [ ] Altın veri seti — **6E-4**, 6E-3d'den önce (kullanıcı kararı Q-B (a),
+- [x] Altın veri seti — **6E-4**, 6E-3d'den önce (kullanıcı kararı Q-B (a),
       2026-12-22): sentetik, yaklaşık 80 kayıt; aday kayıt ve etiketleri
-      uygulayıcı üretir, kullanıcı onaylar; modül adları `module-map.json` ile
-      uyumlu.
+      uygulayıcı üretir, kullanıcı onaylar. *2026-12-24:* yapıldı, 80 kayıt +
+      20 sorgu; bütünlüğünü `tests/test_golden_set.py` tutuyor. Modül adları
+      `module-map.json`'ınki değil sınıflandırıcınınki (K1, `DECISIONS.md`).
+- [x] Pattern ve benzerlik kalitesi — **6E-3d**, 2026-12-24: ölçüldü, üç
+      iyileştirme yapıldı (`663ad30`, `cd0d59e`, `b8eadac`); yukarıdaki tablo.
 
 ### Faz 7 — Vitrin (yarım gün)
 - [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
+- [ ] README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye
+      anlatsın (6E-3d'nin tablosu, 2026-12-24).
 - [ ] `README.tr.md`
 - [ ] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
       öncelik, README'yle birlikte (kullanıcı kararı, 2026-10-11):

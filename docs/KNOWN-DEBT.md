@@ -3815,7 +3815,7 @@ kopyası olmayan üç anahtar bu PR'da kapandı (kullanıcı kararları, 2026-11
 | *Yine daraldı (6E-2 PR4c, `80ddf41`, 2026-11-13): gerileme olan türetmeler de kapandı; satır artık yalnız gerileme olmayanları tutuyor.* `"Bankacılık"`, `"Grafiksel"`, `"Ödemeli"`, `"slowly"` ayrı anahtar oldu (`bankacılık`, `bankacilik`, `grafiksel`, `ödemeli`, `odemeli`, `slowly`). Kanıt, keşif korpuslarında ölçüldü: K-f 214 → 230 (/260; 15 gerileme denetiminin hepsi ve eski kuralda da yanlış olan `"GRAFİKSEL"`), 27e45db'nin doğru bulduğu girdilerden HEAD'de yanlış olan 0. **Kalan, gerileme olmayanlar:** yumuşama `"Önbelleğe alınmıyor"`, `"Hesabım kilitlendi"` (eski kuralda da Genel) ve eski kuralın da yakalamadığı fiil kökleri `şifrelen-`, `tıkla-`, `doğrula-`, `hatırlat-`. *Daraldı (6E-2 PR4b, `9af9371`, 2026-11-12): fiil biçimleri kapandı, satır artık yalnız fiil olmayan türetmeleri ve yumuşamayı tutuyor.* Fiil biçimleri: `VERB_STEMS`'teki 17 kök (`yavaşl`, `filtrele`, `filtreliyor`, `raporla`, `raporluyor`, `faturala`, `mesajlaş`, `stokla`, `sayfala`, `uyarıl`, `önbellekl`, `authoriz`, `transferre`, `transferring` ve ASCII kopyaları) 27e45db'nin doğru bulduğu her fiil biçimini (keşif korpusu K-f, 100 denetim) geri getirdi; bozulan girdi 0. Ölçülüp reddedilenler (yeni yanlış getirir): `filtrel` (`"Filtreli kahve"` → Reporting), `raporl` (`"Raporlu personel"`), `transferr` (`"Transferrin"`). Gerileme olmadığı için eklenmeyenler (eski kural da yakalamıyordu ya da yanlış bileşen veriyordu; tek başına ölçüldü, bozduğu 0): `şifrelen-` (`"şifrelenmemiş"` → Security; eski kural Authentication), `tıkla-`, `doğrula-`, `hatırlat-`. ~~**Kalan, ölçüldü (HEAD `3bb8293`):** fiil olmayan türetmeler `"Bankacılık"` (Payment), `"Grafiksel"` (Reporting), `"Ödemeli"` (Payment), `"slowly"` (Performance) eski kuralda doğru, şimdi Genel (K-f'de 15 denetim);~~ (PR4c'de kapandı, yukarıda) yumuşama `"Önbelleğe"`, `"Hesabım kilitlendi"` eski kuralda da Genel. Satırın ilk hâli: **Türetme ve fiil biçimleri anahtara ulaşmıyor.** Kural yalnız çekim ekini kabul ediyor; türetme ve fiil ekleri (-leme, -la-, -dı, -lık, -ıyor) bilerek dışarıda. Dışarıda tutulmalarının nedeni şu: kabul edilseler `"tutarsız"` → Payment, `"Depolama"` → Inventory gibi kelime parçası yanlışları geri gelir. Eski alt dizi kuralı bu biçimleri tesadüfen yakalıyordu. Ölçülüp kelime olarak eklenenler (S2(b), `6b91f99`): `filtreleme`, `yavaşladı`, `yavasladi`, `authorization`, `authenticate`, `slower`; her biri tek başına ölçüldü, bozduğu girdi 0. Eklenmeyenler: `"yavaşla"` hiçbir girdiyi kurtarmıyor; `"filtrele"` yalnız yukarıdaki sahte ayrıştırmayla kurtarıyor; İngilizce `-er` genel olarak eklenmedi, `"Reporter"`ı Reporting'e geri götürürdü. Hâlâ "Genel"e düşenler (ölçüldü, HEAD `6b91f99`): `"Uygulama yavaşlıyor"` ve `"Liste filtrelenmiyor"` (eski kuralda Performance ve Reporting), `"Hesabım kilitlendi"` (p→b yumuşaması; eski kuralda da Genel) | Fiil biçimleri: **kapandı (6E-2 PR4b, `9af9371`, 2026-11-12;** kullanıcı kararı 2026-11-11: v1.1'e bırakılmaz). Gerileme olan fiil olmayan türetmeler: **kapandı (6E-2 PR4c, `80ddf41`, 2026-11-13;** kullanıcı kararı 2026-11-12: gerilemenin tamamı). Kalan gerileme olmayanlar (yumuşama, dört fiil kökü): **v1.1** — bilinen sınır (kullanıcı kararı S2(b), 2026-11-11; PR4b'nin kapsamı fiil biçimleriydi). Tetikleyici: bir kullanıcı ya da örnek veri, "Genel"e düşen bir türetme ya da yumuşama biçimi gösterdiğinde |
 | **Anlam çakışması: anahtar kelime aynı kelimenin iki anlamını ayıramaz.** Sınıflandırıcı kelimeye bakıyor, anlamına değil. 6E-2 PR4c'nin iki anahtarı bunu ölçülmüş iki başlıkta gösteriyor (keşif tuzakları, `Desktop\olcum-6e2f`): `"Ödemeli arama başlatılamıyor"` (karşı ödemeli telefon araması; ödeme işlemi değil, doğrusu Genel) → Payment (`ödemeli`/`odemeli`; özgün, büyük harf ve iki ASCII yazımının dördünde); `"Slowly changing dimension load fails"` (veri ambarı terimi; doğrusu Database) → Performance (`slowly`). Eski kural (27e45db) ikisine de aynı cevabı veriyordu (`ödeme` ve `slow` alt dizileri); PR4'ün kelime kuralı onları tesadüfen Genel'e çekmişti. Kullanıcı kararı (2026-11-13): anahtarlar eklenir, çakışma bilinen sınır. Testi yok: yanlış cevabı sabitleyen bir test olmaz, xfail de bir düzeltme sözü verirdi | **v1.1** — bilinen sınır (kullanıcı kararı, 2026-11-13). Tetikleyici: gerçek bir bug başlığında bu tür bir yanlış sınıflama görüldüğünde |
 | ~~**ASCII kopyası olmayan üç anahtar.** Türkçe harfli (ı/İ dışında) her anahtarın listesinde ASCII kopyası var; `"iki faktör"`, `"bağlantı havuzu"` ve `"tarih aralığı"`nın yoktu (6E-2 PR4 keşfi). Türkçe harfsiz yazılan başlık (`"Baglanti havuzu doldu"`) Genel'e düşüyordu. PR4'te sahibi belirsiz kaldı (tartışmalı), depoya yazılmamıştı~~ | **Kapandı (6E-2 PR4b, `3bb8293`, 2026-11-12;** kullanıcı kararı 2026-11-11). `iki faktor`, `baglanti havuzu`, `tarih araligi` eklendi; her biri tek başına ölçüldü, bozduğu girdi 0. Test: `test_the_last_three_ascii_spellings` (3 başlık, 2 yarım öbek) |
-| **Örnek verideki eşitlik: `sample_bugs_en.json` AP-501.** Database 3 (database, race condition, transaction) ile Inventory 3 (stock ×2, quantity) berabere; sözlükte önce gelen Database kazanıyor, etiket Inventory. Türkçe ikizi Inventory'ye düşüyor (stok, miktar, ürün). Eski kuralda da aynıydı; keşifteki bütün adaylar bu kaydı yanlış buldu. Bekçi `test_sample_data_classifies_as_labelled` uyuşmazlığı adıyla sabitliyor (`{"AP-501": "Database"}`) | **v1.1** — bilinen sınır (kullanıcı kararı S5(a), 2026-11-11). Tetikleyici: eşitlik kuralı ya da bileşen sırası değiştiğinde; bekçi o anda kırmızı olur |
+| **Örnek verideki eşitlik: `sample_bugs_en.json` AP-501.** Database 3 (database, race condition, transaction) ile Inventory 3 (stock ×2, quantity) berabere; sözlükte önce gelen Database kazanıyor, etiket Inventory. Türkçe ikizi Inventory'ye düşüyor (stok, miktar, ürün). Eski kuralda da aynıydı; keşifteki bütün adaylar bu kaydı yanlış buldu. Bekçi `test_sample_data_classifies_as_labelled` uyuşmazlığı adıyla sabitliyor (`{"AP-501": "Database"}`) | **v1.1** — bilinen sınır (kullanıcı kararı S5(a), 2026-11-11). Tetikleyici: eşitlik kuralı ya da bileşen sırası değiştiğinde; bekçi o anda kırmızı olur. *2026-12-24:* eşitlik kuralı değişti (6E-3d, 3a), bu kayıt etkilenmedi: ne Database ne Inventory öne geçenlerden; bekçi yeşil |
 
 ---
 
@@ -3991,6 +3991,36 @@ Kalanlar, hepsi **v1.1** (kullanıcı kararı, 2026-12-23):
 | Açıklaması boş, özeti tek kelime olan Türkçe bir kayda İngilizce cevap geldi (1/15) | **v1.1** |
 | LLM cevabının şeması istenmiyor (`json_schema`), yalnız JSON olması; bir cevap bütün senaryoları tek öğede verdi. gpt-oss `strict` şemayı destekliyor (Groq belgesi) | **v1.1** |
 | OpenAI'ın varsayılan modeli `gpt-4o-mini`'nin güncelliği denetlenmedi | **v1.1** |
+
+---
+
+## 6E-4+6E-3d: pattern, benzerlik ve serbest sorgu
+
+**Where:** [`pattern_detector.py`](../src/defect_risk_analyzer/pattern_detector.py),
+[`component_classifier.py`](../src/defect_risk_analyzer/component_classifier.py),
+[`analysis_service.py`](../src/defect_risk_analyzer/services/analysis_service.py)
+(`calculate_risk_for_query`).
+
+Altın sette ölçüldü (2026-12-24); önce/sonra tablosu `ROADMAP-v2.md`'de,
+dördüncü başlığın cevabı.
+
+| Kusur | Kapanış |
+|---|---|
+| ~~**1a — Modül adı geçmeyen serbest sorgu yanlış modülün skorunu alabiliyordu:** 17 sorgunun 6'sı~~ | **Daraldı (`663ad30`).** Önce sınıflandırıcıya soruluyor; 17'nin 3'ü hâlâ yanlış |
+| ~~**2a — Pattern kümeleri rastgele düzeydeydi, kopya listesinin %98'i yanlıştı**~~ | **Daraldı (`cd0d59e`).** Yalnız aynı modül karşılaştırılıyor; pattern bu sette modül gruplamasından fazlasını göstermiyor |
+| ~~**3a — Performance ve Security eşitliklerin hepsini kaybediyordu**~~ | **Kapandı (`b8eadac`).** Kazanç yalnız geliştirme yarısında görüldü (28 → 30/42) |
+
+Kalanlar, hepsi **v1.1** (kullanıcı kararı, 2026-12-24):
+
+| Borç | İşaret |
+|---|---|
+| Gömme modeli konudan çok dili ölçüyor; asıl çözüm çok dilli bir model. İndirme ve bütün dizinin yeniden kurulmasını gerektirir | **v1.1** |
+| Benzer bug listesi zayıf: aynı sorunun eşi ilk 5'te 15 kaydın 4'ünde, eşi öteki dildeyse hiç (0/13). LLM'e bağlam olarak gidiyor | **v1.1** |
+| Farklı modüllerin ortak nedenli kayıtları artık hiç pattern olmuyor; altın sette 18 grubun 4'ü birden çok modülden | **v1.1** |
+| Bileşen boşken kopya duyarlılığı düştü: sınıflandırıcı eşleri farklı modüllere koyarsa bulunamıyorlar (geliştirme 5/8 → 3/8, test 3/9 → 2/9) | **v1.1** |
+| Pattern eşiği 0,35 pratikte hiçbir çifti elemiyor (kosinüs −0,3; 861/861 geçti); çok dilli modelle birlikte yeniden ayarlanır | **v1.1** |
+| Sınıflandırıcı altın sette yetersiz (test 21/38); Security iki yarıda 0/6, 12 geliştirme hatasının 5'inde eşleşen kelime yok | **v1.1** |
+| Serbest sorguda sınıflandırıcının yalnız ilk adayı deneniyor: örnek veride Performance modülü olmadığı için "Ödeme sayfası çok yavaş" Payment'a değil benzerlik oyuna (Reporting) düşüyor; 6E-3d'den önce de öyleydi | **v1.1** |
 
 ---
 
