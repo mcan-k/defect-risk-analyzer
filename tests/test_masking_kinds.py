@@ -2,7 +2,7 @@
 Which kinds of value the anonymizer masks, which it leaves, and how long it
 takes (Faz 6E-3b, question a; user decisions K1 and K2, 2026-12-23).
 
-On M29, 17 of the 62 kinds below pass. The rest — short passwords, JSON secrets,
+On M29, 16 of the 62 kinds below pass. The rest — short passwords, JSON secrets,
 connection strings, JWTs, Turkish phone and identity numbers, IBANs, cards —
 reached the LLM, whole or in part.
 
@@ -111,8 +111,11 @@ KINDS = [
 @pytest.mark.parametrize("sentence", SENTENCES, ids=["tr", "en"])
 @pytest.mark.parametrize("text,secret,category", [k[1:] for k in KINDS], ids=[k[0] for k in KINDS])
 def test_a_value_of_this_kind_never_leaves(sentence, text, secret, category):
-    secret = secret or text
     result = masked(sentence.format(text))
+    if secret is None:
+        # All of it goes, a "0 " in front of a phone number included.
+        assert result == sentence.format(f"[{category}_001]")
+        return
 
     # A cookie is masked twice, the value and then the line: hence any number.
     assert re.search(rf"\[{category}_\d{{3}}\]", result)
