@@ -13,7 +13,12 @@ import streamlit as st
 
 from defect_risk_analyzer import config
 from defect_risk_analyzer.jira_client import JiraFetchError, load_bugs_from_file
-from defect_risk_analyzer.llm_provider import LLMError, RateLimitError
+from defect_risk_analyzer.llm_provider import (
+    LLMError,
+    LLMKeyError,
+    LLMModelError,
+    RateLimitError,
+)
 from defect_risk_analyzer.services.analysis_service import (
     AnalysisService,
     BugNotFoundError,
@@ -75,6 +80,14 @@ def get_service() -> AnalysisService:
 
     return service
 
+def llm_error_text(error: LLMError) -> str:
+    """The line for a failed LLM call. The two causes the user can fix have their own."""
+    if isinstance(error, LLMKeyError):
+        return t("error.llm_key", provider=error.provider)
+    if isinstance(error, LLMModelError):
+        return t("error.llm_model", provider=error.provider, model=error.model)
+    return t("error.llm", detail=error)
+
 def call(fn, *args, **kwargs):
     """
     Run a service call, reporting failures inline instead of raising.
@@ -88,7 +101,7 @@ def call(fn, *args, **kwargs):
     except RateLimitError as e:
         st.error(t("error.quota", detail=e))
     except LLMError as e:
-        st.error(t("error.llm", detail=e))
+        st.error(llm_error_text(e))
     except BugNotFoundError as e:
         st.error(t("error.plain", detail=e))
     except JiraFetchError:

@@ -93,6 +93,8 @@
   "common.provider": "Sağlayıcı",
   "error.jira_fetch": "⚠️ Jira'dan veri çekilemedi; mevcut veriler korundu. Ayrıntı uygulama günlüğünde.",
   "error.llm": "⚠️ LLM hatası: {detail}",
+  "error.llm_key": "⚠️ {provider} API anahtarını kabul etmedi: yanlış, iptal edilmiş ya da süresi dolmuş olabilir. Yeni anahtarı Ayarlar sayfasından girin.",
+  "error.llm_model": "⚠️ {provider} `{model}` modelini sunmuyor: kapatılmış ya da adı yanlış olabilir. `.env` dosyasındaki `LLM_MODEL` satırına geçerli bir model adı yazın ya da satırı boş bırakın, sonra uygulamayı yeniden başlatın.",
   "error.os": "⚠️ İşlem bir sistem hatası yüzünden tamamlanamadı (dosya izni, disk alanı ya da bağlantı). Ayrıntı uygulama günlüğünde.",
   "error.plain": "⚠️ {detail}",
   "error.quota": "⚠️ Kota doldu: {detail}",

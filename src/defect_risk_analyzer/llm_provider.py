@@ -37,6 +37,23 @@ class LLMError(Exception):
     pass
 
 
+class LLMKeyError(LLMError):
+    """The provider refused the API key: wrong, revoked or expired."""
+
+    def __init__(self, message: str, provider: str) -> None:
+        super().__init__(message)
+        self.provider = provider
+
+
+class LLMModelError(LLMError):
+    """The provider does not serve the configured model to this key."""
+
+    def __init__(self, message: str, provider: str, model: str) -> None:
+        super().__init__(message)
+        self.provider = provider
+        self.model = model
+
+
 # =============================================================================
 # Abstract Base Class
 # =============================================================================
@@ -58,14 +75,42 @@ class LLMProvider(ABC):
 
         Raises:
             RateLimitError: On 429 responses.
-            LLMError: On other provider errors.
+            LLMError: On other provider errors; LLMKeyError and LLMModelError
+                are the two the user can act on.
         """
         ...
 
     @abstractmethod
     def test_connection(self) -> bool:
-        """Test if the provider is reachable with valid credentials."""
+        """
+        Test if the provider answers with this key and this model.
+
+        Returns:
+            True if it did, False if the request failed for any other reason
+            than the two below.
+
+        Raises:
+            LLMKeyError: The key was refused.
+            LLMModelError: The model is not served.
+        """
         ...
+
+
+def _refusal(provider: str, model: str, error: Exception) -> LLMError | None:
+    """`error` as one of the two causes the user can fix, or None.
+
+    Read from the SDK error's status and code, not from its text. The Groq SDK
+    hands over the whole response body, the OpenAI SDK its "error" object.
+    """
+    message = f"{provider} API error: {error}"
+    if getattr(error, "status_code", None) == 401:
+        return LLMKeyError(message, provider)
+    body = getattr(error, "body", None)
+    if isinstance(body, dict):
+        detail = body.get("error", body)
+        if isinstance(detail, dict) and detail.get("code") == "model_not_found":
+            return LLMModelError(message, provider, model)
+    return None
 
 
 #: 15 real answers of gpt-oss-120b took 602 tokens on average, reasoning
@@ -158,6 +203,8 @@ class GroqProvider(LLMProvider):
         except Exception as e:
             error_msg = str(e)
             logger.error("Groq API error: %s", error_msg)
+            if refusal := _refusal("Groq", self._model, e):
+                raise refusal from e
             raise LLMError(f"Groq API error: {error_msg}")
 
     def test_connection(self) -> bool:
@@ -166,11 +213,15 @@ class GroqProvider(LLMProvider):
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=[{"role": "user", "content": "Say OK"}],
-                max_tokens=5,
+                max_completion_tokens=200,
             )
-            return bool(response.choices[0].message.content)
+            # Any answer will do. A reasoning model can spend the whole limit
+            # before its first word, and the key and the model are fine then too.
+            return bool(response.choices)
         except Exception as e:
             logger.error("Groq connection test failed: %s", e)
+            if refusal := _refusal("Groq", self._model, e):
+                raise refusal from e
             return False
 
     @staticmethod
@@ -244,6 +295,8 @@ class OpenAIProvider(LLMProvider):
         except Exception as e:
             error_msg = str(e)
             logger.error("OpenAI API error: %s", error_msg)
+            if refusal := _refusal("OpenAI", self._model, e):
+                raise refusal from e
             raise LLMError(f"OpenAI API error: {error_msg}")
 
     def test_connection(self) -> bool:
@@ -254,9 +307,13 @@ class OpenAIProvider(LLMProvider):
                 messages=[{"role": "user", "content": "Say OK"}],
                 max_tokens=5,
             )
-            return bool(response.choices[0].message.content)
+            # Any answer will do. A reasoning model can spend the whole limit
+            # before its first word, and the key and the model are fine then too.
+            return bool(response.choices)
         except Exception as e:
             logger.error("OpenAI connection test failed: %s", e)
+            if refusal := _refusal("OpenAI", self._model, e):
+                raise refusal from e
             return False
 
 
