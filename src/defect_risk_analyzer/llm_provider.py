@@ -2,7 +2,7 @@
 BYOK LLM Provider — Strategy Pattern for multi-provider support.
 
 Abstract base class `LLMProvider` with concrete implementations:
-  - GroqProvider  (llama-3.3-70b-versatile)
+  - GroqProvider  (openai/gpt-oss-120b)
   - OpenAIProvider (gpt-4o-mini)
 
 Both enforce JSON output mode. Selection via LLM_PROVIDER env var.
@@ -68,12 +68,34 @@ class LLMProvider(ABC):
         ...
 
 
+#: 15 real answers of gpt-oss-120b took 602 tokens on average, reasoning
+#: included (2026-12-23); the limit leaves room for a long one.
+MAX_ANSWER_TOKENS = 4000
+
+
+def _parse_answer(response: Any) -> dict[str, Any]:
+    """The answer's JSON. One that is empty or cut off says so.
+
+    Raised inside `analyze`'s try, which turns any error into an LLMError with
+    this text; without it the user reads a JSON decoder's complaint.
+    """
+    choice = response.choices[0]
+    try:
+        return json.loads(choice.message.content or "")
+    except ValueError as e:
+        if getattr(choice, "finish_reason", None) == "length":
+            raise ValueError("the answer was cut off at the token limit") from e
+        if not choice.message.content:
+            raise ValueError("the answer was empty") from e
+        raise
+
+
 # =============================================================================
 # Groq Provider
 # =============================================================================
 
 class GroqProvider(LLMProvider):
-    """Groq LLM provider using llama-3.3-70b-versatile."""
+    """Groq LLM provider, by default with openai/gpt-oss-120b."""
 
     def __init__(self, api_key: str | None = None) -> None:
         """
@@ -94,7 +116,7 @@ class GroqProvider(LLMProvider):
             raise LLMError("GROQ_API_KEY is not set in .env")
 
         self._client = Groq(api_key=api_key)
-        self._model = config.get_llm_model()
+        self._model = config.get_llm_model("groq")
 
     def analyze(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Send analysis request to Groq with JSON mode enforced."""
@@ -102,6 +124,7 @@ class GroqProvider(LLMProvider):
         # rather than the text. Imported here, not in __init__, and before the
         # try so a failed import is not reported as an API error.
         from groq import RateLimitError as GroqRateLimitError
+        from groq import omit
 
         try:
             response = self._client.chat.completions.create(
@@ -112,10 +135,14 @@ class GroqProvider(LLMProvider):
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.3,
-                max_tokens=2000,
+                # The model's own reasoning is counted in this limit.
+                max_completion_tokens=MAX_ANSWER_TOKENS,
+                # Known to these models only; any other answers it with a 400.
+                reasoning_effort=(
+                    "low" if self._model.startswith("openai/gpt-oss-") else omit
+                ),
             )
-            content = response.choices[0].message.content
-            return json.loads(content)
+            return _parse_answer(response)
 
         except GroqRateLimitError as e:
             error_msg = str(e)
@@ -173,7 +200,7 @@ class GroqProvider(LLMProvider):
 # =============================================================================
 
 class OpenAIProvider(LLMProvider):
-    """OpenAI LLM provider using gpt-4o-mini."""
+    """OpenAI LLM provider, by default with gpt-4o-mini."""
 
     def __init__(self, api_key: str | None = None) -> None:
         """See `GroqProvider.__init__` for what `api_key` is for."""
@@ -187,7 +214,7 @@ class OpenAIProvider(LLMProvider):
             raise LLMError("OPENAI_API_KEY is not set in .env")
 
         self._client = OpenAI(api_key=api_key)
-        self._model = config.get_llm_model()
+        self._model = config.get_llm_model("openai")
 
     def analyze(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Send analysis request to OpenAI with JSON mode enforced."""
@@ -205,8 +232,7 @@ class OpenAIProvider(LLMProvider):
                 temperature=0.3,
                 max_tokens=2000,
             )
-            content = response.choices[0].message.content
-            return json.loads(content)
+            return _parse_answer(response)
 
         except OpenAIRateLimitError as e:
             logger.warning("OpenAI rate limit hit.")

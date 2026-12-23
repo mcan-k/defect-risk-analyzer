@@ -853,7 +853,7 @@ GROQ_API_KEY: str = ""
 OPENAI_API_KEY: str = ""
 LLM_MODEL: str = ""
 
-DEFAULT_GROQ_MODEL: str = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL: str = "openai/gpt-oss-120b"
 DEFAULT_OPENAI_MODEL: str = "gpt-4o-mini"
 
 # API Security
@@ -951,11 +951,16 @@ def reload() -> None:
 # Public helpers
 # ---------------------------------------------------------------------------
 
-def get_llm_model() -> str:
-    """Return the configured or default model name for the active provider."""
+def get_llm_model(provider: str | None = None) -> str:
+    """The configured model name, or the default of `provider`.
+
+    `provider` defaults to the active one. The Settings page tests a provider
+    before it is saved, and asking the active one's default of it would fail
+    with "no such model" on a valid key.
+    """
     if LLM_MODEL:
         return LLM_MODEL
-    if LLM_PROVIDER == "openai":
+    if (provider or LLM_PROVIDER) == "openai":
         return DEFAULT_OPENAI_MODEL
     return DEFAULT_GROQ_MODEL
 

@@ -24,6 +24,7 @@ import httpx2
 import openai
 import pytest
 
+from defect_risk_analyzer import config
 from defect_risk_analyzer.llm_provider import (
     GroqProvider,
     LLMError,
@@ -347,3 +348,95 @@ def test_building_a_provider_does_not_touch_the_environment(monkeypatch):
     provider_module.GroqProvider(api_key="typed-key")
 
     assert dict(os.environ) == before, "building a provider wrote to os.environ"
+
+
+# ===========================================================================
+# Faz 6E-3c — the default Groq model, and what is asked of it
+# ===========================================================================
+# Groq shut llama-3.3-70b-versatile down on 2026-08-16; every analysis on the
+# old default ended in a 404. Seen with a real key on 2026-12-23.
+
+def _asked(provider) -> dict:
+    """The keyword arguments `analyze` hands the SDK."""
+    seen = {}
+
+    def create(**kwargs):
+        seen.update(kwargs)
+        return _answer("{}")
+
+    provider._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    provider.analyze("system", "user")
+    return seen
+
+
+def _answer(content, finish_reason="stop"):
+    message = SimpleNamespace(content=content)
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason=finish_reason)]
+    )
+
+
+@pytest.fixture
+def provider_settings(monkeypatch):
+    monkeypatch.setattr(config, "GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "LLM_MODEL", "")
+    return monkeypatch
+
+
+def test_groq_asks_the_default_model_for_a_short_reasoning(provider_settings):
+    asked = _asked(GroqProvider())
+
+    assert asked["model"] == "openai/gpt-oss-120b"
+    assert asked["reasoning_effort"] == "low"
+    assert asked["max_completion_tokens"] == 4000
+    assert asked["temperature"] == 0.3
+
+
+def test_another_groq_model_is_not_sent_a_setting_it_refuses(provider_settings):
+    provider_settings.setattr(config, "LLM_MODEL", "llama-3.1-8b-instant")
+    asked = _asked(GroqProvider())
+
+    assert asked["model"] == "llama-3.1-8b-instant"
+    assert asked["reasoning_effort"] is groq.omit, "the SDK leaves `omit` out of the request"
+    assert asked["max_completion_tokens"] == 4000
+
+
+@pytest.mark.parametrize("active", ["groq", "openai"])
+def test_a_provider_uses_its_own_default_model(provider_settings, active):
+    """The Settings page tests the provider on screen, not the saved one."""
+    provider_settings.setattr(config, "LLM_PROVIDER", active)
+
+    assert GroqProvider()._model == "openai/gpt-oss-120b"
+    assert OpenAIProvider()._model == "gpt-4o-mini"
+    assert config.get_llm_model() == {
+        "groq": "openai/gpt-oss-120b", "openai": "gpt-4o-mini"
+    }[active]
+
+
+@pytest.mark.parametrize(
+    "content,finish_reason,said",
+    [
+        ('{"reasoning": "yar', "length", "the answer was cut off at the token limit"),
+        ("", "length", "the answer was cut off at the token limit"),
+        (None, "stop", "the answer was empty"),
+        ("", "stop", "the answer was empty"),
+        ("not json", "stop", "Expecting value"),
+    ],
+    ids=["cut-off", "all-reasoning", "none", "empty", "not-json"],
+)
+@pytest.mark.parametrize("cls", PROVIDERS)
+def test_an_answer_that_cannot_be_read_says_why(cls, content, finish_reason, said):
+    provider = make_provider(cls)
+    provider._client.chat.completions.create = lambda **kwargs: _answer(content, finish_reason)
+    with pytest.raises(LLMError, match=said):
+        provider.analyze("system", "user")
+
+
+def test_a_whole_answer_that_ends_at_the_limit_is_still_an_answer():
+    provider = make_provider(GroqProvider)
+    provider._client.chat.completions.create = lambda **kwargs: _answer("{}", "length")
+    assert provider.analyze("system", "user") == {}
