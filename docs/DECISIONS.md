@@ -244,6 +244,37 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **6E-3b+3c'nin kalan bulguları v1.1** · 2026-12-23 · KNOWN-DEBT, "6E-3b+3c:
   ağ, maskeleme ve yapay zekâ ölçümü". Canlı Jira doğrulaması (6E-3a, K1)
   site kapalı olduğu için yapılamadı; o da v1.1.
+- **6E-4, etiket onayı** · 2026-12-24 · Kullanıcı 80 kaydı ve 20 sorguyu okuyup
+  onayladı, düzeltme yok. Etiketler dondu: `tests/data/golden-set.json`,
+  bekçisi `test_the_labels_are_frozen`. Araç onaydan önce sette
+  çalıştırılmadı.
+  - **K1 (a)** Set sınıflandırıcının 10 modülü + Genel ile kalır; PR Risk'e ve
+    `module-map.json`'a dokunulmaz. Q-B'deki "modül adları `module-map.json`
+    ile uyumlu" şartı bununla **düzeltildi**: o dosya bu deponun kod
+    bölümlerini adlandırıyor (Analysis Service, Jira Client…), sınıflandırıcı
+    ürün modüllerini (Payment, Inventory…). Ortak ad yok; tek set ikisine
+    birden hizmet edemez ve ölçülen dört iş ürün modülleriyle çalışıyor.
+  - **K2 (a)** Geliştirme/test bölmesi, araç çalışmadan önce yazılan bir denge
+    kuralıyla yenilendi (tohum 6600; 42 geliştirme, 38 test). İlk bölmede
+    Payment'ın 8 kaydının hepsi teste düşmüştü.
+  - **K3 (a)** No 1 ve 2 Notifications, No 14 Authentication, No 11 PG-06.
+  - **Plandan sapma, kabul** Set birebir TR/EN paralel değil: 15 aynı-sorun
+    grubunun 7'si iki dilli. Paralel olsaydı her kaydın çevirisi eşi olurdu ve
+    benzerlik ölçümü çeviri ölçerdi.
+- **6E-3d, üç karar, hepsi (a)** · 2026-12-24 · Görünen skorun ve pattern/kopya
+  listelerinin değerleri değişir (API dahil); HTTP kodları ve yanıt alanları
+  aynı.
+  - **1a** Sorguda modül adı geçmiyorsa önce sınıflandırıcıya sorulur. Bulduğu
+    modül yüklü veride yoksa ya da cevap "Genel" ise benzerlik oyu sürer:
+    kullanıcının Jira bileşen adları bizimkilerden farklı olabilir, skor 0'a
+    düşmemeli.
+  - **2a** Pattern ve kopya tespiti yalnız aynı modüldeki kayıtları
+    karşılaştırır. Süzgeç ChromaDB sorgusunun içindedir; kopyada da öyle kalır,
+    sonuç sayısı değişmez (ikinci karar, aynı gün).
+  - **3a** Sınıflandırıcıda eşitlikte Security, sonra Performance öne geçer;
+    kelime listesi değişmez.
+- **6E-3d'nin kalan bulguları v1.1** · 2026-12-24 · KNOWN-DEBT, "6E-4+6E-3d:
+  pattern, benzerlik ve serbest sorgu". README'nin pattern anlatımı Faz 7.
 
 ## Sınıflandırıcı
 
@@ -256,6 +287,12 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - 2026-11-13 · "ödemeli" ve "slowly" anlam çakışmaları bilinen sınırdır
   (v1.1). Gerileme olmayan biçimler (şifrelen-, tıkla-, doğrula-, hatırlat-,
   "Önbelleğe", "Hesabım kilitlendi") v1.1. #78.
+- 2026-12-24 · Kalıcı kabul ölçütü değişmez; 6E-3d'nin 3a'sı için tek kayıtlı
+  istisna: "Yavasca acilan menu" (Türkçe karaktersiz, küçük ve büyük harfli)
+  Frontend'den Performance'a geçti. Eski korpusların 1.620 girdisinde yön
+  değiştiren başka başlık yok; örnek veriler aynı (TR 20/20, EN 19/20).
+  Gerekçe: onaylı kılavuzda "sonuç doğru ama yavaş" Performance'tır; eski
+  Frontend cevabı insan onaylı değildi, sınıflandırıcının o günkü çıktısıydı.
 
 ## 6E-2 PR'ları
 

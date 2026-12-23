@@ -63,7 +63,8 @@ def detect_patterns(
     """
     Detect patterns by clustering similar bugs together.
 
-    Uses ChromaDB to find similar bugs, then groups them into clusters.
+    Uses ChromaDB to find similar bugs, then groups them into clusters. Only
+    bugs of the same module are compared (see _same_module).
     Each cluster gets common keywords extracted as potential root cause hints.
 
     Args:
@@ -114,6 +115,7 @@ def detect_patterns(
             results = collection.query(
                 query_texts=[query_text],
                 n_results=n_results,
+                where=_same_module(bug),
                 include=["metadatas", "distances"],
             )
         except Exception as e:
@@ -189,11 +191,10 @@ def detect_patterns(
         # Extract common keywords
         keywords = _extract_common_keywords(cluster_bugs)
 
-        # Find most common component and priority
-        components = Counter(b.get("component", "Genel") for b in cluster_bugs)
+        # One module per cluster by construction; the modal priority
         priorities = Counter(b.get("priority", "Medium") for b in cluster_bugs)
 
-        common_component = _by_count_then_name(components)[0]
+        common_component = cluster_bugs[0].get("component", "Genel")
         common_priority = _most_common_priority(priorities)
 
         # Determine severity based on cluster size and priority
@@ -238,7 +239,7 @@ def find_duplicates(
     max_results: int = 5,
 ) -> list[dict[str, Any]]:
     """
-    Find potential duplicate bugs for a given bug.
+    Find potential duplicate bugs for a given bug, within its own module.
 
     Args:
         bug: Bug dictionary to check.
@@ -259,6 +260,7 @@ def find_duplicates(
         results = collection.query(
             query_texts=[query_text],
             n_results=n,
+            where=_same_module(bug),
             include=["metadatas", "distances"],
         )
     except Exception as e:
@@ -286,6 +288,19 @@ def find_duplicates(
             })
 
     return duplicates[:max_results]
+
+
+def _same_module(bug: dict[str, Any]) -> dict[str, str]:
+    """ChromaDB filter: only bugs stored under this bug's module (6E-3d, 2a).
+
+    The embedding measures language more than topic: two unrelated Turkish bugs
+    come out closer than one problem told in Turkish and in English, so without
+    the filter a cluster is mostly "the Turkish ones". It is part of the query,
+    not applied to its results: the nearest ten could all be other modules'.
+
+    The default is build_metadata()'s, which wrote the value compared here.
+    """
+    return {"component": bug.get("component", "Unknown")}
 
 
 def _extract_common_keywords(bugs: list[dict[str, Any]], top_n: int = 8) -> list[str]:

@@ -29,7 +29,11 @@ from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository, json_type
 from defect_risk_analyzer.adapters.vector_store import VectorStore
 from defect_risk_analyzer.anonymizer import DataAnonymizer
-from defect_risk_analyzer.component_classifier import classify_bugs, mentions
+from defect_risk_analyzer.component_classifier import (
+    classify_bugs,
+    classify_component,
+    mentions,
+)
 from defect_risk_analyzer.core import scoring
 from defect_risk_analyzer.llm_provider import (
     LLMError,
@@ -295,7 +299,17 @@ class AnalysisService:
                     best_score = score
                     best_module = module_name
 
-        # If no direct match, use the most common module among similar bugs
+        # No module named: ask the classifier, the rule that files a bug with no
+        # component. Its names are ours, not the user's: a Jira that calls the
+        # module something else has no stats under that name, and answering it
+        # anyway would score 0. "Genel" is the classifier's "no idea".
+        if best_module is None:
+            guess = classify_component({"summary": query})
+            if guess != "Genel" and guess in module_stats:
+                best_module = guess
+                best_score = self.calculate_risk_score(guess, module_stats[guess])
+
+        # Still none: use the most common module among similar bugs
         if best_module is None:
             similar = self.find_similar_bugs(query, n_results=3)
             if similar:

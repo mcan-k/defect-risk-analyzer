@@ -4,7 +4,8 @@ These two files are the only surviving evidence that the Faz 2 refactor preserve
 scoring behaviour. `tests/test_scoring_regression.py` compares them against the
 current `core/scoring.py` on every CI run.
 
-Read this before changing anything here.
+Read this before changing anything here. `golden-set.json` is a different thing; see the
+last section.
 
 ## Where they came from
 
@@ -78,3 +79,16 @@ destination. Compare a pair by diffing the `modules` subtree and ignoring `_mode
 The mode-A files here and the mode-B files captured after Faz 2 differ in **only**
 those two metadata fields — the entire `modules` payload is byte-identical across all
 six modules and both clocks. That equality is the result being preserved.
+
+## golden-set.json — a separate thing
+
+80 synthetic bug reports and 20 free-text queries with labels the user approved on
+2026-12-24 (Faz 6E-4): module, same-issue group, pattern group, look-alikes and the
+development/test split. `tests/tools/golden_set_eval.py` scores the classifier, similarity,
+duplicate and pattern detection and the free-query module match against them, by hand; CI
+runs only the integrity checks in `tests/test_golden_set.py`.
+
+**The labels are frozen.** Do not change one because the tool disagrees with it: they are
+what the tool is measured against. A change needs a user decision recorded in
+`docs/DECISIONS.md`. While tuning, run the tool with `--dev-only`. Results and their limits:
+`docs/ROADMAP-v2.md`, the answer to the fourth heading of Faz 6E.
