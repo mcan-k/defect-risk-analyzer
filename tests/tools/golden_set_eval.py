@@ -31,7 +31,10 @@ is no longer measured by them.
 Run by hand; CI does not run it (no test may touch ChromaDB, CONTRIBUTING.md).
 
 Usage:
-    python tests/tools/golden_set_eval.py [--errors] [--set PATH]
+    python tests/tools/golden_set_eval.py [--dev-only] [--errors] [--set PATH]
+
+--dev-only leaves the test half and the queries unmeasured: use it while
+changing the tool, and the full run once, at the end.
 
 Deliberately not named test_*.py so pytest does not collect it.
 """
@@ -127,11 +130,13 @@ def number(key: str) -> int:
     return int(key.removeprefix("GOLD-"))
 
 
-def measure_classifier(records: list[dict], modules: list[str], errors: bool) -> None:
+def measure_classifier(
+    records: list[dict], halves: list[str], modules: list[str], errors: bool
+) -> None:
     from defect_risk_analyzer.component_classifier import classify_component
 
     picked = {r["no"]: classify_component(as_bug(r, labelled=False)) for r in records}
-    for half in ("dev", "test"):
+    for half in halves:
         rows = [r for r in records if r["split"] == half]
         right = [r for r in rows if picked[r["no"]] == r["module"]]
         print(f"\n## Classifier, {half}: {rate(len(right), len(rows))}")
@@ -257,12 +262,16 @@ def measure_queries(service, queries: list[dict]) -> None:
         ("not named, EN", [q for q in queries if not q["names_module"] and q["lang"] == "EN"]),
     ):
         print(f"   query, {name}: {rate(sum(q['no'] in ok for q in part), len(part))}")
+
+
+def show_extra_query(service) -> None:
     print(f"   not scored: {EXTRA_QUERY!r} -> {service.calculate_risk_for_query(EXTRA_QUERY)[2]}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--set", type=Path, default=GOLDEN_SET)
+    parser.add_argument("--dev-only", action="store_true", help="leave the test half unmeasured")
     parser.add_argument("--errors", action="store_true", help="list development-half mistakes")
     args = parser.parse_args()
 
@@ -274,7 +283,8 @@ def main() -> int:
 
     data = json.loads(args.set.read_text(encoding="utf-8"))
     records = data["records"]
-    halves = {h: [r for r in records if r["split"] == h] for h in ("dev", "test")}
+    names = ["dev"] if args.dev_only else ["dev", "test"]
+    halves = {h: [r for r in records if r["split"] == h] for h in names}
 
     # ignore_cleanup_errors: ChromaDB keeps its files open until exit on Windows.
     with tempfile.TemporaryDirectory(prefix="golden-set-", ignore_cleanup_errors=True) as tmp:
@@ -300,7 +310,7 @@ def main() -> int:
 
         sizes = ", ".join(f"{len(rows)} {half}" for half, rows in halves.items())
         print(f"# Golden set v{data['version']}: {sizes}")
-        measure_classifier(records, data["modules"], args.errors)
+        measure_classifier(records, names, data["modules"], args.errors)
         for labelled in (True, False):
             title = "(i) component = label" if labelled else "(ii) component = classifier"
             whole = load(records, "all", labelled)
@@ -313,8 +323,10 @@ def main() -> int:
                 if half == "dev":
                     measure_threshold(part, rows)
             print(f"\n## {title}, whole set")
-            measure_patterns(whole, records, "whole", False)
-            measure_queries(whole, data["queries"])
+            if not args.dev_only:
+                measure_patterns(whole, records, "whole", False)
+                measure_queries(whole, data["queries"])
+            show_extra_query(whole)
     return 0
 
 
