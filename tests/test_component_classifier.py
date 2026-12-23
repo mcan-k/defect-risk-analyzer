@@ -14,8 +14,8 @@ optionally followed by one Turkish inflection chain (plural, possessive, case,
 "-ki") or an English -s/-es/-d/-ed/-ing — never inside another word. A match
 lying inside a longer match of another component does not count, and a
 keyword spelled two ways ("kayıt", "kayit") counts once. Each match scores one
-point; the highest score wins, and on a tie the component listed first in
-COMPONENT_KEYWORDS wins. No match, or no text, is "Genel".
+point; the highest score wins, and on a tie Security, then Performance, then the
+component listed first in COMPONENT_KEYWORDS wins (6E-3d). No match, or no text, is "Genel".
 
 THE NINE DEFECTS 6E-2b PINNED as xfail(strict=True) — capital Turkish İ, word
 fragments ("Author" read as "auth") and keywords containing another
@@ -87,7 +87,8 @@ def test_every_keyword_classifies_to_its_component(component):
     """Each keyword of a component, as the whole summary, classifies to that
     component — every one of them, the four collisions included — and the
     component still has the number of keywords it was measured with. The
-    component list and its ORDER are pinned too: order decides every tie."""
+    component list and its ORDER are pinned too: after Security and Performance,
+    order decides every tie."""
     assert list(COMPONENT_KEYWORDS) == list(KEYWORD_COUNTS)
     assert len(COMPONENT_KEYWORDS[component]) == KEYWORD_COUNTS[component]
     wrong = {
@@ -240,6 +241,29 @@ def test_a_tie_goes_to_the_component_listed_first(summary):
     """1–1 tie: `max()` keeps the first maximum in COMPONENT_KEYWORDS order, so
     Authentication (listed before Payment) wins, whatever the word order."""
     assert classify(summary) == "Authentication"
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        # The place comes first in the list and used to win: 1–1 each.
+        ("CPU spikes when the page opens", "Performance"),
+        ("Page loads slowly", "Performance"),
+        ("Yavaş açılan rapor", "Performance"),
+        ("Page has an xss hole", "Security"),
+        ("Faturada zafiyet var", "Security"),
+        # Between the two, a leak or a hole outranks the time it takes.
+        ("Slow xss", "Security"),
+    ],
+)
+def test_a_tie_goes_to_security_then_performance(summary, expected):
+    """Decision 3a (6E-3d). Both were listed last and lost every tie."""
+    assert classify(summary) == expected
+
+
+def test_security_and_performance_win_ties_not_higher_scores():
+    assert classify("payment refund slow") == "Payment"
+    assert classify("payment refund xss") == "Payment"
 
 
 def test_short_keywords_need_a_whole_word():
@@ -590,8 +614,8 @@ def test_a_non_verb_derivation_added_as_a_keyword_classifies(summary, expected):
 
 # Titles that are not in the measured corpus: the words in other sentences.
 # "Grafiksel rapor" was right before ("rapor") and stays right; the others
-# were "Genel". ("Page loads slowly" is not here: "page" is Frontend's, and a
-# 1–1 tie goes to Frontend — under the old rule as well.)
+# were "Genel". ("Page loads slowly" is not here: "page" is Frontend's, so it is
+# a 1–1 tie; see test_a_tie_goes_to_security_then_performance.)
 NON_VERB_DERIVATIONS_ELSEWHERE = [
     ("Kapıda ödemeli seçeneği görünmüyor", "Payment"),
     ("Kapida odemeli secenegi gorunmuyor", "Payment"),

@@ -27,8 +27,9 @@ logger = logging.getLogger(__name__)
 # keyword ("yavaşlıyor") is reached through VERB_STEMS below; a few other
 # derived words ("filtreleme", "bankacılık", "slowly") are keywords of their
 # own, each measured before it went in. Each match
-# scores one point; the highest-scoring component wins, and a tie goes to the
-# component listed first. Turkish and English keywords are both included.
+# scores one point; the highest-scoring component wins, and a tie goes to
+# TIE_FIRST below, then to the component listed first. Turkish and English
+# keywords are both included.
 
 COMPONENT_KEYWORDS: dict[str, list[str]] = {
     "Authentication": [
@@ -226,6 +227,13 @@ def _matches(text: str) -> list[tuple[int, int, str]]:
 # Classifier
 # =============================================================================
 
+# What wins a tie (6E-3d, decision 3a). These two say what is wrong; most other
+# components say where it shows, and nearly every report names a place: "CPU at
+# 100%, pages time out" is Performance 1 and Frontend 1. Listed last of all,
+# they lost every such tie.
+TIE_FIRST = ("Security", "Performance")
+
+
 def mentions(text: str, name: str) -> bool:
     """Whether `text` names `name` as a word, with at most one inflection.
 
@@ -242,8 +250,8 @@ def classify_component(bug: dict[str, Any]) -> str:
     Searches bug summary and description for keywords from COMPONENT_KEYWORDS
     (and verb stems from VERB_STEMS) and scores each component by its number
     of matches. Returns the
-    highest-scoring component — on a tie, the one listed first in
-    COMPONENT_KEYWORDS — or "Genel" if nothing matches.
+    highest-scoring component — on a tie, one in TIE_FIRST, then the one listed
+    first in COMPONENT_KEYWORDS — or "Genel" if nothing matches.
 
     Args:
         bug: Bug dictionary with 'summary' and 'description' fields.
@@ -265,8 +273,9 @@ def classify_component(bug: dict[str, Any]) -> str:
     if not scores:
         return "Genel"
 
-    # Highest score; on a tie max() keeps the first, so walk COMPONENT_KEYWORDS order.
-    best = max((c for c in COMPONENT_KEYWORDS if c in scores), key=scores.__getitem__)
+    # Highest score; on a tie max() keeps the first, so the walking order decides.
+    order = dict.fromkeys((*TIE_FIRST, *COMPONENT_KEYWORDS))
+    best = max((c for c in order if c in scores), key=scores.__getitem__)
     logger.debug("Classified bug '%s' → %s (score: %d)", bug.get("key", "?"), best, scores[best])
     return best
 
