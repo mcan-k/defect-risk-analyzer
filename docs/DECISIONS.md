@@ -224,6 +224,26 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - K4: sorgu modül adını tam kelime + en çok bir ek olarak eşleştirir.
   - K5: README'nin "bir iki bug CRITICAL olamaz" cümlesi düzeltilir; tavan
     eklenmez.
+- **6E-3b+3c, beş karar, hepsi (a)** · 2026-12-23 · Tek PR. HTTP durum kodları
+  ve gövdeleri aynı kalır.
+  - K1: sırların maskesi genişler (kısa ve etiketli parola, JSON, `Basic`,
+    bağlantı dizesi, JWT, GitHub, AWS, Google, küçük harfli `bearer`, çerez).
+  - K2: TR telefon, TCKN, IBAN ve kart (kontrol haneleriyle), Türkçe harfli
+    e-posta maskelenir.
+  - K3: `ANONYMIZE_DATA`'yı yalnız açık bir "hayır" kapatır; boş ya da
+    tanınmayan değer açık sayılır, tanınmayan uyarı yazar.
+  - K4: serbest sorguda skorun modülü yalnız prompt'a yazılır; eşlemenin
+    niteliği 6E-3d'de.
+  - MODEL: varsayılan Groq modeli `openai/gpt-oss-120b`; ad ayardan
+    değiştirilebilir; sunulmayan model ve geçersiz anahtar ayrı iletiyle.
+- **ADF webhook açıklaması** · 2026-12-23 · v1.1'den 6E-3b'ye alındı: K1 ve K2
+  ile aynı sızıntı.
+- **LLM çağrısı** · 2026-12-23 · En çok 4.000 token, `reasoning_effort` "low"
+  yalnız gpt-oss modellerinde, sıcaklık 0,3. `GROQ_SLEEP`'in varsayılanı
+  değişmez; belgeler ve yardım metni 13 saniye önerir.
+- **6E-3b+3c'nin kalan bulguları v1.1** · 2026-12-23 · KNOWN-DEBT, "6E-3b+3c:
+  ağ, maskeleme ve yapay zekâ ölçümü". Canlı Jira doğrulaması (6E-3a, K1)
+  site kapalı olduğu için yapılamadı; o da v1.1.
 
 ## Sınıflandırıcı
 

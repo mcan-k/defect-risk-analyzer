@@ -20,7 +20,7 @@ token'larla gelip öyle saklanıyor ve öyle gösteriliyor; yalnız `reasoning` 
 
 | Borç | İşaret |
 |---|---|
-| Üç alanda ham `[EMAIL_001]` biçimli token'lar kullanıcıya görünebiliyor | Tetikleyici: **bu üç alandan biri kullanıcı metni taşımaya başladığında**; aksi hâlde **v1.1** |
+| Üç alanda ham `[EMAIL_001]` biçimli token'lar kullanıcıya görünebiliyor. *2026-12-23:* tetikleyici ateşlendi; gerçek bir cevapta dört token da üç listede göründü (6E-3c). `SECURITY.md` söylüyor | **v1.1** (kullanıcı kararı, 2026-12-23) |
 
 ---
 
@@ -3933,7 +3933,7 @@ tablosu PR gövdesinde. Örnek veride hiçbir modülün skoru değişmedi.
 
 | Kusur | Kapanış |
 |---|---|
-| ~~**K1 — Jira'nın dili skoru değiştiriyordu.** Jira Cloud durum ve öncelik adlarını API kullanıcısının profil dilinde veriyor (Atlassian belgesi); skorlama yalnız İngilizce adları tanıyordu. Örnek veri Türkçe adlarla 6 modülün 6'sında farklı skor, 2'sinde farklı seviye aldı; "Won't Do" gibi özel kapalı durumlar açık sayılıyordu~~ | **Kapandı (`f0def5c`).** İstemci İngilizce yanıt istiyor, açık/kapalı Jira'nın durum kategorisinden; kategori yoksa ad eşlemesi. **Canlı Jira ile doğrulanmadı:** kullanıcının 6E-3b+3c koşusunda |
+| ~~**K1 — Jira'nın dili skoru değiştiriyordu.** Jira Cloud durum ve öncelik adlarını API kullanıcısının profil dilinde veriyor (Atlassian belgesi); skorlama yalnız İngilizce adları tanıyordu. Örnek veri Türkçe adlarla 6 modülün 6'sında farklı skor, 2'sinde farklı seviye aldı; "Won't Do" gibi özel kapalı durumlar açık sayılıyordu~~ | **Kapandı (`f0def5c`).** İstemci İngilizce yanıt istiyor, açık/kapalı Jira'nın durum kategorisinden; kategori yoksa ad eşlemesi. **Canlı Jira ile doğrulanmadı:** 2026-12-23'te yapılamadı, aşağıda |
 | ~~**K2 — Bileşensiz webhook bug'ı 0 LOW alıyordu.** Bug ne sınıflandırılıyor ne de hesaba katılıyordu; yeni bir modülün ilk bug'ı da 0 alıyordu~~ | **Kapandı (`b9d66c9`).** Senkrondan sonra alacağı skoru alıyor; yüklü kopyası varsa onun yerine sayılıyor. Hesap bellekte. 488 gövdede durum kodu ve alanlar aynı |
 | ~~**K3 — 30 günlük pencere makinenin saat dilimine bağlıydı.** İki tarih metin olarak karşılaştırılıyordu; UTC'deki konteyner ile Türkiye saatindeki makine 3000 saatin 30'unda farklı skor verdi~~ | **Kapandı (`097023e`).** An karşılaştırması; dört saat diliminde fark 0 |
 | ~~**K4 — Serbest metin sorgusu modül adını kelime içinde buluyordu** ("Capital" → API, "genellikle" → Genel), "ödeme işlemleri" ise "Ödeme İşlemleri"ni bulamıyordu~~ | **Kapandı (`3aed6fc`).** Sınıflandırıcının kuralı: tam kelime, en çok bir ek |
@@ -3949,6 +3949,48 @@ Aynı ölçümde görülen, yanlış skor vermeyen ya da yeni yetenek isteyenler
 | Okunamayan ya da eksik `created` kör noktalarda sessizce "0 gün" görünüyor | **v1.1** |
 | LLM hata verdiğinde analiz sayfası ve `/analyze` hazır skoru göstermiyor, yalnız hatayı söylüyor | **v1.1** |
 | Hiç bug yüklü değilken gelen webhook, tek bug'lık bir projenin skorunu alıyor (High, açık, yeni → 94); K2'den önce 0'dı | **v1.1** |
+
+---
+
+## 6E-3b+3c: ağ, maskeleme ve yapay zekâ ölçümü
+
+**Where:** [`anonymizer.py`](../src/defect_risk_analyzer/anonymizer.py),
+[`llm_provider.py`](../src/defect_risk_analyzer/llm_provider.py),
+[`prompt_templates.py`](../src/defect_risk_analyzer/prompt_templates.py),
+[`jira_client.py`](../src/defect_risk_analyzer/jira_client.py),
+[`config.py`](../src/defect_risk_analyzer/config.py).
+
+Doğrulama soruları a, b, c, f, g ve h `b9ba9dd` kodunda ölçüldü (2026-12-23);
+cevapları `ROADMAP-v2.md`'de. Normal kullanımda veri sızdıran ya da analizi
+durduran kusurlar aynı PR'da düzeltildi.
+
+| Kusur | Kapanış |
+|---|---|
+| ~~**K1, K2 — Sırların ve Türkiye'ye özgü kişisel verinin çoğu maskelenmiyordu:** 54 değer türünün 37'si~~ | **Kapandı (`0b31f65`).** 44'ü maskeleniyor; TCKN, IBAN ve kartta kontrol haneleri de aranıyor. E-posta deseninin karesel süresi de gitti (100.000 harf: 9 sn → 0,1 sn altı) |
+| ~~**Webhook'tan ADF gelen açıklama maskesiz ve kesilmeden gidiyordu**~~ | **Kapandı (`44a5c99`).** Metne çevriliyor. HTTP farkı 0 (104 istek) |
+| ~~**K3 — `ANONYMIZE_DATA` boş, "on" ya da yanlış yazılmışsa maskeleme sessizce kapanıyordu**~~ | **Kapandı (`0d0b621`)** |
+| ~~**K4 — Serbest sorguda LLM, skorun hangi modüle ait olduğunu bilmiyordu**~~ | **Kapandı (`861f619`).** Yalnız prompt; modül seçiminin niteliği 6E-3d'de |
+| ~~**MODEL — Varsayılan Groq modeli 2026-08-16'da kapandı, her analiz 404 alıyordu**~~ | **Kapandı (`0739b0d`).** `openai/gpt-oss-120b` |
+| ~~**Geçersiz anahtar ve kapanmış model "bağlantı başarısız" görünüyordu; düşünen modelde geçerli anahtar da**~~ | **Kapandı (`f931d7a`)** |
+
+Kalanlar, hepsi **v1.1** (kullanıcı kararı, 2026-12-23):
+
+| Borç | İşaret |
+|---|---|
+| 6E-3a'nın canlı Jira doğrulaması yapılamadı: kullanıcının sitesi kapalı (HTTP 404). Kullanılan iki uç Atlassian'ın güncel belgesinde var ve kullanımdan kalkmıyor | **v1.1** |
+| Kenar çubuğundaki "Jira: Connected" ve "LLM: Groq" yalnız ayarın dolu olduğunu gösteriyor; site kapalıyken ve anahtarın süresi dolmuşken de yeşildi (kullanıcı gözlemi, 2026-12-23) | **v1.1** |
+| Ad-soyad, kullanıcı adı, Jira hesap kimliği, sunucu adı, şemasız adres, IPv6, MAC ve dosya yolu maskelenmiyor; iki noktadan sonra yalnız harften oluşan parola da | **v1.1** |
+| Modül adları maskelenmiyor; bileşen adında kişisel veri varsa gidiyor | **v1.1** |
+| 500 karakter kesimi maskeden sonra: sınıra denk gelen `[EMAIL_001]` yarıda kalabiliyor | **v1.1** |
+| Kullanıcı metninde harfiyen `[EMAIL_001]` varsa gerçek token'la karışıyor; LLM'in değiştirdiği token (`EMAIL_001`) geri çevrilmiyor | **v1.1** |
+| Webhook prompt'u hiç arama yapmadan "No similar bugs found in history" diyor | **v1.1** |
+| Çözümlenen bug kendi benzer listesinde (40/40); beş yerden biri boşa gidiyor | **v1.1** |
+| Prompt'taki modül sayısının sınırı yok; 200 modül yaklaşık 8.300 token, Groq'un ücretsiz dakikalık sınırının üstü | **v1.1** |
+| `LOG_LEVEL=DEBUG` iken SDK'lar prompt'u log'a yazıyor; `INFO`'da yazmıyor | **v1.1** |
+| Streamlit kullanım istatistiği ve dış IP sorgusu açık; `/docs` varlıklarını CDN'den alıyor; chromadb telemetrisi açıkça kapatılmadı, yalnız hata verdiği için sessiz | **v1.1** |
+| Açıklaması boş, özeti tek kelime olan Türkçe bir kayda İngilizce cevap geldi (1/15) | **v1.1** |
+| LLM cevabının şeması istenmiyor (`json_schema`), yalnız JSON olması; bir cevap bütün senaryoları tek öğede verdi. gpt-oss `strict` şemayı destekliyor (Groq belgesi) | **v1.1** |
+| OpenAI'ın varsayılan modeli `gpt-4o-mini`'nin güncelliği denetlenmedi | **v1.1** |
 
 ---
 

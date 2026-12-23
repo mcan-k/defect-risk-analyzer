@@ -17,13 +17,13 @@ Built on **ISTQB testing principles**: Defect Clustering (Pareto), Risk-Based Te
 
 - **Deterministic Risk Scoring** — Risk scores are calculated in Python using priority weights, bug density, open ratios, and trend analysis. The LLM interprets, not calculates.
 - **RAG Pipeline** — ChromaDB vector database stores historical bugs. Similar defects are retrieved for context-aware analysis. Loads are incremental: only bugs whose text or metadata changed are re-embedded, and bugs that left the source are removed.
-- **BYOK (Bring Your Own Key)** — Works with Groq (LLaMA 3.3 70b) or OpenAI (GPT-4o-mini). You provide your own API key.
+- **BYOK (Bring Your Own Key)** — Works with Groq (`openai/gpt-oss-120b`) or OpenAI (`gpt-4o-mini`); `LLM_MODEL` selects another model. You provide your own API key.
 - **4-Page Dashboard** — Genel Bakış (risk heatmap, trend charts, blind spots), Buglar (browser and pattern detection), Analiz (single, bulk and webhook analysis), Ayarlar (self-service settings).
 - **Pattern Detection** — Clusters similar bugs via vector similarity and extracts common root causes and duplicate candidates — no LLM call required.
 - **Blind Spot Detection** — Surfaces risky modules that were never analyzed, neglected critical bugs, and stale or rising-unattended areas.
 - **Circuit Breaker** — Bulk analysis stops on rate limit errors, protecting your API budget.
 - **CI/CD Integration** — GitHub Actions workflow posts risk reports on every PR.
-- **Data Privacy** — PII is anonymized before any LLM call. No personal data leaves your environment.
+- **Data Privacy** — E-mail addresses, phone numbers, Turkish identity numbers, IBANs, card numbers, IP addresses, URLs, passwords and API keys are masked before any LLM call. Bug summaries and descriptions themselves are sent, and people's names, user names and module names in them are **not** masked. See [Security](#-security).
 - **Mock Data Mode** — Try the full tool without Jira credentials using realistic sample data.
 
 ---
@@ -31,11 +31,11 @@ Built on **ISTQB testing principles**: Defect Clustering (Pareto), Risk-Based Te
 ## 🏗️ Architecture
 
 ```
-Jira API → jira_client.py → bugs.json → anonymizer → ChromaDB (vectors)
+Jira API → jira_client.py → bugs.json → ChromaDB (vectors, local)
                                                           ↓
 User query → find_similar_bugs() → similar bugs from history
                                        ↓
-calculate_module_stats() → statistics → LLM prompt → Groq/OpenAI → JSON response
+calculate_module_stats() → statistics → anonymizer → LLM prompt → Groq/OpenAI → JSON
                                                                        ↓
                               analysis_results.json + defect_density.json → Dashboard
 ```
@@ -49,7 +49,7 @@ calculate_module_stats() → statistics → LLM prompt → Groq/OpenAI → JSON 
 | Backend | Python 3.11, FastAPI, Uvicorn |
 | Frontend | Streamlit |
 | Vector DB | ChromaDB (local, cosine similarity, separate mock/live collections) |
-| LLM | Groq (LLaMA 3.3 70b) or OpenAI (GPT-4o-mini) |
+| LLM | Groq (`openai/gpt-oss-120b`) or OpenAI (`gpt-4o-mini`) |
 | CI/CD | GitHub Actions |
 | Security | DataAnonymizer (PII masking) |
 | Container | Docker & Docker Compose |
@@ -174,7 +174,9 @@ All configuration is done via the `.env` file or the Settings page in the dashbo
 | `OPENAI_API_KEY` | If using OpenAI | Your OpenAI API key |
 | `USE_MOCK_DATA` | No | `True` for demo mode (default: `False`) |
 | `MAX_DAILY_REQUESTS` | No | Daily LLM call limit (default: `50`) |
-| `GROQ_SLEEP` | No | Seconds between LLM calls (default: `2`) |
+| `LLM_MODEL` | No | Another model name (default: `openai/gpt-oss-120b` on Groq, `gpt-4o-mini` on OpenAI) |
+| `ANONYMIZE_DATA` | No | Masking before LLM calls (default: on; only `False`, `0`, `no` or `off` turns it off) |
+| `GROQ_SLEEP` | No | Seconds to wait before each LLM call (default: `2`). For bulk analysis on Groq's free tier set `13`: the limit is 8,000 tokens a minute and one analysis uses about 1,700 |
 | `API_KEY` | No | Auto-generated on first run |
 
 See [`.env.example`](.env.example) for the complete list.
@@ -251,10 +253,15 @@ risk_score = clamp(adjusted, 0, 100)
 
 ## 🔒 Security
 
-- **PII masking before the LLM**: e-mail, IP, URL, phone, Bearer tokens and
-  known API-key prefixes are replaced with reversible tokens before any
-  external call. Person names are **not** masked — no name recogniser ships
-  today, and the Settings page says so. See [SECURITY.md](SECURITY.md).
+- **Masking before the LLM**: replaced with reversible tokens are e-mail
+  addresses, IPv4 addresses, `http(s)` URLs, phone numbers, Turkish identity
+  numbers, IBANs, payment cards, session tokens, API keys, and passwords that
+  are labelled or part of a connection string.
+- **Not masked**: people's names, user names (`@ahmet`), module names, host
+  names, addresses without `https://`, IPv6, MAC addresses and file paths. The
+  masking goes by format, so a format it does not know is sent as it is.
+  The full list, and everything that leaves the machine:
+  [SECURITY.md](SECURITY.md).
 - **Credentials in the OS keyring**: on a desktop install with the `desktop`
   extra; `.env` otherwise, and the Settings page states which. Docker and CI
   always use environment variables.
