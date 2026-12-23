@@ -27,7 +27,12 @@ from types import SimpleNamespace
 import pytest
 
 from defect_risk_analyzer.jira_client import JiraFetchError
-from defect_risk_analyzer.llm_provider import LLMError, RateLimitError
+from defect_risk_analyzer.llm_provider import (
+    LLMError,
+    LLMKeyError,
+    LLMModelError,
+    RateLimitError,
+)
 from defect_risk_analyzer.services.analysis_service import BugNotFoundError
 from defect_risk_analyzer.ui import i18n
 from defect_risk_analyzer.ui import service as ui_service
@@ -180,3 +185,21 @@ def test_the_oserror_message_has_no_placeholder(language):
 
     assert message.strip()
     assert "{" not in message and "}" not in message
+
+
+# ---------------------------------------------------------------------------
+# Faz 6E-3c — the two LLM failures the user can fix
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("language", ["tr", "en"])
+def test_a_refused_key_and_a_missing_model_have_their_own_lines(shown, monkeypatch, language):
+    monkeypatch.setattr(i18n, "_active", language)
+
+    assert ui_service.call(_raising(LLMKeyError("raw text", "Groq"))) is None
+    assert ui_service.call(_raising(LLMModelError("raw text", "Groq", "old-model"))) is None
+
+    key, model = shown
+    assert key == t("error.llm_key", provider="Groq") and "Groq" in key
+    assert model == t("error.llm_model", provider="Groq", model="old-model")
+    assert "`old-model`" in model and "`LLM_MODEL`" in model
+    assert "raw text" not in key + model, "the SDK's text can quote a part of the key"

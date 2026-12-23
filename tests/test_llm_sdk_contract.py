@@ -79,10 +79,11 @@ PROVIDERS = [
 # türetilmedi. Türetilseydi extractor'ın boş dönmesi sessizce geçerdi.
 EXPECTED_CALL_SITES: dict[tuple[str, str], frozenset[str]] = {
     ("GroqProvider", "analyze"): frozenset(
-        {"model", "messages", "response_format", "temperature", "max_tokens"}
+        {"model", "messages", "response_format", "temperature",
+         "max_completion_tokens", "reasoning_effort"}
     ),
     ("GroqProvider", "test_connection"): frozenset(
-        {"model", "messages", "max_tokens"}
+        {"model", "messages", "max_completion_tokens"}
     ),
     ("OpenAIProvider", "analyze"): frozenset(
         {"model", "messages", "response_format", "temperature", "max_tokens"}

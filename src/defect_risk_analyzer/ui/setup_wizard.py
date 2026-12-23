@@ -12,7 +12,7 @@ import streamlit as st
 
 from defect_risk_analyzer.ui import language
 from defect_risk_analyzer.ui.i18n import t
-from defect_risk_analyzer.ui.service import call, save_multiple_env
+from defect_risk_analyzer.ui.service import call, llm_error_text, save_multiple_env
 
 
 def render_setup_wizard():
@@ -159,13 +159,19 @@ def render_setup_wizard():
             st.warning(t("wizard.jira.error", detail=e))
 
         # Test LLM
+        from defect_risk_analyzer.llm_provider import (
+            LLMKeyError,
+            LLMModelError,
+            create_llm_provider,
+        )
         try:
-            from defect_risk_analyzer.llm_provider import create_llm_provider
             llm = create_llm_provider(llm_provider)
             if llm.test_connection():
                 st.success(t("common.llm.ok", provider=llm_provider.capitalize()))
             else:
                 st.warning(t("wizard.llm.failed", provider=llm_provider.capitalize()))
+        except (LLMKeyError, LLMModelError) as e:
+            st.warning(llm_error_text(e))
         except Exception as e:
             st.warning(t("wizard.llm.error", detail=e))
 

@@ -47,6 +47,7 @@ from streamlit.testing.v1 import AppTest
 from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
 from defect_risk_analyzer.adapters.secrets import SecretReadError
+from defect_risk_analyzer.llm_provider import LLMKeyError, LLMModelError
 from defect_risk_analyzer.services import analysis_service as analysis_service_module
 from defect_risk_analyzer.ui import shell
 
@@ -1195,8 +1196,8 @@ def _on_screen(key: str) -> str:
     return _TR[key].removeprefix("⚠️ ")
 
 
-def _record_success(monkeypatch) -> list[str]:
-    """Every st.success body, passed through to the real call.
+def _record_success(monkeypatch, name: str = "success") -> list[str]:
+    """Every st.success body (or st.`name`), passed through to the real call.
 
     Needed because a successful save ends in st.rerun(), and the tree AppTest
     returns after a rerun holds only the final run — measured: the wizard's
@@ -1206,13 +1207,13 @@ def _record_success(monkeypatch) -> list[str]:
     import streamlit
 
     bodies: list[str] = []
-    original = streamlit.success
+    original = getattr(streamlit, name)
 
     def recording(body, *args, **kwargs):
         bodies.append(body)
         return original(body, *args, **kwargs)
 
-    monkeypatch.setattr(streamlit, "success", recording)
+    monkeypatch.setattr(streamlit, name, recording)
     return bodies
 
 
@@ -2299,3 +2300,64 @@ def test_a_bulk_analysis_names_only_the_bug_with_a_wrong_type(monkeypatch, tmp_p
     expected = _TR["analysis.bulk.not_saved"].format(bug_keys="AP-102")
     assert [w.value for w in at.warning] == [expected.removeprefix("⚠️ ")]
     assert len(at.expander) == 2, "the results are gone"
+
+
+# ---------------------------------------------------------------------------
+# 6E-3c — "Test Connection" says what is wrong
+# ---------------------------------------------------------------------------
+
+def _refusing_llm(monkeypatch, error) -> None:
+    from defect_risk_analyzer import llm_provider
+
+    class _Llm:
+        def test_connection(self):
+            if isinstance(error, Exception):
+                raise error
+            return error
+
+    monkeypatch.setattr(llm_provider, "create_llm_provider", lambda *a, **k: _Llm())
+
+
+_LLM_TEST_RESULTS = [
+    ("key", LLMKeyError("raw", "Groq"), "error.llm_key", {"provider": "Groq"}),
+    ("model", LLMModelError("raw", "Groq", "old-model"), "error.llm_model",
+     {"provider": "Groq", "model": "old-model"}),
+    ("other", False, None, {"provider": "Groq"}),
+]
+
+
+@pytest.mark.parametrize(
+    "result,key,params", [case[1:] for case in _LLM_TEST_RESULTS],
+    ids=[case[0] for case in _LLM_TEST_RESULTS],
+)
+def test_the_settings_page_names_the_cause_of_a_failed_llm_test(
+    restorable_env, monkeypatch, result, key, params
+):
+    _refusing_llm(monkeypatch, result)
+    at = _open("pages/ayarlar.py")
+    _type(at, _TR["common.groq_api_key"], "typed-key")
+    errors = _record_success(monkeypatch, "error")
+
+    _button(at, _TR["settings.llm.test"]).click().run()
+
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+    assert _TR[key or "settings.llm.failed"].format(**params) in errors
+
+
+@pytest.mark.parametrize(
+    "result,key,params", [case[1:] for case in _LLM_TEST_RESULTS],
+    ids=[case[0] for case in _LLM_TEST_RESULTS],
+)
+def test_the_wizard_names_the_cause_of_a_failed_llm_test(
+    unconfigured, monkeypatch, result, key, params
+):
+    _stub_connection_tests(monkeypatch)
+    _refusing_llm(monkeypatch, result)
+    at = _open()
+    _fill_live_wizard(at)
+    warnings = _record_success(monkeypatch, "warning")
+
+    _button(at, _TR["wizard.save"]).click().run()
+
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+    assert _TR[key or "wizard.llm.failed"].format(**params) in warnings

@@ -397,3 +397,50 @@ def test_an_api_key_env_takes_is_reported_as_saved(uninitialized_config, monkeyp
 
     assert result.saved is True
     assert f"API_KEY={result.key}" in cfg.ENV_FILE.read_text(encoding="utf-8")
+
+
+# ===========================================================================
+# Faz 6E-3b, K3 — only an explicit "no" turns the masking off
+# ===========================================================================
+# On M29 every value but true/1/yes meant off: an empty line, "on" and a typo
+# each sent the bug data to the LLM unmasked, and nothing said so.
+
+def _anonymize_data(config, line: str) -> bool:
+    config.ENV_FILE.write_text(
+        ENV_CONTENT.replace("ANONYMIZE_DATA=False", line), encoding="utf-8"
+    )
+    config.init()
+    return config.ANONYMIZE_DATA
+
+
+@pytest.mark.parametrize("value", ["false", "False", "FALSE", "0", "no", "off", '"false"'])
+def test_an_explicit_no_turns_the_masking_off(uninitialized_config, caplog, value):
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert _anonymize_data(uninitialized_config, f"ANONYMIZE_DATA={value}") is False
+    assert "ANONYMIZE_DATA" not in caplog.text
+
+
+@pytest.mark.parametrize("value", ["True", "true", "1", "yes", "on", ""])
+def test_a_yes_or_an_empty_value_keeps_the_masking_on(uninitialized_config, caplog, value):
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert _anonymize_data(uninitialized_config, f"ANONYMIZE_DATA={value}") is True
+    assert "ANONYMIZE_DATA" not in caplog.text
+
+
+@pytest.mark.parametrize("value", ["fasle", "hayır", "kapali", "2", "none"])
+def test_a_value_nobody_knows_keeps_the_masking_on_and_says_so(
+    uninitialized_config, caplog, value
+):
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert _anonymize_data(uninitialized_config, f"ANONYMIZE_DATA={value}") is True
+    message, = [text for text in caplog.messages if "ANONYMIZE_DATA" in text]
+    assert value not in message, "a misplaced secret would be printed with it"
+
+
+@pytest.mark.parametrize("value,expected", [("on", False), ("", False), ("True", True)])
+def test_the_other_switches_are_read_as_before(uninitialized_config, value, expected):
+    uninitialized_config.ENV_FILE.write_text(
+        ENV_CONTENT.replace("USE_MOCK_DATA=True", f"USE_MOCK_DATA={value}"), encoding="utf-8"
+    )
+    uninitialized_config.init()
+    assert uninitialized_config.USE_MOCK_DATA is expected

@@ -29,6 +29,7 @@ from typing import Any
 
 import pytest
 
+from defect_risk_analyzer import config
 from defect_risk_analyzer.services.analysis_service import AnalysisService
 
 # Two modules, deliberately different sizes so their scores differ. Statuses
@@ -255,3 +256,53 @@ def test_an_empty_query_still_goes_through_the_fallback(query):
 
     assert svc.calculate_risk_for_query(query) == (0, "LOW", "Unknown")
     assert len(store.queries) == 1
+
+
+# =============================================================================
+# Faz 6E-3b, K4 — the LLM is told whose score it explains
+# =============================================================================
+# On M29 a free-text prompt carried a score and the statistics of every module,
+# and not the module the score came from: "Ödeme sayfası çok yavaş" was given
+# Reporting's 34, beside the statistics of a Payment module that scores 55.
+
+SCORED = "The score and the level are those of this module: "
+
+
+def _prompt_for(monkeypatch, similar=None, bugs=BUGS, **target) -> str:
+    prompts: list[str] = []
+
+    class _LLM:
+        def analyze(self, system_prompt, user_prompt):
+            prompts.append(user_prompt)
+            return {"reasoning": "r"}
+
+    svc, _ = make_service(bugs=bugs, similar=similar)
+    svc._llm = _LLM()
+    monkeypatch.setattr(svc, "_persist", lambda *args: False)
+    monkeypatch.setattr(config, "GROQ_SLEEP", 0)
+    svc.analyze(**target)
+    return prompts[0]
+
+
+def test_the_prompt_names_the_module_a_query_mentions(monkeypatch):
+    prompt = _prompt_for(monkeypatch, query="the payment page is slow")
+    assert f"{SCORED}Payment\n" in prompt
+
+
+def test_the_prompt_names_the_module_taken_from_similar_bugs(monkeypatch):
+    prompt = _prompt_for(monkeypatch, similar=[BUGS[0]], query="cannot get in")
+    assert f"{SCORED}Authentication\n" in prompt
+
+
+@pytest.mark.parametrize(
+    "similar,bugs", [([], BUGS), ([{**BUGS[0], "component": "Retired"}], BUGS), ([], [])],
+    ids=["no-match", "module-without-bugs", "no-bugs"],
+)
+def test_the_prompt_attributes_no_score_to_a_module_that_has_none(monkeypatch, similar, bugs):
+    assert SCORED not in _prompt_for(monkeypatch, similar=similar, bugs=bugs, query="cannot get in")
+
+
+def test_a_bug_is_not_named_twice(monkeypatch):
+    prompt = _prompt_for(monkeypatch, bug_key="AP-4")
+    assert SCORED not in prompt
+    assert "Module/Component: Payment" in prompt

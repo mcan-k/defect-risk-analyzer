@@ -5,7 +5,7 @@ import streamlit as st
 from defect_risk_analyzer import config
 from defect_risk_analyzer.ui.i18n import t
 from defect_risk_analyzer.ui.messages import format_secret_layer
-from defect_risk_analyzer.ui.service import call, get_service, save_multiple_env
+from defect_risk_analyzer.ui.service import call, get_service, llm_error_text, save_multiple_env
 from defect_risk_analyzer.ui.shell import bootstrap
 
 bootstrap()
@@ -160,6 +160,11 @@ def render_settings():
 
     if col2.button(t("settings.llm.test"), use_container_width=True):
         if llm_key:
+            from defect_risk_analyzer.llm_provider import (
+                LLMKeyError,
+                LLMModelError,
+                create_llm_provider,
+            )
             with st.spinner(t("settings.llm.testing")):
                 try:
                     # The typed key is PASSED, not written to os.environ.
@@ -173,12 +178,13 @@ def render_settings():
                     # typed one in the process environment for good. On a fresh
                     # install it reported "GROQ_API_KEY is not set in .env" for
                     # a perfectly valid key.
-                    from defect_risk_analyzer.llm_provider import create_llm_provider
                     llm = create_llm_provider(provider, api_key=llm_key)
                     if llm.test_connection():
                         st.success(t("common.llm.ok", provider=provider.capitalize()))
                     else:
                         st.error(t("settings.llm.failed", provider=provider.capitalize()))
+                except (LLMKeyError, LLMModelError) as e:
+                    st.error(llm_error_text(e))
                 except Exception as e:
                     st.error(t("settings.error", detail=e))
         else:

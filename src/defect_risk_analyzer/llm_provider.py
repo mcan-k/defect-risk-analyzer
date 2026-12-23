@@ -2,7 +2,7 @@
 BYOK LLM Provider — Strategy Pattern for multi-provider support.
 
 Abstract base class `LLMProvider` with concrete implementations:
-  - GroqProvider  (llama-3.3-70b-versatile)
+  - GroqProvider  (openai/gpt-oss-120b)
   - OpenAIProvider (gpt-4o-mini)
 
 Both enforce JSON output mode. Selection via LLM_PROVIDER env var.
@@ -37,6 +37,23 @@ class LLMError(Exception):
     pass
 
 
+class LLMKeyError(LLMError):
+    """The provider refused the API key: wrong, revoked or expired."""
+
+    def __init__(self, message: str, provider: str) -> None:
+        super().__init__(message)
+        self.provider = provider
+
+
+class LLMModelError(LLMError):
+    """The provider does not serve the configured model to this key."""
+
+    def __init__(self, message: str, provider: str, model: str) -> None:
+        super().__init__(message)
+        self.provider = provider
+        self.model = model
+
+
 # =============================================================================
 # Abstract Base Class
 # =============================================================================
@@ -58,14 +75,64 @@ class LLMProvider(ABC):
 
         Raises:
             RateLimitError: On 429 responses.
-            LLMError: On other provider errors.
+            LLMError: On other provider errors; LLMKeyError and LLMModelError
+                are the two the user can act on.
         """
         ...
 
     @abstractmethod
     def test_connection(self) -> bool:
-        """Test if the provider is reachable with valid credentials."""
+        """
+        Test if the provider answers with this key and this model.
+
+        Returns:
+            True if it did, False if the request failed for any other reason
+            than the two below.
+
+        Raises:
+            LLMKeyError: The key was refused.
+            LLMModelError: The model is not served.
+        """
         ...
+
+
+def _refusal(provider: str, model: str, error: Exception) -> LLMError | None:
+    """`error` as one of the two causes the user can fix, or None.
+
+    Read from the SDK error's status and code, not from its text. The Groq SDK
+    hands over the whole response body, the OpenAI SDK its "error" object.
+    """
+    message = f"{provider} API error: {error}"
+    if getattr(error, "status_code", None) == 401:
+        return LLMKeyError(message, provider)
+    body = getattr(error, "body", None)
+    if isinstance(body, dict):
+        detail = body.get("error", body)
+        if isinstance(detail, dict) and detail.get("code") == "model_not_found":
+            return LLMModelError(message, provider, model)
+    return None
+
+
+#: 15 real answers of gpt-oss-120b took 602 tokens on average, reasoning
+#: included (2026-12-23); the limit leaves room for a long one.
+MAX_ANSWER_TOKENS = 4000
+
+
+def _parse_answer(response: Any) -> dict[str, Any]:
+    """The answer's JSON. One that is empty or cut off says so.
+
+    Raised inside `analyze`'s try, which turns any error into an LLMError with
+    this text; without it the user reads a JSON decoder's complaint.
+    """
+    choice = response.choices[0]
+    try:
+        return json.loads(choice.message.content or "")
+    except ValueError as e:
+        if getattr(choice, "finish_reason", None) == "length":
+            raise ValueError("the answer was cut off at the token limit") from e
+        if not choice.message.content:
+            raise ValueError("the answer was empty") from e
+        raise
 
 
 # =============================================================================
@@ -73,7 +140,7 @@ class LLMProvider(ABC):
 # =============================================================================
 
 class GroqProvider(LLMProvider):
-    """Groq LLM provider using llama-3.3-70b-versatile."""
+    """Groq LLM provider, by default with openai/gpt-oss-120b."""
 
     def __init__(self, api_key: str | None = None) -> None:
         """
@@ -94,7 +161,7 @@ class GroqProvider(LLMProvider):
             raise LLMError("GROQ_API_KEY is not set in .env")
 
         self._client = Groq(api_key=api_key)
-        self._model = config.get_llm_model()
+        self._model = config.get_llm_model("groq")
 
     def analyze(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Send analysis request to Groq with JSON mode enforced."""
@@ -102,6 +169,7 @@ class GroqProvider(LLMProvider):
         # rather than the text. Imported here, not in __init__, and before the
         # try so a failed import is not reported as an API error.
         from groq import RateLimitError as GroqRateLimitError
+        from groq import omit
 
         try:
             response = self._client.chat.completions.create(
@@ -112,10 +180,14 @@ class GroqProvider(LLMProvider):
                 ],
                 response_format={"type": "json_object"},
                 temperature=0.3,
-                max_tokens=2000,
+                # The model's own reasoning is counted in this limit.
+                max_completion_tokens=MAX_ANSWER_TOKENS,
+                # Known to these models only; any other answers it with a 400.
+                reasoning_effort=(
+                    "low" if self._model.startswith("openai/gpt-oss-") else omit
+                ),
             )
-            content = response.choices[0].message.content
-            return json.loads(content)
+            return _parse_answer(response)
 
         except GroqRateLimitError as e:
             error_msg = str(e)
@@ -131,6 +203,8 @@ class GroqProvider(LLMProvider):
         except Exception as e:
             error_msg = str(e)
             logger.error("Groq API error: %s", error_msg)
+            if refusal := _refusal("Groq", self._model, e):
+                raise refusal from e
             raise LLMError(f"Groq API error: {error_msg}")
 
     def test_connection(self) -> bool:
@@ -139,11 +213,15 @@ class GroqProvider(LLMProvider):
             response = self._client.chat.completions.create(
                 model=self._model,
                 messages=[{"role": "user", "content": "Say OK"}],
-                max_tokens=5,
+                max_completion_tokens=200,
             )
-            return bool(response.choices[0].message.content)
+            # Any answer will do. A reasoning model can spend the whole limit
+            # before its first word, and the key and the model are fine then too.
+            return bool(response.choices)
         except Exception as e:
             logger.error("Groq connection test failed: %s", e)
+            if refusal := _refusal("Groq", self._model, e):
+                raise refusal from e
             return False
 
     @staticmethod
@@ -173,7 +251,7 @@ class GroqProvider(LLMProvider):
 # =============================================================================
 
 class OpenAIProvider(LLMProvider):
-    """OpenAI LLM provider using gpt-4o-mini."""
+    """OpenAI LLM provider, by default with gpt-4o-mini."""
 
     def __init__(self, api_key: str | None = None) -> None:
         """See `GroqProvider.__init__` for what `api_key` is for."""
@@ -187,7 +265,7 @@ class OpenAIProvider(LLMProvider):
             raise LLMError("OPENAI_API_KEY is not set in .env")
 
         self._client = OpenAI(api_key=api_key)
-        self._model = config.get_llm_model()
+        self._model = config.get_llm_model("openai")
 
     def analyze(self, system_prompt: str, user_prompt: str) -> dict[str, Any]:
         """Send analysis request to OpenAI with JSON mode enforced."""
@@ -205,8 +283,7 @@ class OpenAIProvider(LLMProvider):
                 temperature=0.3,
                 max_tokens=2000,
             )
-            content = response.choices[0].message.content
-            return json.loads(content)
+            return _parse_answer(response)
 
         except OpenAIRateLimitError as e:
             logger.warning("OpenAI rate limit hit.")
@@ -218,6 +295,8 @@ class OpenAIProvider(LLMProvider):
         except Exception as e:
             error_msg = str(e)
             logger.error("OpenAI API error: %s", error_msg)
+            if refusal := _refusal("OpenAI", self._model, e):
+                raise refusal from e
             raise LLMError(f"OpenAI API error: {error_msg}")
 
     def test_connection(self) -> bool:
@@ -228,9 +307,13 @@ class OpenAIProvider(LLMProvider):
                 messages=[{"role": "user", "content": "Say OK"}],
                 max_tokens=5,
             )
-            return bool(response.choices[0].message.content)
+            # Any answer will do. A reasoning model can spend the whole limit
+            # before its first word, and the key and the model are fine then too.
+            return bool(response.choices)
         except Exception as e:
             logger.error("OpenAI connection test failed: %s", e)
+            if refusal := _refusal("OpenAI", self._model, e):
+                raise refusal from e
             return False
 
 

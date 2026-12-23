@@ -75,32 +75,62 @@ the desktop layer, and this is why.
 
 ### Masking before an external call
 
-When `ANONYMIZE_DATA` is on (default), the following are replaced with
-reversible tokens before any text is sent to an LLM provider:
+Masking is on unless `ANONYMIZE_DATA` says `False`, `0`, `no` or `off`; an empty
+or unknown value leaves it on, and an unknown one is logged. The following are
+replaced with reversible tokens before any text is sent to an LLM provider:
 
 | Category | Example |
 |---|---|
 | E-mail addresses | `[EMAIL_001]` |
 | IPv4 addresses | `[IP_001]` |
-| URLs | `[URL_001]` |
-| Phone numbers | `[PHONE_001]` |
-| `Bearer` tokens | `[TOKEN_001]` |
-| Known API-key prefixes (`gsk_`, `sk-`, `xoxb-`, `xoxp-`, `ghp_`, `glpat-`, `ATATT`) and `key=value` secrets | `[APIKEY_001]` |
+| `http(s)` URLs | `[URL_001]` |
+| Phone numbers, Turkish local formats included | `[PHONE_001]` |
+| Turkish identity numbers (check digits verified) | `[TCKN_001]` |
+| IBANs (country length and check digits verified) | `[IBAN_001]` |
+| Payment cards, 15 or 16 digits (check digit verified) | `[CARD_001]` |
+| `Bearer` and `Basic` credentials, JWTs | `[TOKEN_001]` |
+| Known API-key prefixes (`gsk_`, `sk-`, `xoxb-`, `xoxa-`, `xoxp-`, `xoxr-`, `ghp_` and its relatives, `github_pat_`, `glpat-`, `ATATT`, `AIza`, `AKIA`, `ASIA`) | `[APIKEY_001]` |
+| Values labelled as a password, secret, token, API key or cookie (`password=`, `şifre:`, `"api_key": "…"`), `Authorization` headers, connection strings with a password, private keys | `[SECRET_001]` |
 
-**Person names are not masked.** No name recogniser ships with this project.
+**Not masked:** people's names, user names (`@ahmet`, `[~ahmet]`), Jira account
+ids, module and component names, host names, addresses without `https://`,
+IPv6, MAC addresses, file paths, and a password of letters only after a colon
+(`password: kitten`; the same text is how a sentence continues). No name
+recogniser ships with this project.
 
 Pattern-based masking is a reduction, not a guarantee, and it errs in both
-directions. Things that should be masked and are not: IPv6, unusual phone
-formats, and identifiers these patterns have never seen. And things that are
-masked and should not be: a numeric identifier shaped like a phone number — an
-order reference such as `555-1234-5678` — is replaced with a `[PHONE_001]`
-token too, so that value disappears from the text the model reads and the
-analysis is written without it. Shape alone cannot separate the two.
+directions. An identifier these patterns have never seen passes through. And
+some values are masked that should not be: an order reference shaped like a
+phone number (`555-1234-5678`), about 1 in 100 random 11-digit numbers and 1 in
+10 random 16-digit ones, whose check digits hold by chance. Such a value
+disappears from the text the model reads.
+
+The tokens are turned back into the original values in the reasoning only. In
+the affected modules, test scenarios and recommended actions the user sees
+`[EMAIL_001]` as the model wrote it.
 
 The token mapping exists only for the duration of a single analysis call and is
 never written to disk. Versions before this release persisted it to
 `data/anon_map.json`; that file is deleted on first start and is no longer
 created.
+
+### What leaves the machine
+
+Measured on 2026-12-23 with a Python audit hook on `socket.connect` and the
+browser's own network log. A connection opened outside Python would not show in
+the first.
+
+| To | When | What |
+|---|---|---|
+| The LLM provider (`api.groq.com` or `api.openai.com`) | Each analysis | After masking: the bug's key, summary, first 500 characters of the description, priority, status and module; the statistics of every module; up to five similar bugs (key, summary, priority, status, module). SDK, Python and OS version headers. Assignee, reporter, labels, dates and comments are not sent |
+| Your Jira site | Sync, connection test | The project query and your credentials |
+| `chroma-onnx-models.s3.amazonaws.com` | First use | Download of the embedding model; no bug data |
+| `data.streamlit.io` | The dashboard is opened | Streamlit's usage statistics, from the browser |
+| `checkip.amazonaws.com` | The dashboard starts without a display (Docker) | Streamlit asks for the external IP address |
+| `cdn.jsdelivr.net`, `fastapi.tiangolo.com` | `/docs` is opened | Page assets, from the browser |
+
+chromadb's telemetry made no connection, because its call fails in the installed
+version; it is not switched off.
 
 ### What is stored on disk
 

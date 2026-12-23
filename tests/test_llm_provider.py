@@ -24,9 +24,12 @@ import httpx2
 import openai
 import pytest
 
+from defect_risk_analyzer import config
 from defect_risk_analyzer.llm_provider import (
     GroqProvider,
     LLMError,
+    LLMKeyError,
+    LLMModelError,
     OpenAIProvider,
     RateLimitError,
 )
@@ -347,3 +350,173 @@ def test_building_a_provider_does_not_touch_the_environment(monkeypatch):
     provider_module.GroqProvider(api_key="typed-key")
 
     assert dict(os.environ) == before, "building a provider wrote to os.environ"
+
+
+# ===========================================================================
+# Faz 6E-3c — the default Groq model, and what is asked of it
+# ===========================================================================
+# Groq shut llama-3.3-70b-versatile down on 2026-08-16; every analysis on the
+# old default ended in a 404. Seen with a real key on 2026-12-23.
+
+def _asked(provider) -> dict:
+    """The keyword arguments `analyze` hands the SDK."""
+    seen = {}
+
+    def create(**kwargs):
+        seen.update(kwargs)
+        return _answer("{}")
+
+    provider._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    provider.analyze("system", "user")
+    return seen
+
+
+def _answer(content, finish_reason="stop"):
+    message = SimpleNamespace(content=content)
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=message, finish_reason=finish_reason)]
+    )
+
+
+@pytest.fixture
+def provider_settings(monkeypatch):
+    monkeypatch.setattr(config, "GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "LLM_MODEL", "")
+    return monkeypatch
+
+
+def test_groq_asks_the_default_model_for_a_short_reasoning(provider_settings):
+    asked = _asked(GroqProvider())
+
+    assert asked["model"] == "openai/gpt-oss-120b"
+    assert asked["reasoning_effort"] == "low"
+    assert asked["max_completion_tokens"] == 4000
+    assert asked["temperature"] == 0.3
+
+
+def test_another_groq_model_is_not_sent_a_setting_it_refuses(provider_settings):
+    provider_settings.setattr(config, "LLM_MODEL", "llama-3.1-8b-instant")
+    asked = _asked(GroqProvider())
+
+    assert asked["model"] == "llama-3.1-8b-instant"
+    assert asked["reasoning_effort"] is groq.omit, "the SDK leaves `omit` out of the request"
+    assert asked["max_completion_tokens"] == 4000
+
+
+@pytest.mark.parametrize("active", ["groq", "openai"])
+def test_a_provider_uses_its_own_default_model(provider_settings, active):
+    """The Settings page tests the provider on screen, not the saved one."""
+    provider_settings.setattr(config, "LLM_PROVIDER", active)
+
+    assert GroqProvider()._model == "openai/gpt-oss-120b"
+    assert OpenAIProvider()._model == "gpt-4o-mini"
+    assert config.get_llm_model() == {
+        "groq": "openai/gpt-oss-120b", "openai": "gpt-4o-mini"
+    }[active]
+
+
+@pytest.mark.parametrize(
+    "content,finish_reason,said",
+    [
+        ('{"reasoning": "yar', "length", "the answer was cut off at the token limit"),
+        ("", "length", "the answer was cut off at the token limit"),
+        (None, "stop", "the answer was empty"),
+        ("", "stop", "the answer was empty"),
+        ("not json", "stop", "Expecting value"),
+    ],
+    ids=["cut-off", "all-reasoning", "none", "empty", "not-json"],
+)
+@pytest.mark.parametrize("cls", PROVIDERS)
+def test_an_answer_that_cannot_be_read_says_why(cls, content, finish_reason, said):
+    provider = make_provider(cls)
+    provider._client.chat.completions.create = lambda **kwargs: _answer(content, finish_reason)
+    with pytest.raises(LLMError, match=said):
+        provider.analyze("system", "user")
+
+
+def test_a_whole_answer_that_ends_at_the_limit_is_still_an_answer():
+    provider = make_provider(GroqProvider)
+    provider._client.chat.completions.create = lambda **kwargs: _answer("{}", "length")
+    assert provider.analyze("system", "user") == {}
+
+
+# ===========================================================================
+# Faz 6E-3c — the two refusals the user can act on, and "Test Connection"
+# ===========================================================================
+# On M29 a shut-down model, an expired key and a network fault all read
+# "connection failed", and so did a valid key on a reasoning model: five tokens
+# were spent before the first word of the answer.
+
+def _refused(cls, status: int, code: str):
+    """The SDK's own error for this HTTP answer, made by the SDK."""
+    sdk, http = SDKS[cls]
+    body = {"error": {"message": "refused", "type": "invalid_request_error", "code": code}}
+
+    def handler(request):
+        return http.Response(status, json=body)
+
+    provider = make_provider(cls)
+    provider._client = getattr(sdk, "Groq" if sdk is groq else "OpenAI")(
+        api_key="test-key", max_retries=0,
+        http_client=http.Client(transport=http.MockTransport(handler)),
+    )
+    return provider
+
+
+CALLS = {
+    "analyze": lambda provider: provider.analyze("system", "user"),
+    "test_connection": lambda provider: provider.test_connection(),
+}
+
+
+@pytest.mark.parametrize("call", CALLS.values(), ids=CALLS.keys())
+@pytest.mark.parametrize("cls,name", [(GroqProvider, "Groq"), (OpenAIProvider, "OpenAI")])
+def test_a_refused_key_is_told_apart(cls, name, call):
+    with pytest.raises(LLMKeyError) as excinfo:
+        call(_refused(cls, 401, "invalid_api_key"))
+
+    assert excinfo.value.provider == name
+    assert str(excinfo.value).startswith(f"{name} API error: ")
+    assert excinfo.value.__cause__ is not None
+
+
+@pytest.mark.parametrize("call", CALLS.values(), ids=CALLS.keys())
+@pytest.mark.parametrize("cls,name", [(GroqProvider, "Groq"), (OpenAIProvider, "OpenAI")])
+@pytest.mark.parametrize("status", [404, 403])
+def test_a_model_that_is_not_served_is_told_apart(cls, name, call, status):
+    with pytest.raises(LLMModelError) as excinfo:
+        call(_refused(cls, status, "model_not_found"))
+
+    assert (excinfo.value.provider, excinfo.value.model) == (name, "test-model")
+
+
+@pytest.mark.parametrize("status,code", [(404, "unknown_url"), (400, "other"), (500, "other")])
+@pytest.mark.parametrize("cls", PROVIDERS)
+def test_any_other_refusal_stays_a_general_error(cls, status, code):
+    with pytest.raises(LLMError) as excinfo:
+        _refused(cls, status, code).analyze("system", "user")
+    assert type(excinfo.value) is LLMError
+    assert _refused(cls, status, code).test_connection() is False
+
+
+def test_the_callers_that_catch_llm_error_still_catch_both():
+    """The API and the bulk analysis answer LLMError; these must not pass them by."""
+    assert issubclass(LLMKeyError, LLMError)
+    assert issubclass(LLMModelError, LLMError)
+
+
+@pytest.mark.parametrize("content", ["OK", "", None])
+@pytest.mark.parametrize("cls", PROVIDERS)
+def test_the_connection_test_accepts_an_answer_without_words(cls, content):
+    provider = make_provider(cls)
+    provider._client.chat.completions.create = lambda **kwargs: _answer(content, "length")
+    assert provider.test_connection() is True
+
+
+@pytest.mark.parametrize("cls", PROVIDERS)
+def test_the_connection_test_fails_when_nothing_answers(cls):
+    assert make_provider(cls, error=OSError("no route")).test_connection() is False

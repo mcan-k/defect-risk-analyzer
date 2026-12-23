@@ -1012,17 +1012,36 @@ sonrası) açık.
 Kalıcı bir liste: kullanıcı ekledikçe büyür. Cevaplanan soru silinmez;
 kutusu işaretlenir, cevabı ve ölçümü yanına yazılır. 2026-10-11'deki sorular:
 
-- [ ] **a. Anonimleştirici gerçekten çalışıyor mu, hangi veri tipleri
+- [x] **a. Anonimleştirici gerçekten çalışıyor mu, hangi veri tipleri
       maskeleniyor?** Sağlayıcıya **giden** isteğin gövdesi yakalanarak
       doğrulanır — 6D-4e'nin yöntemi: gerçek SDK istemcisi, sahte taşıma
       (`MockTransport`), `tests/test_llm_sdk_contract.py`.
-- [ ] **b. Makineden hangi veriler çıkıyor?** LLM sağlayıcısı, chromadb
+      **Cevap (6E-3b, 2026-12-23; gerçek SDK istemcisi, yerel sahte sunucu):**
+      eksikti. 54 değer türünün 17'si maskeleniyordu; webhook'tan ADF gelen
+      açıklamada hiçbiri. Şimdi 44'ü, altı yolda, iki dilde ve ADF'de aynı.
+      Kalan 10'u kasıtlı: ad-soyad, kullanıcı adları, Jira hesap kimliği,
+      şemasız adres, sunucu adı, dosya yolu, IPv6, MAC. Modül adları hiçbir
+      zaman maskelenmiyor. Örnek verinin 80 metni değişmeden geçiyor. Kanıt:
+      `tests/test_masking_kinds.py`, `test_webhook_description.py`; tür
+      listesi `SECURITY.md`.
+- [x] **b. Makineden hangi veriler çıkıyor?** LLM sağlayıcısı, chromadb
       telemetrisi (bugün posthog'un `capture()` imza hatasıyla düşüyor, yani
       kazara kapalı görünüyor — ölçülmedi; `KNOWN-DEBT.md`, "Faz 6D-6 eki"),
       ve başka ne varsa. Çıktı bir envanter.
-- [ ] **c. Yapay zekâ analizi ne kadar tutarlı?** Aynı girdi, tekrarlanan
+      **Cevap (6E-3b, 2026-12-23; Python denetim kancası, tarayıcının ağ
+      kaydı):** envanter `SECURITY.md`, "What leaves the machine". Bug verisi
+      yalnız LLM sağlayıcısına gidiyor. chromadb telemetrisi 0 bağlantı: kazara
+      kapalı olduğu ölçüldü. Kancanın sınırı: Python dışı bağlantıyı görmüyor;
+      `netstat` örneklemesinde böyle bir bağlantı çıkmadı.
+- [x] **c. Yapay zekâ analizi ne kadar tutarlı?** Aynı girdi, tekrarlanan
       çağrılar. Gerçek API kotası harcanacağı için küçük, sabit bir örnekle
       planlanır.
+      **Cevap (6E-3c, 2026-12-23; kullanıcının koşusu, Groq
+      `openai/gpt-oss-120b`, 15 çağrı, sentetik veri):** sonuç kararlı, ifade
+      değil. Skor ve seviye 15/15 doğru aktarıldı, etkilenen modüller her
+      tekrarda aynı, skorla çelişen yorum 0/15. Hiçbir iki cevap birebir aynı
+      değil: kelime benzerliği yorumda 0,38–0,48, test senaryolarında
+      0,18–0,36, önerilerde 0,10–0,25. Örnek küçük; tek model, tek gün.
 - [x] **d. Deterministik hesaplamanın kapsamı yeterli mi?** LLM
       çağrılamadığında (anahtar yok, kota, 429) kullanıcı anlamlı bir sonuç
       alıyor mu; LLM'in yorumu deterministik skorla çelişebiliyor mu.
@@ -1050,12 +1069,27 @@ kutusu işaretlenir, cevabı ve ölçümü yanına yazılır. 2026-10-11'deki so
       30'unda farklı skor), düzeltildi: dört saat diliminde fark 0. Kanıt:
       `tests/test_scoring_properties.py`, `test_trend_window.py`,
       `test_blind_spot_boundaries.py`.
-- [ ] **f. Yapay zekâ halüsinasyon görüyor mu?** Çıktıdaki bug numarası,
+- [x] **f. Yapay zekâ halüsinasyon görüyor mu?** Çıktıdaki bug numarası,
       modül ve sayılar girdide var mı.
-- [ ] **g. Yapay zekâ neyi referans alıyor?** Gönderilen bağlam, ve
+      **Cevap (6E-3c, aynı 15 çağrı):** uydurma modül 0, uydurma bug numarası
+      0; girdide olmayan iki sayı doğru türetme (5/11 = %45). Uydurma genel
+      cümlelerde: "%80'i Ödeme'de" (5/11), "açık bug'lar düşük öncelikli"
+      (High ve Highest var), var olan testler hakkında girdide bulunmayan
+      iddialar. Yorum okunurken bunlar doğrulanmalı. Açıklamadaki komut
+      enjeksiyonuna uyulmadı (1 deneme).
+- [x] **g. Yapay zekâ neyi referans alıyor?** Gönderilen bağlam, ve
       iddiaların kaynağa bağlanabilirliği.
-- [ ] **h. Bağlam sağlam mı?** Kesilme, sıralama, dil; anonimleştirmenin
+      **Cevap (6E-3c, aynı 15 çağrı):** modülün adı 15/15, skoru 14/15 yorumda
+      geçiyor; açık oranı, yoğunluk ve trend kullanılıyor, anılan benzer
+      bug'ların hepsi gerçek. Serbest sorguda skorun modülü prompt'ta
+      yazmıyordu, düzeltildi.
+- [x] **h. Bağlam sağlam mı?** Kesilme, sıralama, dil; anonimleştirmenin
       anlama etkisi — a ile birlikte ölçülür.
+      **Cevap (6E-3b, 2026-12-23):** 40 örnek bug'da eksik alan 0. Açıklama 500
+      karakterde kesiliyor. Dil 14/15 doğru; açıklaması boş tek kelimelik bir
+      kayda İngilizce cevap geldi. Maskeli değer yorumda geri geliyor, üç
+      listede `[EMAIL_001]` olarak kalıyor. Kalanlar: `KNOWN-DEBT.md`,
+      "6E-3b+3c: ağ, maskeleme ve yapay zekâ ölçümü".
 
 Soruların toplandığı başlıklar (aynı gün):
 
@@ -1083,7 +1117,8 @@ Beşinci başlığın soruları:
 6E-3b+3c → 6E-4+6E-3d → 6E-3e → 6E-5. Keşifte bulunan bir kusur bu listeye PR
 eklemez (durma kuralı, `DECISIONS.md`). 6E-3b+3c'deki kullanıcı koşusuna bir
 madde eklendi: Jira'nın iki dil başlığıyla İngilizce ad ve `statusCategory.key`
-döndürdüğünün canlı doğrulaması (6E-3a, K1).
+döndürdüğünün canlı doğrulaması (6E-3a, K1). *2026-12-23:* yapılamadı, kullanıcının
+Jira sitesi kapalıydı (HTTP 404); v1.1.
 
 Bekleyenler:
 

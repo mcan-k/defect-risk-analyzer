@@ -211,6 +211,24 @@ def _get_env_bool(key: str, default: bool = False) -> bool:
     return value in ("true", "1", "yes")
 
 
+def _get_anonymize_data() -> bool:
+    """ANONYMIZE_DATA: only an explicit "no" turns the masking off.
+
+    The other switches read an unknown value as off, which is the safe side for
+    them. Here off means the bug data leaves unmasked, so an empty value or a
+    typo keeps it on. The value itself is not logged: a line pasted into the
+    wrong place can be a secret.
+    """
+    value = _get_env("ANONYMIZE_DATA").lower()
+    if value in ("false", "0", "no", "off"):
+        return False
+    if value not in ("", "true", "1", "yes", "on"):
+        logger.warning(
+            "ANONYMIZE_DATA in .env is neither True nor False; the masking stays on."
+        )
+    return True
+
+
 def _get_env_int(key: str, default: int = 0) -> int:
     """Read an environment variable as integer."""
     try:
@@ -835,7 +853,7 @@ GROQ_API_KEY: str = ""
 OPENAI_API_KEY: str = ""
 LLM_MODEL: str = ""
 
-DEFAULT_GROQ_MODEL: str = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL: str = "openai/gpt-oss-120b"
 DEFAULT_OPENAI_MODEL: str = "gpt-4o-mini"
 
 # API Security
@@ -919,7 +937,7 @@ def reload() -> None:
     MAX_RETRIES = _get_env_int("MAX_RETRIES", 2)
 
     USE_MOCK_DATA = _get_env_bool("USE_MOCK_DATA", False)
-    ANONYMIZE_DATA = _get_env_bool("ANONYMIZE_DATA", True)
+    ANONYMIZE_DATA = _get_anonymize_data()
 
     LANGUAGE = _get_env("DRA_LANGUAGE", "tr").lower()
 
@@ -933,11 +951,16 @@ def reload() -> None:
 # Public helpers
 # ---------------------------------------------------------------------------
 
-def get_llm_model() -> str:
-    """Return the configured or default model name for the active provider."""
+def get_llm_model(provider: str | None = None) -> str:
+    """The configured model name, or the default of `provider`.
+
+    `provider` defaults to the active one. The Settings page tests a provider
+    before it is saved, and asking the active one's default of it would fail
+    with "no such model" on a valid key.
+    """
     if LLM_MODEL:
         return LLM_MODEL
-    if LLM_PROVIDER == "openai":
+    if (provider or LLM_PROVIDER) == "openai":
         return DEFAULT_OPENAI_MODEL
     return DEFAULT_GROQ_MODEL
 
