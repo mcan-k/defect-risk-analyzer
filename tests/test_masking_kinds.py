@@ -2,7 +2,7 @@
 Which kinds of value the anonymizer masks, which it leaves, and how long it
 takes (Faz 6E-3b, question a; user decisions K1 and K2, 2026-12-23).
 
-On M29, 14 of the 57 kinds below pass. The rest — short passwords, JSON secrets,
+On M29, 17 of the 62 kinds below pass. The rest — short passwords, JSON secrets,
 connection strings, JWTs, Turkish phone and identity numbers, IBANs, cards —
 reached the LLM, whole or in part.
 
@@ -47,11 +47,13 @@ KINDS = [
     ("email-turkish-letters", "ayşe.yılmaz@ornek.invalid", None, "EMAIL"),
     ("url", "https://panel.ornek.invalid/musteri?id=48213", None, "URL"),
     ("ipv4", "203.0.113.47", None, "IP"),
+    ("ipv4-like-a-phone", "203.100.113.147", None, "IP"),
     ("phone-plus-90", "+90 532 000 11 22", None, "PHONE"),
     ("phone-plus-90-joined", "+905320001122", None, "PHONE"),
     ("phone-0532", "0532 000 11 22", None, "PHONE"),
     ("phone-0532-joined", "05320001122", None, "PHONE"),
     ("phone-0-(532)", "0 (532) 000 11 22", None, "PHONE"),
+    ("phone-0-(532)-short", "0 (532) 000-1122", None, "PHONE"),
     ("phone-(0212)", "(0212) 000 11 22", None, "PHONE"),
     ("phone-0532-dashes", "0532-000-11-22", None, "PHONE"),
     ("phone-0090", "0090 532 000 11 22", None, "PHONE"),
@@ -60,6 +62,7 @@ KINDS = [
     ("phone-us-parentheses", "(555) 000-1122", None, "PHONE"),
     ("tckn", "10000000146", None, "TCKN"),
     ("iban-spaced", "TR33 0006 1005 1978 6457 8413 26", None, "IBAN"),
+    ("iban-with-a-card-inside", "TR39 0006 4100 5000 0000 0000 00", None, "IBAN"),
     ("iban-joined", "TR330006100519786457841326", None, "IBAN"),
     ("iban-lower-case", "tr330006100519786457841326", None, "IBAN"),
     ("card-spaced", "4111 1111 1111 1111", None, "CARD"),
@@ -69,6 +72,7 @@ KINDS = [
     ("connection-string-no-dot", f"redis://uyg:{SHORT}@onbellek:6379/0", None, "SECRET"),
     ("connection-string-slash", f"amqp://u:ab/{SHORT}@kuyruk/x", SHORT, "SECRET"),
     ("bearer", f"Bearer {RUN}", RUN, "TOKEN"),
+    ("bearer-letters-only", "Bearer " + "abcdefghijk", "abcdefghijk", "TOKEN"),
     ("bearer-lower-case", f"bearer {RUN}", RUN, "TOKEN"),
     ("jwt", JWT, None, "TOKEN"),
     ("basic-auth", f"Authorization: Basic {RUN}==", RUN, "TOKEN"),
@@ -86,6 +90,7 @@ KINDS = [
     ("password-equals-long", f"password={RUN}", RUN, "SECRET"),
     ("password-equals-short", f"password={SHORT}", SHORT, "SECRET"),
     ("password-equals-letters-only", "password=" + "kediler", "kediler", "SECRET"),
+    ("password-equals-quoted", 'password="' + 'mavi kedi evi"', "mavi kedi evi", "SECRET"),
     ("password-colon", f"password: {SHORT}", SHORT, "SECRET"),
     ("sifre-colon", f"şifre: {SHORT}", SHORT, "SECRET"),
     ("sifre-upper-case", f"ŞİFRE: {SHORT}", SHORT, "SECRET"),
@@ -164,6 +169,8 @@ ORDINARY = [
     "Basic authentication is refused", "bearer token is missing", "Authorization: header eksik",
     "session: 2 saat sonra düşüyor", "Kart 4111 1111 1111 1112 reddedildi",
     "TR33 0006 1005 1978 6457 8413 27 geçersiz", "password: null",
+    "bearer authentication fails", "password==confirmation is false",
+    "session: 2026-12-23 günü kapandı",
 ]
 
 
