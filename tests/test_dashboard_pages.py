@@ -117,7 +117,10 @@ CONTENT: dict[str, dict[str, tuple[str, ...]]] = {
     "pages/buglar.py": {
         "multiselect": ("Öncelik Filtresi", "Durum Filtresi", "Modül Filtresi"),
         "text_input": ("🔍 Ara (bug key veya özet)",),
-        "caption": ("Benzer bug'ları otomatik gruplar ve olası ortak nedenleri tespit eder.",),
+        "caption": (
+            "Benzer bug'ları otomatik gruplar ve olası ortak nedenleri tespit eder. "
+            "Yalnız aynı modüldeki bug'lar karşılaştırılır.",
+        ),
         # StubVectorStore.collection is None, so pattern detection renders its
         # no-data branch. That is the branch the merge must preserve.
         "info": (

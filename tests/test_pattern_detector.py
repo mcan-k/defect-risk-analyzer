@@ -41,7 +41,12 @@ import pytest
 # Module level imports only names the code had before 6D-6b. A name added
 # later is imported inside the test that needs it: one missing name must fail
 # that test, not stop the whole file from being collected.
-from defect_risk_analyzer.pattern_detector import _extract_common_keywords, detect_patterns
+from defect_risk_analyzer.adapters.vector_store import build_metadata
+from defect_risk_analyzer.pattern_detector import (
+    _extract_common_keywords,
+    detect_patterns,
+    find_duplicates,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,19 +54,28 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 class StubCollection:
     """Answers every query with every bug, at a similarity above the threshold.
 
-    Clustering is not what these tests are about; the shape of a pattern is.
-    Returning everything makes the cluster deterministic and keeps the fixtures
-    readable.
+    Clustering is not what most of these tests are about; the shape of a pattern
+    is. Returning everything makes the cluster deterministic and keeps the
+    fixtures readable.
+
+    `where` is applied before the n_results cut, as ChromaDB does (checked
+    against 0.6.3 with 80 to 5,000 records: no error and nothing missing when
+    fewer records match than were asked for, or none).
     """
 
     def __init__(self, bugs: list[dict]) -> None:
         self._bugs = bugs
+        self.wheres: list[dict | None] = []
 
     def count(self) -> int:
         return len(self._bugs)
 
-    def query(self, query_texts, n_results, include):
-        metadatas = [{"key": bug["key"]} for bug in self._bugs][:n_results]
+    def query(self, query_texts, n_results, include, where=None):
+        self.wheres.append(where)
+        metadatas = [
+            {"key": bug["key"]} for bug in self._bugs
+            if all(build_metadata(bug)[k] == v for k, v in (where or {}).items())
+        ][:n_results]
         # Cosine distance 0.1 → similarity 0.95, comfortably over the 0.70 default.
         return {"metadatas": [metadatas], "distances": [[0.1] * len(metadatas)]}
 
@@ -155,27 +169,81 @@ def test_no_collection_means_no_patterns():
 
 
 # =============================================================================
+# Only bugs of the same module are compared (6E-3d, decision 2a)
+# =============================================================================
+
+def _bugs(component: str, *numbers: int) -> list[dict]:
+    return [
+        {"key": f"{component}-{n}", "summary": "s", "description": "", "component": component,
+         "priority": "Low", "status": "Open"}
+        for n in numbers
+    ]
+
+
+def test_similar_bugs_of_two_modules_are_two_patterns():
+    bugs = _bugs("Payment", 1, 2) + _bugs("Security", 1, 2)
+
+    patterns = detect_patterns(bugs, StubCollection(bugs))
+
+    assert sorted((p["common_component"], p["bug_keys"]) for p in patterns) == [
+        ("Payment", ["Payment-1", "Payment-2"]),
+        ("Security", ["Security-1", "Security-2"]),
+    ]
+
+
+def test_a_bug_alone_in_its_module_has_no_pattern_and_no_duplicate():
+    bugs = _bugs("Payment", 1) + _bugs("Security", 1)
+
+    assert detect_patterns(bugs, StubCollection(bugs)) == []
+    assert find_duplicates(bugs[0], StubCollection(bugs)) == []
+
+
+def test_nearer_bugs_of_another_module_do_not_use_up_the_results():
+    """Twelve Frontend bugs come back first. Dropping them after the query
+    would leave nothing of the ten (patterns) or six (duplicates) asked for."""
+    bugs = _bugs("Frontend", *range(12)) + _bugs("Payment", 1, 2)
+
+    patterns = detect_patterns(bugs, StubCollection(bugs))
+
+    assert ["Payment-1", "Payment-2"] in [p["bug_keys"] for p in patterns]
+    duplicates = find_duplicates(bugs[-1], StubCollection(bugs))
+    assert [d["key"] for d in duplicates] == ["Payment-1"]
+
+
+@pytest.mark.parametrize("fields", [{"component": "Payment"}, {"component": "Unknown"}, {}])
+def test_the_filter_asks_for_the_module_the_index_stored(fields):
+    """No rule of its own for "Unknown": load_bugs() classifies those away, and
+    one that arrives is compared with the others stored the same."""
+    bugs = [{"key": f"U-{n}", "summary": "s", **fields} for n in (1, 2)]
+    collection = StubCollection(bugs)
+
+    assert len(detect_patterns(bugs, collection)) == 1
+    assert [d["key"] for d in find_duplicates(bugs[0], collection)] == ["U-2"]
+    assert collection.wheres == [{"component": build_metadata(bugs[0])["component"]}] * 3
+
+
+# =============================================================================
 # Ties — the same answer in every process
 # =============================================================================
 
-# Every count ties: three modules twice each, Low and Medium three times each,
-# ten words in exactly two bugs each. Listed out of key order on purpose.
+# Every count ties: Low and Medium three times each, ten words in exactly two
+# bugs each. Listed out of key order on purpose. One module: a cluster has had
+# no second one to tie with since 6E-3d (decision 2a).
 _TIED_WORDS = {
     "alfa": ("T-1", "T-2"), "bravo": ("T-1", "T-2"), "charlie": ("T-3", "T-4"),
     "delta": ("T-3", "T-4"), "echo": ("T-5", "T-6"), "foxtrot": ("T-5", "T-6"),
     "golf": ("T-1", "T-3"), "hotel": ("T-2", "T-4"), "india": ("T-3", "T-5"),
     "juliet": ("T-4", "T-6"),
 }
-_TIED = [  # (key, component, priority)
-    ("T-5", "Reporting", "Medium"), ("T-2", "Frontend", "Medium"),
-    ("T-6", "Inventory", "Low"), ("T-1", "Reporting", "Low"),
-    ("T-4", "Frontend", "Medium"), ("T-3", "Inventory", "Low"),
+_TIED = [  # (key, priority)
+    ("T-5", "Medium"), ("T-2", "Medium"), ("T-6", "Low"),
+    ("T-1", "Low"), ("T-4", "Medium"), ("T-3", "Low"),
 ]
 TIED_BUGS = [
-    {"key": key, "component": component, "priority": priority, "status": "Open",
+    {"key": key, "component": "Frontend", "priority": priority, "status": "Open",
      "summary": " ".join(w for w, keys in _TIED_WORDS.items() if key in keys),
      "description": ""}
-    for key, component, priority in _TIED
+    for key, priority in _TIED
 ]
 
 # The child's stub mirrors StubCollection; the test module itself is not
@@ -190,7 +258,7 @@ class Stub:
     def count(self):
         return len(bugs)
 
-    def query(self, query_texts, n_results, include):
+    def query(self, query_texts, n_results, include, where):
         metadatas = [{"key": bug["key"]} for bug in bugs][:n_results]
         return {"metadatas": [metadatas], "distances": [[0.1] * len(metadatas)]}
 
@@ -234,27 +302,26 @@ def test_ties_resolve_the_same_way_under_every_hash_seed():
     assert not wrong, wrong
 
 
-def test_a_tie_goes_to_the_first_name_and_the_more_severe_priority():
-    """Modules tie 2-2-2 and so do priorities.
+def test_a_tie_goes_to_the_more_severe_priority():
+    """Priorities tie 2-2-2.
 
-    Ö is U+00D6, so Ödeme sorts after Arama and Rapor. Medium outranks Low by
-    scoring.PRIORITY_WEIGHTS; Blocker, which that table does not know, ranks
-    after every known priority. The first key carries neither winner, so
-    insertion order cannot pass this by accident.
+    Medium outranks Low by scoring.PRIORITY_WEIGHTS; Blocker, which that table
+    does not know, ranks after every known priority. The first key does not
+    carry the winner, so insertion order cannot pass this by accident.
     """
     from defect_risk_analyzer.pattern_detector import _most_common_priority
 
     pattern = _cluster([
         {"key": "K-1", "summary": "ortak", "description": "",
-         "component": "Rapor", "priority": "Low", "status": "Open"},
+         "component": "Arama", "priority": "Low", "status": "Open"},
         {"key": "K-2", "summary": "ortak", "description": "",
-         "component": "Ödeme", "priority": "Blocker", "status": "Open"},
+         "component": "Arama", "priority": "Blocker", "status": "Open"},
         {"key": "K-3", "summary": "ortak", "description": "",
          "component": "Arama", "priority": "Medium", "status": "Open"},
         {"key": "K-4", "summary": "ortak", "description": "",
-         "component": "Rapor", "priority": "Blocker", "status": "Open"},
+         "component": "Arama", "priority": "Blocker", "status": "Open"},
         {"key": "K-5", "summary": "ortak", "description": "",
-         "component": "Ödeme", "priority": "Medium", "status": "Open"},
+         "component": "Arama", "priority": "Medium", "status": "Open"},
         {"key": "K-6", "summary": "ortak", "description": "",
          "component": "Arama", "priority": "Low", "status": "Open"},
     ])
