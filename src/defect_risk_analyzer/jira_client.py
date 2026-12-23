@@ -424,12 +424,31 @@ def load_bugs_from_file(file_path=None) -> list[dict[str, Any]]:
         return []
 
 
+def _webhook_description(raw: Any) -> Any:
+    """An ADF document as text; anything else as it came.
+
+    A document that cannot be read stays as it came too, so the webhook answers
+    it the way it always did. The anonymizer masks inside it either way.
+    """
+    if isinstance(raw, dict) and raw.get("type") == "doc":
+        try:
+            text = parse_adf_to_text(raw)
+        except (AttributeError, RecursionError, TypeError):
+            logger.warning("The webhook description is not a readable ADF document.")
+        else:
+            if isinstance(text, str):
+                return text
+    return raw
+
+
 def normalize_webhook_issue(issue: dict[str, Any]) -> dict[str, Any]:
     """
     Flatten a Jira webhook issue into the bug dict shape used everywhere else.
 
     Simpler than `JiraClient._normalize_issue`: webhook payloads carry only the
-    fields needed for a risk score, and the description arrives as plain text.
+    fields needed for a risk score. The description is plain text in Atlassian's
+    own example, and an ADF document when the sender builds the body from the v3
+    issue.
 
     Args:
         issue: The `issue` object from a Jira webhook payload.
@@ -446,7 +465,7 @@ def normalize_webhook_issue(issue: dict[str, Any]) -> dict[str, Any]:
     return {
         "key": issue.get("key", "UNKNOWN"),
         "summary": fields.get("summary", ""),
-        "description": fields.get("description", ""),
+        "description": _webhook_description(fields.get("description", "")),
         "priority": priority_data.get("name", "Medium") if priority_data else "Medium",
         "status": status_data.get("name", "Open") if status_data else "Open",
         "status_category": _status_category(status_data),

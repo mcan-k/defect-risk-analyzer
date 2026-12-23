@@ -307,28 +307,14 @@ class AnonymizationScope:
     # ------------------------------------------------------------------
 
     def anonymize_bugs(self, bugs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Anonymize a list of bug dictionaries. Returns new list (original unchanged)."""
-        anonymized = []
-        for bug in bugs:
-            anon_bug = {}
-            for key, value in bug.items():
-                if isinstance(value, str):
-                    anon_bug[key] = self._anonymize_string(value)
-                elif isinstance(value, list):
-                    anon_bug[key] = [
-                        self._anonymize_string(item) if isinstance(item, str) else item
-                        for item in value
-                    ]
-                elif isinstance(value, dict):
-                    anon_bug[key] = {
-                        k: self._anonymize_string(v) if isinstance(v, str) else v
-                        for k, v in value.items()
-                    }
-                else:
-                    anon_bug[key] = value
-            anonymized.append(anon_bug)
+        """Anonymize a list of bug dictionaries. Returns new list (original unchanged).
 
-        return anonymized
+        Strings are masked at any depth. The prompt prints whatever a field
+        holds, so one inside a nested list or dict leaves as easily as any other.
+        """
+        return [
+            {key: self._anonymize_value(value) for key, value in bug.items()} for bug in bugs
+        ]
 
     def anonymize_query(self, text: str) -> str:
         """Anonymize a single text string (e.g., user query)."""
@@ -352,6 +338,15 @@ class AnonymizationScope:
     # ------------------------------------------------------------------
     # Internal methods
     # ------------------------------------------------------------------
+
+    def _anonymize_value(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return self._anonymize_string(value)
+        if isinstance(value, list):
+            return [self._anonymize_value(item) for item in value]
+        if isinstance(value, dict):
+            return {key: self._anonymize_value(item) for key, item in value.items()}
+        return value
 
     def _anonymize_string(self, text: str) -> str:
         """Apply every rule to a string, in the order _RULES gives."""
