@@ -191,7 +191,7 @@ def measure_duplicates(service, records: list[dict], half: str, errors: bool) ->
     found = {
         Pair((r["no"], number(d["key"])))
         for r in rows
-        for d in service.find_duplicate_bugs(as_bug(r, labelled=False))
+        for d in service.find_duplicate_bugs(service.get_bug(f"GOLD-{r['no']}"))
     }
     truth = group_pairs(rows, "same_issue")
     traps = {Pair((r["no"], n)) for r in rows for n in r["lookalikes"]}
@@ -281,12 +281,14 @@ def main() -> int:
         os.environ["DRA_BASE_DIR"] = tmp
         sys.modules["keyring"] = None  # type: ignore[assignment]
 
-        from defect_risk_analyzer import config
         from defect_risk_analyzer.adapters.vector_store import VectorStore
         from defect_risk_analyzer.services.analysis_service import AnalysisService
 
-        if not Path(config.CHROMA_DB_DIR).resolve().is_relative_to(Path(tmp).resolve()):
-            raise RuntimeError(f"not sandboxed: {config.CHROMA_DB_DIR}")
+        # Read off the store, not off config: a tool that imports config directly
+        # is an entry point and owes it an init() (tests/test_entry_points.py).
+        default_path = Path(VectorStore()._db_path).resolve()
+        if not default_path.is_relative_to(Path(tmp).resolve()):
+            raise RuntimeError(f"not sandboxed: {default_path}")
 
         def load(rows: list[dict], name: str, labelled: bool) -> AnalysisService:
             store = VectorStore(db_path=Path(tmp) / f"chroma-{name}-{labelled}")
