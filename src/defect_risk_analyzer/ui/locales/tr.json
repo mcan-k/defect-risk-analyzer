@@ -207,7 +207,7 @@
   "settings.secret_layer": "Kimlik bilgisi katmanı: {layer}",
   "settings.secret_unreadable": "⚠️ Kimlik bilgisi deposu bu değeri okuyamadı; alan bu yüzden boş görünüyor. Alanı boş bırakıp kaydetmek kayıtlı değeri silmez; yeni bir değer yazarsanız o kaydedilir.",
   "settings.sleep": "İstekler Arası Bekleme (saniye)",
-  "settings.sleep.help": "Groq free-tier rate limit'e takılmamak için bekleme süresi",
+  "settings.sleep.help": "Her LLM isteğinden önce beklenecek süre. Groq'un ücretsiz katmanında openai/gpt-oss-120b dakikada 8.000 token ile sınırlı; bir analiz yaklaşık 1.700 token harcar. Toplu analizde 13 saniye önerilir.",
   "settings.status.jira_missing": "❌ Jira Eksik",
   "settings.status.jira_ok": "✅ Jira Bağlı",
   "settings.status.live": "🔴 Canlı Mod",

@@ -207,7 +207,7 @@
   "settings.secret_layer": "Credential layer: {layer}",
   "settings.secret_unreadable": "⚠️ The credential store could not read this value, so the field shows empty. Saving with the field left empty does not delete the stored value; a new value you type is saved.",
   "settings.sleep": "Delay Between Requests (seconds)",
-  "settings.sleep.help": "Wait time that keeps Groq's free-tier rate limit happy",
+  "settings.sleep.help": "How long to wait before each LLM request. Groq's free tier allows openai/gpt-oss-120b 8,000 tokens a minute, and one analysis uses about 1,700. For bulk analysis 13 seconds is recommended.",
   "settings.status.jira_missing": "❌ Jira Missing",
   "settings.status.jira_ok": "✅ Jira Connected",
   "settings.status.live": "🔴 Live Mode",
