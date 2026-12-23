@@ -110,13 +110,14 @@ def test_the_match_is_the_module_name_inside_the_query_not_the_reverse():
     """The query has to name the module — direction matters.
 
     A query shorter than the module name cannot match, however obviously it
-    refers to it. "auth" does not find "Authentication".
+    refers to it: "ware" does not find "Warehouse". The module is one the
+    classifier has no words for; "auth", used here until 6E-3d, is one of its
+    keywords and now reaches Authentication that way.
     """
-    svc, store = make_service()
+    svc, store = make_service(bugs=[_bug("Warehouse")])
 
-    _, _, module = svc.calculate_risk_for_query("auth")
-
-    assert module != "Authentication"
+    assert svc.calculate_risk_for_query("ware") == (0, "LOW", "Unknown")
+    assert len(store.queries) == 1
 
 
 def test_matching_is_case_insensitive():
@@ -136,6 +137,66 @@ def test_the_highest_scoring_module_wins_when_several_are_named():
     auth_stats = svc.calculate_module_stats()["Authentication"]
     assert module == "Authentication"
     assert score == svc.calculate_risk_score("Authentication", auth_stats)
+
+
+# =============================================================================
+# The classifier, when no module is named (6E-3d, decision 1a)
+# =============================================================================
+#
+# On the golden set the similarity vote alone gave 11 of 17 unnamed queries the
+# right module, Turkish ones 4 of 9: the embedding ranks by language before it
+# ranks by topic.
+
+def _bug(component: str, priority: str = "High") -> dict[str, Any]:
+    return {"key": f"{component}-1", "summary": "s", "component": component,
+            "priority": priority, "status": "Open", "created": "2026-03-15T10:00:00.000+0300"}
+
+
+SIMILAR_AUTH = [{"key": "AP-1", "component": "Authentication"}]
+
+
+@pytest.mark.parametrize("query", ["kart ile ödeme takılıyor", "refund is stuck"])
+def test_an_unnamed_query_gets_the_module_the_classifier_reads(query):
+    svc, store = make_service(similar=SIMILAR_AUTH)
+    stats = svc.calculate_module_stats()["Payment"]
+    expected = svc.calculate_risk_score("Payment", stats)
+
+    score, _, module = svc.calculate_risk_for_query(query)
+
+    assert (module, score) == ("Payment", expected)
+    assert score > 0
+    assert store.queries == [], "the classifier answered; no similarity lookup"
+
+
+def test_a_named_module_is_not_put_to_the_classifier():
+    """The query reads as Payment to the classifier and names Authentication."""
+    svc, _ = make_service()
+
+    assert svc.calculate_risk_for_query("Authentication: refund refund")[2] == "Authentication"
+
+
+def test_a_module_the_loaded_bugs_do_not_have_falls_back_to_similarity():
+    """A Jira whose component is called "Ödeme İşlemleri" has no "Payment".
+
+    Answering "Payment" anyway would report 0 / LOW for a module that has open
+    bugs under another name.
+    """
+    bugs = [_bug("Ödeme İşlemleri"), _bug("Kargo", "Low")]
+    svc, store = make_service(bugs=bugs, similar=[{"component": "Ödeme İşlemleri"}])
+
+    score, _, module = svc.calculate_risk_for_query("refund is stuck")
+
+    assert module == "Ödeme İşlemleri"
+    assert score > 0
+    assert len(store.queries) == 1
+
+
+def test_the_classifiers_no_idea_falls_back_even_when_genel_is_a_module():
+    """Bugs nothing matched are filed under "Genel", so it does have stats."""
+    svc, store = make_service(bugs=[*BUGS, _bug("Genel")], similar=SIMILAR_AUTH)
+
+    assert svc.calculate_risk_for_query("users cannot get in")[2] == "Authentication"
+    assert len(store.queries) == 1
 
 
 # =============================================================================
