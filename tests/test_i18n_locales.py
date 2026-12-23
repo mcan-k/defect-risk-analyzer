@@ -136,6 +136,14 @@ def test_the_turkish_pattern_templates_are_unchanged(key, sentence, catalogs):
     assert catalogs[i18n.SOURCE_LANGUAGE][key] == sentence
 
 
+@pytest.mark.parametrize("key", ["patterns.caption", "patterns.duplicate.caption"])
+def test_both_sections_say_that_only_one_module_is_compared(key, catalogs):
+    """6E-3d, decision 2a: a cause shared by two modules is not looked for, and
+    an empty list would otherwise read as "there is none"."""
+    assert "Yalnız aynı modüldeki bug'lar karşılaştırılır." in catalogs["tr"][key]
+    assert "Only bugs in the same module are compared." in catalogs["en"][key]
+
+
 def test_the_rendered_pattern_summary_reads_as_it_did(catalogs):
     """The whole sentence, end to end, through the new path.
 
