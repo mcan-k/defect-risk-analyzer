@@ -1,4 +1,4 @@
-"""data/sample_bugs_en.json is a translation, and this proves it is only that.
+"""sample_bugs_en.json is a translation, and this proves it is only that.
 
 The English demo set exists so an English-speaking evaluator does not get a
 translated menu wrapped around 20 Turkish bug reports. The risk it introduces
@@ -133,20 +133,14 @@ def test_the_english_data_leaves_the_committed_snapshot_where_it_was(english):
 # ---------------------------------------------------------------------------
 
 
-def test_the_persisted_language_picks_the_demo_file(monkeypatch, sample_bugs_path):
+def test_the_persisted_language_picks_the_demo_file(monkeypatch):
     """From config.LANGUAGE, not from a live session. See config.sample_bugs_file.
 
     Choosing on the live value would mean clearing the cached analysis service
     on every toggle, which means re-indexing into ChromaDB — the silent
     side effect Faz 4(a) was written to remove.
     """
-    import shutil
-
     from defect_risk_analyzer import config
-
-    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sample_bugs_path, config.SAMPLE_BUGS_FILE)
-    shutil.copyfile(sample_bugs_path.parent / "sample_bugs_en.json", config.SAMPLE_BUGS_EN_FILE)
 
     monkeypatch.setattr(config, "LANGUAGE", "tr")
     assert config.sample_bugs_file() == config.SAMPLE_BUGS_FILE
@@ -155,15 +149,53 @@ def test_the_persisted_language_picks_the_demo_file(monkeypatch, sample_bugs_pat
     assert config.sample_bugs_file() == config.SAMPLE_BUGS_EN_FILE
 
 
-def test_a_missing_translation_falls_back_to_a_working_demo(monkeypatch, sample_bugs_path):
+def test_a_missing_translation_falls_back_to_a_working_demo(monkeypatch, tmp_path):
     """An absent English file must not leave the user with an empty bug list."""
-    import shutil
+    from defect_risk_analyzer import config
+
+    # Pointed elsewhere, not deleted: the constant names the committed file.
+    monkeypatch.setattr(config, "SAMPLE_BUGS_EN_FILE", tmp_path / "absent.json")
+    monkeypatch.setattr(config, "LANGUAGE", "en")
+    assert config.sample_bugs_file() == config.SAMPLE_BUGS_FILE
+
+
+# ---------------------------------------------------------------------------
+# Where the files are (Faz 7a)
+# ---------------------------------------------------------------------------
+
+
+def test_the_demo_files_are_part_of_the_package():
+    """They used to sit in data/, outside the package: a pipx install had no demo
+    at all. A checkout cannot show that, because there the files are always
+    present; so this reads the build configuration. A built wheel was listed and
+    run by hand, and the install check workflow does it on three systems."""
+    import tomllib
 
     from defect_risk_analyzer import config
 
-    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sample_bugs_path, config.SAMPLE_BUGS_FILE)
-    config.SAMPLE_BUGS_EN_FILE.unlink(missing_ok=True)
+    root = Path(__file__).resolve().parents[1]
+    package = Path(config.__file__).resolve().parent
+    package_data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
+        "tool"]["setuptools"]["package-data"]["defect_risk_analyzer"]
+    shipped = {path for pattern in package_data for path in package.glob(pattern)}
 
-    monkeypatch.setattr(config, "LANGUAGE", "en")
-    assert config.sample_bugs_file() == config.SAMPLE_BUGS_FILE
+    assert {config.SAMPLE_BUGS_FILE, config.SAMPLE_BUGS_EN_FILE} == shipped
+    assert not list((root / "data").glob("sample_bugs*")), "a second copy in data/"
+
+
+def test_a_copy_in_the_data_folder_is_not_read(monkeypatch):
+    """A Docker volume over data/ keeps the files it was first filled with."""
+    from defect_risk_analyzer import config
+    from defect_risk_analyzer.jira_client import load_bugs_from_file
+
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    stale = config.DATA_DIR / "sample_bugs.json"
+    stale.write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(config, "USE_MOCK_DATA", True)
+    try:
+        for language in ("tr", "en"):
+            monkeypatch.setattr(config, "LANGUAGE", language)
+            assert len(load_bugs_from_file()) == 20
+        assert stale.read_text(encoding="utf-8") == "[]"
+    finally:
+        stale.unlink()

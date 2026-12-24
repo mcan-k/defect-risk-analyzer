@@ -96,8 +96,6 @@ MODULE_MAP_FILE = BASE_DIR / "module-map.json"
 
 # Data File Paths (static)
 BUGS_FILE: Path = DATA_DIR / "bugs.json"
-SAMPLE_BUGS_FILE: Path = DATA_DIR / "sample_bugs.json"
-SAMPLE_BUGS_EN_FILE: Path = DATA_DIR / "sample_bugs_en.json"
 ANALYSIS_RESULTS_FILE: Path = DATA_DIR / "analysis_results.json"
 DEFECT_DENSITY_FILE: Path = DATA_DIR / "defect_density.json"
 ANON_MAP_FILE: Path = DATA_DIR / "anon_map.json"
@@ -110,6 +108,13 @@ WEBHOOK_RESULTS_FILE: Path = DATA_DIR / "webhook_results.json"
 # chroma_db: tests/tools/chroma_cleanup.py sweeps unknown directories there.
 CHROMA_DB_DIR: Path = DATA_DIR / "chroma_db"
 API_CHROMA_DB_DIR: Path = DATA_DIR / "chroma_db_api"
+
+# The demo bugs ship inside the package, so a pipx install has them too. Not
+# under DATA_DIR: nothing writes here, and a Docker volume over data/ would keep
+# serving the copy it was first filled with.
+_SAMPLE_DATA_DIR = Path(__file__).resolve().parent / "sample_data"
+SAMPLE_BUGS_FILE: Path = _SAMPLE_DATA_DIR / "sample_bugs.json"
+SAMPLE_BUGS_EN_FILE: Path = _SAMPLE_DATA_DIR / "sample_bugs_en.json"
 
 # Risk score thresholds are NOT here: they are fixed product rules rather than
 # user settings, and live in core/scoring.py next to the formula that uses them.

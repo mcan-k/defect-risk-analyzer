@@ -20,7 +20,7 @@ Where the expected values come from, since none are invented:
     exactly what this detector consumes. test_scoring_regression.py proves on
     every CI run that current scoring still produces those numbers, so if the
     input ever drifts that test fails first and names the cause.
-  * bugs are data/sample_bugs.json, unmodified.
+  * bugs are the package's sample_bugs.json, unmodified.
   * days_open values are date subtraction against a fixed clock, written out
     above each assertion.
   * the synthetic cases at the bottom cover branches the sample data cannot

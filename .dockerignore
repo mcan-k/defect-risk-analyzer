@@ -31,8 +31,8 @@
 build/
 dist/
 
-# Runtime data — regenerated inside the container.
-# data/sample_bugs.json is deliberately kept: mock mode reads it.
+# Runtime data — regenerated inside the container. The demo bugs are not here:
+# they are part of the package (src/defect_risk_analyzer/sample_data/).
 data/bugs.json
 data/chroma_db/
 data/chroma_db_api/

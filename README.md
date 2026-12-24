@@ -362,6 +362,7 @@ defect-risk-analyzer/
 │   ├── config.py               # Centralized .env configuration (no import side effects)
 │   ├── core/                   # Pure logic — dict in, dict out, no I/O
 │   │   └── scoring.py          # Risk score, module stats, risk thresholds
+│   ├── sample_data/            # Demo bugs (Turkish and English), shipped with the package
 │   ├── adapters/               # Network, disk, vector database
 │   │   ├── vector_store.py     # ChromaDB wrapper
 │   │   └── results_repository.py  # JSON persistence for results + density
@@ -390,8 +391,7 @@ defect-risk-analyzer/
 ├── docs/
 │   ├── ROADMAP-v2.md           # Phased plan for v2
 │   └── KNOWN-DEBT.md           # Accepted trade-offs, with planned fixes
-├── data/
-│   └── sample_bugs.json        # Mock data for demo mode
+├── data/                       # Your bugs and results; created at runtime, not in git
 ├── .github/workflows/
 │   └── pr-risk-analysis.yml
 ├── BASLAT.bat                  # Windows: setup + launch the dashboard

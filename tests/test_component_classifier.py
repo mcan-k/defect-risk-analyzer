@@ -465,7 +465,7 @@ def test_sample_data_classifies_as_labelled(file_name, mismatches):
     import json
     from pathlib import Path
 
-    data = Path(__file__).resolve().parents[1] / "data"
+    data = Path(__file__).resolve().parents[1] / "src/defect_risk_analyzer/sample_data"
     bugs = json.loads((data / file_name).read_text(encoding="utf-8"))
     assert len(bugs) == 20
     got = {

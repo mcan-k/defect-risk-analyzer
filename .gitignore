@@ -34,9 +34,6 @@ data/defect_density.json
 data/webhook_results.json
 data/results.lock
 
-# Keep sample data for demo/mock mode
-!data/sample_bugs.json
-
 # Faz 2 refactor baseline — local-only scoring snapshots, never committed
 baseline/
 

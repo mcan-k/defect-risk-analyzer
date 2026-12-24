@@ -62,7 +62,7 @@ def test_scoring_matches_pre_refactor_snapshot(snapshot_name: str, bugs: list[di
     # Guards against sample data drift: without it, an edit to sample_bugs.json
     # surfaces as a confusing per-field diff instead of a clear cause.
     assert len(bugs) == snapshot["_bug_count"], (
-        f"data/sample_bugs.json has {len(bugs)} bugs but the snapshot was built "
+        f"sample_bugs.json has {len(bugs)} bugs but the snapshot was built "
         f"from {snapshot['_bug_count']}. The sample data changed; this test "
         "cannot be meaningful until that is reconciled."
     )

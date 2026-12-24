@@ -377,11 +377,11 @@ def test_a_word_that_carries_the_point_of_a_report_stays_a_keyword(word):
     assert sorted(_extract_common_keywords(bugs)) == sorted(["checkout", word])
 
 
-def test_the_english_demo_set_keeps_every_meaningful_keyword():
+def test_the_english_demo_set_keeps_every_meaningful_keyword(sample_bugs_path):
     """The whole list, not the first eight: at 21cabde it also held and, but,
     every, their and they — nothing else is gone."""
     bugs = json.loads(
-        (REPO_ROOT / "data" / "sample_bugs_en.json").read_text(encoding="utf-8")
+        (sample_bugs_path.parent / "sample_bugs_en.json").read_text(encoding="utf-8")
     )
 
     assert _extract_common_keywords(bugs, top_n=999) == (

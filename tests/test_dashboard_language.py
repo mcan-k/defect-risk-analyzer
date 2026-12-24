@@ -12,14 +12,13 @@ English needs a different sandbox than one asserting Turkish. The fixture
 restores whatever it found, since pytest runs both in a single process against
 a single sandbox.
 
-WHY THE LEAK TEST ONLY READS LABELS. Bug data is Turkish — data/sample_bugs.json
+WHY THE LEAK TEST ONLY READS LABELS. Bug data is Turkish — sample_bugs.json
 is 20 Turkish bug reports — and it legitimately appears in tables, markdown and
 captions. Widget labels, titles, subheaders and tab names never carry it, so
 those are exactly the surface where a Turkish character means an untranslated
 string rather than a Turkish bug summary.
 """
 
-import shutil
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -56,7 +55,7 @@ TURKISH_LETTERS = set("çğıöşüÇĞİÖŞÜ")
 
 
 @pytest.fixture(scope="module", autouse=True)
-def english_dashboard(sandbox_dir, sample_bugs_path):
+def english_dashboard(sandbox_dir):
     """Mock mode, sandboxed paths, no ChromaDB — and DRA_LANGUAGE=en."""
     from _pytest.monkeypatch import MonkeyPatch
 
@@ -66,9 +65,6 @@ def english_dashboard(sandbox_dir, sample_bugs_path):
 
     config.ENV_FILE.write_text(ENGLISH_ENV, encoding="utf-8")
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sample_bugs_path, config.SAMPLE_BUGS_FILE)
-    # Both demo sets, so config.sample_bugs_file() has a real choice to make.
-    shutil.copyfile(sample_bugs_path.parent / "sample_bugs_en.json", config.SAMPLE_BUGS_EN_FILE)
 
     mp.setattr(config, "_initialized", False)
     mp.setattr(analysis_service_module, "VectorStore", StubVectorStore)
