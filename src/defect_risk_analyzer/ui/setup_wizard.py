@@ -49,7 +49,7 @@ def render_setup_wizard():
     # whole branch by accident.
     if mode == demo_label:
         st.info(t("wizard.demo.info"))
-        if st.button(t("wizard.demo.button"), type="primary", width="stretch"):
+        if st.button(t("wizard.demo.button"), type="primary", use_container_width=True):
             # Through call(), like every save: an unwritable .env is reported
             # here instead of as a traceback, and only a real save reruns.
             if call(save_multiple_env, {"USE_MOCK_DATA": "True"}):
@@ -114,7 +114,7 @@ def render_setup_wizard():
 
     # Save and start
     st.markdown("---")
-    if st.button(t("wizard.save"), type="primary", width="stretch"):
+    if st.button(t("wizard.save"), type="primary", use_container_width=True):
         # Validate minimum requirements
         if not llm_key:
             st.error(t("wizard.error.no_llm_key"))

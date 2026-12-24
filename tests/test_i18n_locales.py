@@ -410,7 +410,7 @@ _VISIBLE_KW = frozenset({"label", "help", "placeholder", "text", "body", "captio
 
 #: Keyword arguments that never do — values, flags, geometry, widget keys.
 _INVISIBLE_KW = frozenset({
-    "key", "language", "type", "index", "value", "width",
+    "key", "language", "type", "index", "value", "use_container_width",
     "hide_index", "horizontal", "label_visibility", "min_value", "max_value",
     "step", "default", "options", "column_config", "unsafe_allow_html",
     "on_change", "format_func",
