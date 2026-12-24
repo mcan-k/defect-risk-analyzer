@@ -26,20 +26,45 @@ replaces it in one step, so a write that fails part way — disk full, a value
 json cannot serialise — leaves the previous file byte for byte. The same
 pattern as `jira_client._write_json_atomically`; it is copied here rather than
 shared (KNOWN-DEBT, Faz 7 cleanup).
+
+The dashboard and the API server use these files at the same time, so every
+access holds one lock, `results.lock` next to the results file (Faz 6E-3e).
+Without it a write was lost whenever the other process wrote between this one's
+read and its replace, although both had returned True. Readers take the lock
+too: on Windows a file that is open for reading cannot be replaced, and one
+that is being replaced cannot be opened, so an unlocked reader made writes fail
+and now and then showed an empty history. Retrying the replace instead would
+only have covered the first half, and only while the reader pauses; a short
+retry is there for programs that are not ours (`_replace`).
+
+The lock is a separate file because os.replace swaps the target itself. A
+writer that cannot get it in LOCK_TIMEOUT_SECONDS does not write and returns
+False; a reader then reads anyway, as it always did.
 """
 
 import contextlib
 import json
 import logging
 import os
+import time
 import uuid
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from defect_risk_analyzer import config
+from defect_risk_analyzer.adapters.file_lock import exclusive_lock
 
 logger = logging.getLogger(__name__)
+
+#: Longest wait for the other process. One write holds the lock for well under
+#: a second even with 10,000 saved results (docs/ROADMAP-v2.md, question j), so
+#: reaching this means the holder is stuck, not busy.
+LOCK_TIMEOUT_SECONDS = 10.0
+
+#: Seconds to wait after each refused replace, before the last try (see _replace).
+_REPLACE_PAUSES = (0.01, 0.02, 0.05, 0.1, 0.2)
 
 
 def json_type(value: Any) -> str:
@@ -77,6 +102,7 @@ class ResultsRepository:
         self._results_file = results_file or config.ANALYSIS_RESULTS_FILE
         self._webhook_results_file = webhook_results_file or config.WEBHOOK_RESULTS_FILE
         self._defect_density_file = defect_density_file or config.DEFECT_DENSITY_FILE
+        self._lock_file = self._results_file.with_name("results.lock")
 
     # ------------------------------------------------------------------
     # Analysis results
@@ -84,23 +110,29 @@ class ResultsRepository:
 
     def load_results(self) -> list[dict[str, Any]]:
         """Load all analysis results."""
-        return self._read_json_list(self._results_file)
+        with self._locked_for_reading(self._results_file):
+            return self._read_json_list(self._results_file)
 
     def upsert_result(self, result: dict[str, Any]) -> bool:
         """Insert or replace an analysis result, keyed by bug_key.
 
-        Returns False without writing when the existing file could not be read.
+        Returns False without writing when the existing file could not be read,
+        or when the other process did not release the lock in time.
         """
-        results = self._read_list_for_update(self._results_file)
-        if results is None:
-            return False
 
-        bug_key = result.get("bug_key")
-        if bug_key:
-            results = [r for r in results if r.get("bug_key") != bug_key]
+        def upsert() -> bool:
+            results = self._read_list_for_update(self._results_file)
+            if results is None:
+                return False
 
-        results.append(result)
-        return self._write_json(self._results_file, results)
+            bug_key = result.get("bug_key")
+            if bug_key:
+                results = [r for r in results if r.get("bug_key") != bug_key]
+
+            results.append(result)
+            return self._write_json(self._results_file, results)
+
+        return self._write_locked(self._results_file, upsert)
 
     # ------------------------------------------------------------------
     # Webhook results
@@ -108,18 +140,24 @@ class ResultsRepository:
 
     def load_webhook_results(self) -> list[dict[str, Any]]:
         """Load webhook-triggered analysis results."""
-        return self._read_json_list(self._webhook_results_file)
+        with self._locked_for_reading(self._webhook_results_file):
+            return self._read_json_list(self._webhook_results_file)
 
     def append_webhook_result(self, result: dict[str, Any]) -> bool:
         """Append a webhook analysis result to the history.
 
-        Returns False without writing when the existing file could not be read.
+        Returns False without writing when the existing file could not be read,
+        or when the other process did not release the lock in time.
         """
-        results = self._read_list_for_update(self._webhook_results_file)
-        if results is None:
-            return False
-        results.append(result)
-        return self._write_json(self._webhook_results_file, results)
+
+        def append() -> bool:
+            results = self._read_list_for_update(self._webhook_results_file)
+            if results is None:
+                return False
+            results.append(result)
+            return self._write_json(self._webhook_results_file, results)
+
+        return self._write_locked(self._webhook_results_file, append)
 
     # ------------------------------------------------------------------
     # Defect density
@@ -127,15 +165,51 @@ class ResultsRepository:
 
     def load_defect_density(self) -> dict[str, Any]:
         """Load the defect density map."""
-        data = self._read_json(self._defect_density_file, dict)
+        with self._locked_for_reading(self._defect_density_file):
+            data = self._read_json(self._defect_density_file, dict)
         return {} if data is None else data
 
     def save_defect_density(self, density: dict[str, Any]) -> bool:
         """Persist the defect density map."""
-        return self._write_json(self._defect_density_file, density)
+        return self._write_locked(
+            self._defect_density_file,
+            lambda: self._write_json(self._defect_density_file, density),
+        )
 
     # ------------------------------------------------------------------
-    # File I/O
+    # Lock between processes
+    # ------------------------------------------------------------------
+
+    def _write_locked(self, path: Path, write: Callable[[], bool]) -> bool:
+        """Run `write` under the lock. False, with nothing written, without it."""
+        try:
+            self._lock_file.parent.mkdir(parents=True, exist_ok=True)
+            with exclusive_lock(self._lock_file, LOCK_TIMEOUT_SECONDS):
+                return write()
+        except OSError as e:
+            logger.error("Did not write %s: could not lock %s: %s", path, self._lock_file, e)
+            return False
+
+    @contextlib.contextmanager
+    def _locked_for_reading(self, path: Path) -> Iterator[None]:
+        """Hold the lock while `path` is read, or read without it.
+
+        Reading never creates the lock file unless there is something to read,
+        so a first run still leaves an empty data directory empty.
+        """
+        with contextlib.ExitStack() as held:
+            try:
+                held.enter_context(
+                    exclusive_lock(self._lock_file, LOCK_TIMEOUT_SECONDS, create=path.exists())
+                )
+            except FileNotFoundError:
+                pass  # neither file exists yet: nothing was ever saved
+            except OSError as e:
+                logger.warning("Reading %s without the lock %s: %s", path, self._lock_file, e)
+            yield
+
+    # ------------------------------------------------------------------
+    # File I/O — callers hold the lock
     # ------------------------------------------------------------------
 
     def _read_json_list(self, path: Path) -> list[dict[str, Any]]:
@@ -232,6 +306,22 @@ class ResultsRepository:
             return False
 
     @staticmethod
+    def _replace(source: Path, target: Path) -> None:
+        """os.replace, tried again for a moment when the target is in use.
+
+        The lock keeps our own processes apart, not a virus scanner or an
+        indexer that opens the file just after a write: on Windows that made
+        about 1 in 3,000 writes fail with a single process running (6E-3e).
+        """
+        for pause in _REPLACE_PAUSES:
+            try:
+                os.replace(source, target)
+                return
+            except PermissionError:
+                time.sleep(pause)
+        os.replace(source, target)
+
+    @staticmethod
     def _write_json(path: Path, data: Any) -> bool:
         """Write data to a JSON file atomically. Returns False if the write failed.
 
@@ -250,7 +340,7 @@ class ResultsRepository:
                     json.dump(data, f, ensure_ascii=False, indent=2)
                     f.flush()
                     os.fsync(f.fileno())
-                os.replace(tmp, path)
+                ResultsRepository._replace(tmp, path)
             except BaseException:
                 with contextlib.suppress(OSError):
                     tmp.unlink(missing_ok=True)

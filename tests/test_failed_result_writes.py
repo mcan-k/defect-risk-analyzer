@@ -209,7 +209,9 @@ def test_a_write_that_fails_part_way_keeps_the_history_it_replaces(tmp_path, mon
     assert repository.load_results() == old, (
         "a write that failed part way destroyed the history it was replacing"
     )
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["analysis_results.json"], (
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "analysis_results.json", "results.lock"
+    ], (
         "the failed write left a temporary or quarantined file behind"
     )
 

@@ -94,7 +94,8 @@ class AnsweringLLM:
 
 
 def _files(directory):
-    return {p.name: p.read_bytes() for p in directory.iterdir()}
+    """Name to content, without the empty lock file (6E-3e)."""
+    return {p.name: p.read_bytes() for p in directory.iterdir() if p.name != "results.lock"}
 
 
 @pytest.fixture
