@@ -140,6 +140,7 @@ def test_main_starts_streamlit_with_this_exact_command(launch):
                     "--server.port",
                     str(PORT_FROM_ENV),
                     "--client.showSidebarNavigation=false",
+                    "--server.showEmailPrompt=false",
                     THIS_MACHINE,
                 ],
             ),
@@ -161,6 +162,14 @@ def test_the_dashboard_path_is_absolute_and_does_not_depend_on_the_working_direc
     assert dashboard.is_absolute()
     assert dashboard.is_file()
     assert dashboard == _packaged_dashboard()
+
+
+def test_the_email_flag_names_an_option_streamlit_has():
+    """Streamlit stops on a flag it does not know, and `dra` with it. True is the
+    default the flag is there to change."""
+    option = streamlit_config._config_options_template["server.showEmailPrompt"]
+
+    assert option.default_val is True
 
 
 @pytest.mark.parametrize("code", [0, 3])

@@ -65,6 +65,10 @@ def main() -> int:
             # file is silent. Without this flag the built-in pages/ navigation
             # appears above the one render_nav() draws, and the user gets two.
             "--client.showSidebarNavigation=false",
+            # On a machine that never ran Streamlit, `streamlit run` first asks
+            # for an e-mail address and waits: `dra` looked frozen until Enter
+            # was pressed. This only drops the question; the browser still opens.
+            "--server.showEmailPrompt=false",
             *_address_flag(),
         ]
     )
