@@ -244,6 +244,32 @@ def _get_env_int(key: str, default: int = 0) -> int:
         return default
 
 
+# The longest wait time.sleep() takes, in whole seconds: it counts nanoseconds
+# in 64 bits. Anything above raises OverflowError, `inf` included.
+_MAX_SLEEP_SECONDS = 9_223_372_036
+
+
+def _get_groq_sleep() -> float:
+    """GROQ_SLEEP, or 2 seconds when time.sleep() would not take the value.
+
+    It never raises: reload() assigns as it goes, so an exception here left the
+    settings above it new and the ones below it old. The value itself is not
+    logged: a line pasted into the wrong place can be a secret.
+    """
+    try:
+        value = float(_get_env("GROQ_SLEEP", "2"))
+    except ValueError:
+        value = -1.0
+    # Written as a range so that nan, which compares false with everything,
+    # falls out of it too.
+    if 0 <= value <= _MAX_SLEEP_SECONDS:
+        return value
+    logger.warning(
+        "GROQ_SLEEP in .env is not a usable number of seconds; the default, 2, is used."
+    )
+    return 2.0
+
+
 def _is_assignment_line(line: str, key: str) -> bool:
     """True if `line` is the assignment dotenv would read for `key`.
 
@@ -942,7 +968,7 @@ def reload() -> None:
     UNREADABLE_SECRETS = frozenset(unreadable)
 
     MAX_DAILY_REQUESTS = _get_env_int("MAX_DAILY_REQUESTS", 50)
-    GROQ_SLEEP = float(_get_env("GROQ_SLEEP", "2"))
+    GROQ_SLEEP = _get_groq_sleep()
     MAX_RETRIES = _get_env_int("MAX_RETRIES", 2)
 
     USE_MOCK_DATA = _get_env_bool("USE_MOCK_DATA", False)

@@ -362,6 +362,26 @@ def test_reload_config_puts_a_changed_api_key_into_force(client, write_env):
     assert client.get("/bugs", headers={"X-API-Key": "rotated-key"}).status_code == 200
 
 
+@pytest.mark.parametrize("value", ["", "abc"], ids=["empty", "not-a-number"])
+def test_a_groq_sleep_nobody_can_use_does_not_stop_the_reload(
+    client, write_env, monkeypatch, value
+):
+    """Faz 7a, decision 4a. It was a plain-text 500 with the provider already
+    new (read before GROQ_SLEEP) and the mock mode still old (read after it)."""
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "USE_MOCK_DATA", False)
+    write_env(LLM_PROVIDER="openai", GROQ_SLEEP=value, USE_MOCK_DATA="true")
+
+    response = client.post("/reload-config")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ok", "jira_configured": False, "llm_configured": False,
+        "llm_provider": "openai", "mock_mode": True,
+    }
+    assert config.GROQ_SLEEP == 2.0
+
+
 # ---------------------------------------------------------------------------
 # POST /analyze
 # ---------------------------------------------------------------------------
@@ -916,17 +936,3 @@ def test_a_webhook_that_is_answered_with_an_error_leaves_no_record(client, key, 
     records = client.get("/results").json() + client.get("/results/webhook").json()
 
     assert status == 200 or records == [], (status, len(records))
-
-
-@pytest.mark.xfail(strict=True, reason=f"a failed reload is half applied: {_DEBT}")
-@pytest.mark.parametrize("value", ["", "abc"], ids=["empty", "not-a-number"])
-def test_a_reload_that_fails_changes_no_setting(client, write_env, monkeypatch, value):
-    """Today config.reload() assigns as it goes and float(GROQ_SLEEP) raises in
-    the middle: a plain-text 500, the provider and the limit already new, the
-    mock mode still old, and the LLM provider not reset."""
-    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
-    write_env(LLM_PROVIDER="openai", GROQ_SLEEP=value)
-
-    status = client.post("/reload-config").status_code
-
-    assert status == 200 or config.LLM_PROVIDER == "groq", status
