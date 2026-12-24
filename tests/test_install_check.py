@@ -165,6 +165,22 @@ def test_the_program_runs_as_a_new_user(tmp_path):
     }
 
 
+@pytest.mark.parametrize(
+    ("status", "addresses", "expected"),
+    [
+        (200, {"127.0.0.1"}, None),
+        (None, set(), "did not open"),
+        (200, {"0.0.0.0"}, "listens on ['0.0.0.0']"),
+        (200, {"127.0.0.1", "::"}, "listens on ['127.0.0.1', '::']"),
+        (200, set(), "listens on []"),
+    ],
+    ids=["this-machine-only", "not-open", "every-interface", "ipv6-too", "not-seen"],
+)
+def test_the_dashboard_must_answer_and_listen_on_this_machine_only(status, addresses, expected):
+    problem = install_check.panel_problem(status, addresses)
+    assert problem is None if expected is None else expected in problem
+
+
 def test_a_dashboard_that_stops_at_once_is_reported_with_its_log(tmp_path):
     """Python with an empty stdin exits at once, as a broken `dra` does. The
     cleanup must not hide that behind an error of its own."""

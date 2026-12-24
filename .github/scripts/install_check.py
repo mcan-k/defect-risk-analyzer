@@ -119,6 +119,15 @@ def listeners(table: str, port: int) -> set[str]:
     return found
 
 
+def panel_problem(status: int | None, addresses: set[str]) -> str | None:
+    """What is wrong with the running dashboard; None when nothing is."""
+    if status != 200:
+        return "dra did not open the dashboard"
+    if addresses != {"127.0.0.1"}:
+        return f"the dashboard listens on {sorted(addresses)}, not only on 127.0.0.1"
+    return None
+
+
 def _listening_table() -> str:
     command = ["ss", "-Hltn"] if sys.platform == "linux" else ["netstat", "-an"]
     done = subprocess.run(command, capture_output=True, check=True)
@@ -208,11 +217,10 @@ def _panel(dra: Path, home: Path, cwd: Path, log_file: Path) -> None:
             _stop(process)
 
     print(f"[dra] health {status}, listening on {sorted(addresses)}", flush=True)
-    if status != 200:
+    problem = panel_problem(status, addresses)
+    if problem:
         tail = log_file.read_text(encoding="utf-8", errors="replace")[-3000:]
-        raise CheckFailed(f"dra did not open the dashboard:\n{tail}")
-    if addresses != {"127.0.0.1"}:
-        raise CheckFailed(f"the dashboard listens on {sorted(addresses)}, not only on 127.0.0.1")
+        raise CheckFailed(f"{problem}\n{tail}")
 
 
 def main() -> int:
