@@ -57,12 +57,14 @@ class _Launch:
 
     def __init__(self):
         self.inits = 0
+        self.init_options: dict = {}
         self.calls: list[tuple[tuple, dict]] = []
         self.exit_code = 0
         self.init_error: BaseException | None = None
 
     def init(self, *args, **kwargs):
         self.inits += 1
+        self.init_options = kwargs
         if self.init_error is not None:
             raise self.init_error
         config.STREAMLIT_PORT = PORT_FROM_ENV
@@ -205,6 +207,13 @@ def _address_arguments(launch) -> list[str]:
     return [a for a in args[0] if "server.address" in a]
 
 
+def test_the_warning_about_files_left_behind_is_left_to_the_dashboard(launch):
+    """Both processes run `init()`; with the warning in both, the user reads it twice."""
+    cli.main()
+
+    assert launch.init_options == {"warn_about_cwd": False}
+
+
 def test_an_address_in_the_environment_is_left_to_streamlit(launch, monkeypatch):
     """A flag would beat the variable, so none is passed."""
     monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
@@ -218,8 +227,8 @@ def test_an_address_that_arrives_with_the_env_file_is_left_to_streamlit(launch, 
     """`config.init()` copies `.env` into the environment; the choice is read after it."""
     read_env = config.init
 
-    def init_with_address():
-        read_env()
+    def init_with_address(**kwargs):
+        read_env(**kwargs)
         monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
 
     monkeypatch.setattr(config, "init", init_with_address)

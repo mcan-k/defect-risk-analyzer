@@ -44,8 +44,8 @@ def _address_flag() -> list[str]:
 def main() -> int:
     """Launch the Streamlit dashboard and return its exit code."""
     # Needed for STREAMLIT_PORT, and for a STREAMLIT_SERVER_ADDRESS written in
-    # .env; the dashboard process runs init() again itself.
-    config.init()
+    # .env; the dashboard process runs init() again itself, and gives the warning.
+    config.init(warn_about_cwd=False)
 
     dashboard = Path(__file__).resolve().parent / "ui" / "app.py"
 

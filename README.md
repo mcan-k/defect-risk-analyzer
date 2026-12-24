@@ -341,9 +341,8 @@ example, not a default that fits your project — replace it.
 
 If the file is missing, unreadable or empty, the analyzer reports that and
 scores nothing rather than guessing. The file is found relative to the project
-root; if you installed the package with `pip install .` outside a source
-checkout, set `DRA_BASE_DIR` to the project root (see
-[`docs/KNOWN-DEBT.md`](docs/KNOWN-DEBT.md)).
+root; with a pipx install, set `DRA_BASE_DIR` to the root of the project you
+analyze.
 
 To see what your map covers before opening a PR:
 
@@ -412,10 +411,10 @@ Dependencies flow one way: `dashboard` / `api` / `ci_analyzer` → `services/` �
 `core/` + `adapters/`. Nothing under `core/` imports streamlit, fastapi,
 chromadb or requests.
 
-`data/` and `.env` stay at the project root. `config.py` locates the root via
-`DRA_BASE_DIR` → the nearest ancestor holding `pyproject.toml` → the current
-working directory; see [`docs/KNOWN-DEBT.md`](docs/KNOWN-DEBT.md) for the
-limits of that last fallback.
+`data/` and `.env` stay at the project root. `config.py` locates it via
+`DRA_BASE_DIR` → the nearest ancestor holding `pyproject.toml` →
+`.defect-risk-analyzer` in your home folder, which is where a pipx install keeps
+them.
 
 ### Development
 

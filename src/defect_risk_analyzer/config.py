@@ -7,7 +7,8 @@ Import this module anywhere you need configuration values.
 **Importing this module has no side effects.** It computes path constants and
 nothing else — no directory is created, no file is read, no file is written.
 Entry points (dashboard, API server, CI analyzer, `dra`) call `init()` once at
-startup; that is what creates `data/` and reads `.env`.
+startup; that is what creates `data/` and reads `.env`. Where the two live:
+`_resolve_base_dir()`.
 
 Skipping `init()` does not raise: every setting simply keeps its module-level
 default, and the application silently behaves as if nothing were configured —
@@ -48,9 +49,13 @@ _DUPLICATE_MARKER = "# [duplicate removed by set_env_value]"
 # Paths (these never change)
 # ---------------------------------------------------------------------------
 
+# The data folder of an install that has no project folder (pipx, wheel).
+_USER_DIR_NAME = ".defect-risk-analyzer"
+
+
 def _resolve_base_dir() -> Path:
     """
-    Locate the project root, which holds `data/` and `.env`.
+    Locate the folder that holds `data/` and `.env`.
 
     This module lives inside the package (src/defect_risk_analyzer/), so
     `Path(__file__).parent` would point at the package directory, not the
@@ -59,9 +64,10 @@ def _resolve_base_dir() -> Path:
       1. DRA_BASE_DIR environment variable (explicit override).
       2. The nearest ancestor directory containing pyproject.toml
          (source checkout, editable install, and the Docker image).
-      3. The current working directory (installed wheel, no project tree).
-
-    See docs/KNOWN-DEBT.md for the limitations of the cwd fallback.
+      3. `.defect-risk-analyzer` in the user's home folder (pipx or wheel
+         install, no project tree). User decision, 2026-12-24. This used to be
+         the working directory, so `dra` started from two folders kept two
+         separate sets of settings and data.
     """
     override = os.getenv("DRA_BASE_DIR", "").strip()
     if override:
@@ -71,7 +77,7 @@ def _resolve_base_dir() -> Path:
         if (parent / "pyproject.toml").is_file():
             return parent
 
-    return Path.cwd().resolve()
+    return Path.home().resolve() / _USER_DIR_NAME
 
 
 # Path constants stay at import time on purpose. They are pure computation —
@@ -1108,7 +1114,55 @@ def _purge_legacy_anon_map() -> None:
     )
 
 
-def init(*, generate_api_key: bool = False) -> None:
+def _prepare_user_dir() -> None:
+    """Create the user data folder, open to its owner only.
+
+    `.env` in it can hold a Jira token and an LLM key. The chmod is for a folder
+    that already exists, which mkdir leaves as it is. Windows has no such bits;
+    the folder inherits the home folder's access rules there.
+    """
+    BASE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        try:
+            os.chmod(BASE_DIR, 0o700)
+        except OSError as exc:
+            logger.warning(
+                "%s could not be closed to other users (%s); it can hold credentials.",
+                BASE_DIR,
+                type(exc).__name__,
+            )
+
+
+def _warn_about_files_left_in_cwd() -> None:
+    """One WARNING when the working directory holds a `.env` or a `data/`.
+
+    Before v1.0 an install without a project folder kept both there. Nothing is
+    moved or opened: the names are common, and the files may belong to another
+    program.
+    """
+    try:
+        cwd = Path.cwd().resolve()
+    except OSError:
+        return
+    if cwd == BASE_DIR:
+        return
+
+    found = [name for name, there in (
+        (".env", (cwd / ".env").is_file()),
+        ("data/", (cwd / "data").is_dir()),
+    ) if there]
+    if found:
+        logger.warning(
+            "The current folder has %s, which this program does not use: its "
+            "settings and data are in %s. Nothing was moved. If they are from an "
+            "earlier run of this program, copy them there, or set DRA_BASE_DIR to "
+            "the current folder.",
+            " and ".join(found),
+            BASE_DIR,
+        )
+
+
+def init(*, generate_api_key: bool = False, warn_about_cwd: bool = True) -> None:
     """
     Prepare configuration for an application run.
 
@@ -1121,10 +1175,16 @@ def init(*, generate_api_key: bool = False) -> None:
             when the credential store holds one it cannot read. Only
             the API server needs this; the dashboard offers it as an explicit
             button instead, so that merely opening the UI never writes to .env.
+        warn_about_cwd: False only for `dra`, which starts the dashboard as a
+            second process: that one gives the warning.
     """
     global _initialized
 
     if not _initialized:
+        if BASE_DIR.name == _USER_DIR_NAME:
+            _prepare_user_dir()
+            if warn_about_cwd:
+                _warn_about_files_left_in_cwd()
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         reload()
         # Bound to `_initialized` deliberately: once per process is what is

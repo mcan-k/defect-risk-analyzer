@@ -265,9 +265,8 @@ def load_module_map(path: Path | None = None) -> ModuleMap:
         raise ModuleMapMissing(
             f"No module map: expected module-map.json at {path}. Create it — "
             "the analyzer cannot guess which directories belong to which "
-            "module, and will not try. If this package was installed with "
-            "`pip install .` outside a source checkout, set DRA_BASE_DIR to "
-            "the project root."
+            "module, and will not try. To read the map from another folder, "
+            "such as the project being analyzed, set DRA_BASE_DIR to that folder."
         ) from None
     except OSError as exc:
         raise ModuleMapInvalid(f"module-map.json at {path} cannot be read: {exc}") from exc

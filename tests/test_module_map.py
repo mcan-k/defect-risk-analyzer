@@ -108,10 +108,9 @@ def test_missing_file_names_the_path_and_dra_base_dir(tmp_path: Path):
     """A setup state, and the message has to be actionable in both installs.
 
     In a checkout, BASE_DIR is the directory holding pyproject.toml and the map
-    is found. Installed with a plain `pip install .` outside a project tree,
-    BASE_DIR falls back to the current working directory and the map is not
-    there — see docs/KNOWN-DEBT.md. The user cannot debug that from "file not
-    found"; they can from a message that names DRA_BASE_DIR.
+    is found. Installed with pipx or as a wheel, BASE_DIR is a folder in the
+    user's home and the map is not there (Faz 7a). The user cannot debug that
+    from "file not found"; they can from a message that names DRA_BASE_DIR.
     """
     missing = tmp_path / "module-map.json"
 
