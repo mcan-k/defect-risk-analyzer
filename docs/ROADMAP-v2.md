@@ -1314,17 +1314,29 @@ Bekleyenler:
 
 #### Devir envanteri (6E-5, 2026-12-24)
 
-Depoda sahibi Faz 7 olan her iş, tek listede: 58 madde. Ayrıntı ve ölçüm
-kaydın kendisinde; bir iş biterse orada kapanır. KD = `KNOWN-DEBT.md`. **†** =
-v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
+Depoda sahibi Faz 7 olan her iş, tek listede: başta 58 madde. Ayrıntı ve ölçüm
+kaydın kendisinde; bir iş biterse orada kapanır. KD = `KNOWN-DEBT.md`.
 
-**Güvenlik ve doğru çalışma** (16)
+*2026-12-24, 7a'nın 1. PR'ı:* Faz 7 ikiye bölündü (karar 1a). **7a**: program
+doğru kurulsun ve çalışsın, 4 PR. **7b**: README, demo, sürüm, 3 PR. 1, 2, 16
+ve 55 kapandı; 14, 15, 45, 46, 47 ve 51 v1.1 listesine taşındı (karar 2a).
+Kurulum ölçümünden 59 ve 60 eklendi. Numaralar değişmedi, kalan 50 madde.
+Aynı PR listede olmayan iki kusuru da kapattı: panelin ağa açık olması
+(`3e8c204`) ve taze kurulumun çökmesi (`c7127b6`).
+
+**7a'nın 2. PR'ında verilecek kurulum kararları** (ölçümler: KD, "Faz 7a:
+kurulum ve açılış ölçümü"): desteklenecek kurulum yolu (4), proje klasörü yokken
+veri dizininin yeri ve bunun yeni bağımlılık isteyip istemediği (3), örnek
+verinin pakete girmesi (59), kısıt dosyasının kullanıcı kurulumunda kullanılması
+(4), Streamlit'in e-posta sorusu (60).
+
+**Güvenlik ve doğru çalışma** (13 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
-| 1 | `python -m defect_risk_analyzer.api`, `.env`'deki `API_HOST` ve `API_PORT`'u okumuyor ve sunucuyu `0.0.0.0`'da, yani bütün ağ arayüzlerinde açıyor. **İlk sırada**, README'nin başlatma yönergesiyle birlikte | KD, "6E-2 PR18 HTTP testlerinde ölçülen kusurlar" |
-| 2 | Sayı olmayan `GROQ_SLEEP` ayar yenilemeyi yarıda bırakıyor; sunucu da açılmıyor | KD, aynı bölüm |
-| 3 | Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor | KD, "`_resolve_base_dir()` cwd fallback" |
+| 1 | ~~`python -m defect_risk_analyzer.api`, `.env`'deki `API_HOST` ve `API_PORT`'u okumuyor ve sunucuyu `0.0.0.0`'da, yani bütün ağ arayüzlerinde açıyor. **İlk sırada**, README'nin başlatma yönergesiyle birlikte~~ — **kapandı** (`576fc84`, 2026-12-24) | KD, "6E-2 PR18 HTTP testlerinde ölçülen kusurlar" |
+| 2 | ~~Sayı olmayan `GROQ_SLEEP` ayar yenilemeyi yarıda bırakıyor; sunucu da açılmıyor~~ — **kapandı** (`2408b56`, 2026-12-24) | KD, aynı bölüm |
+| 3 | Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor — **7a'nın 2. PR'ı** | KD, "`_resolve_base_dir()` cwd fallback" |
 | 4 | Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
 | 5 | Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
 | 6 | `desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
@@ -1335,9 +1347,9 @@ v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
 | 11 | `requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
 | 12 | OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
 | 13 | Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı | Kalite kontrol listesi |
-| 14 | İki LLM kitaplığı 429'u kendileri de iki kez deniyor (†) | KD, "Faz 6D-4e eki" |
-| 15 | Groq'un bekleme süresi hata metninden okunuyor (†) | KD, "Faz 6D-4e eki" |
-| 16 | İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor (†) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 16 | ~~İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor~~ — **kapandı** (`fc0958c`, 2026-12-24) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 59 | Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş — **7a'nın 2. PR'ı** | KD, "Faz 7a: kurulum ve açılış ölçümü" |
+| 60 | `dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor — **7a'nın 2. PR'ı** | KD, aynı bölüm |
 
 **Vitrin** (10)
 
@@ -1348,13 +1360,13 @@ v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
 | 19 | README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye anlatır | Aşağıda, kutu |
 | 20 | README'nin dizin temizliği `data/chroma_db_api`'yi de anlatır | Aşağıda, kutu |
 | 21 | `README.tr.md` | Aşağıda, kutu |
-| 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı | Aşağıda, kutu |
+| 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç | Aşağıda, kutu |
 | 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
 | 24 | Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
 | 25 | Renk yalnız risk seviyesini kodlasın | Faz 5, açık kutu |
 | 26 | Issue şablonları | Faz 6, açık kutu |
 
-**Temizlik** (22)
+**Temizlik** (19)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1376,29 +1388,24 @@ v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
 | 42 | Aynı metinde eksik "⚠️ " öneki | KD, "Temizlik — Faz 7" |
 | 43 | "Could not store…" uyarısı, depo yazıp geri okuyamadığında nedeni yanlış söylüyor | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
 | 44 | Atomik JSON yazımının iki kopyası | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
-| 45 | Tarayıcı konsolunda streamlit'in geçersiz renk uyarıları (†) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
-| 46 | `/buglar` yenilenince konsolda iki 404 (†) | KD, aynı tablo |
-| 47 | Form alanlarının erişilebilirlik uyarıları (†) | KD, aynı tablo |
 | 48 | `core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı | Kalite kontrol listesi |
 
-**Sürüm** (10)
+**Sürüm** (8 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
 | 49 | Dolaylı paketlerin tam tazelenmesi (`--upgrade`), üretecin (uv) sürümü de gözden geçirilerek | KD, "Faz 6D-3b eki" (iki satır); `CONTRIBUTING.md` |
 | 50 | gitleaks sürümünün elle tazelenmesi | KD, "Faz 6D-7b eki" |
-| 51 | Kısıt dosyasında hash kilidi (†) | KD, "Faz 6D-3b eki"; `DECISIONS.md` |
 | 52 | chromadb'nin düzeltmesiz üç açığı: yeniden bak, kalan sürüm notuna | Aşağıda, kutu; KD, "6D-4b: `chromadb` 0.6.3'te durdu" |
 | 53 | orjson'un düzeltmesiz dört açığı: aynı iş | KD, "Tetikleyicinin üçüncü ateşlenmesi" |
 | 54 | pillow'un düzeltmesiz açığı: aynı iş | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
-| 55 | † işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması | v1.1 listesi, son kutu |
-| 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release | Aşağıda, kutu |
+| 55 | ~~† işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması~~ — **kapandı** (karar 2a, 2026-12-24) | v1.1 listesi, son kutu |
+| 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık | Aşağıda, kutu |
 | 57 | Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak | KD, "Faz 6D-7a eki" |
 | 58 | Bağımsız proje sonu denetimi | Aşağıda, son kutu |
 
 **Karar bekliyor** (kullanıcı; `DECISIONS.md`, "Açık sorular"):
 
-- Faz 7'nin 7a/7b diye bölünmesi.
 - `LICENSE` ve `pyproject.toml`'daki gerçek ad.
 - Üniversite/akademi kullanım bağlamı.
 
@@ -1437,6 +1444,8 @@ v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
       durumu ayırt etmeli: tarayıcı gerçekten kör mü, yoksa yapılandırma mı
       yüklenemedi.
 - [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
+- [ ] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
+      bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
 - [ ] v1.0 sürüm notlarında chromadb 0.6.3'ün düzeltmesiz üç açığı
       (CVE-2026-45830, CVE-2026-45833, CVE-2026-45831) ve her birinin bu
       depoda neden erişilemez olduğu — 6D-5 v1.1'e taşındığı için (karar
@@ -1533,10 +1542,18 @@ her maddenin gerekçesi bağlandığı kayıtta.
       chromadb bölümü.
 - [ ] **Claude'un LLM sağlayıcısı olarak eklenmesi** — yeni özellik
       (kullanıcı kararı, 2026-10-11).
-- [ ] **Faz 7'nin v1.1 değerlendirmesinden çıkacaklar.** `KNOWN-DEBT.md`'de
-      sahibi "Faz 7'nin v1.1 değerlendirmesi" olan satırlar (2026-10-11'de
-      altı, 2026-12-24'te yedi) Faz 7'de tek tek v1.0'a ya da v1.1'e ayrılır; v1.1'e düşenler
-      buraya eklenir.
+- [x] **Faz 7'nin v1.1 değerlendirmesinden çıkacaklar.** `KNOWN-DEBT.md`'de
+      sahibi "Faz 7'nin v1.1 değerlendirmesi" olan yedi satır ayrıldı
+      (kullanıcı kararı 2a, 2026-12-24): İngilizce bağlaçlar v1.0'da yapıldı,
+      kalan altısı aşağıda. Parantezdeki sayı Faz 7 envanterindeki numarası.
+- [ ] (14) İki LLM kitaplığı 429'u kendileri de iki kez deniyor
+      (KD, "Faz 6D-4e eki").
+- [ ] (15) Groq'un bekleme süresi hata metninden okunuyor (KD, "Faz 6D-4e eki").
+- [ ] (45) Tarayıcı konsolunda streamlit'in geçersiz renk uyarıları
+      (KD, "Faz 6D-6 eki", 6D-6b tablosu).
+- [ ] (46) `/buglar` yenilenince konsolda iki 404 (KD, aynı tablo).
+- [ ] (47) Form alanlarının erişilebilirlik uyarıları (KD, aynı tablo).
+- [ ] (51) Kısıt dosyasında hash kilidi (KD, "Faz 6D-3b eki").
 
 Sahibi doğrudan **v1.1** olan `KNOWN-DEBT.md` satırları (ör. dış kaynak
 isteklerini durduracak ikinci katman, tetikleyici "dağıtım yoluna bir ters

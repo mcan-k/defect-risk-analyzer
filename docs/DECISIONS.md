@@ -413,10 +413,11 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     `python -m defect_risk_analyzer.api`'nin `API_HOST`/`API_PORT`'u
     okumaması Faz 7 (kurulum/yapılandırma, K-E9). İkincisi `0.0.0.0`'a
     bağlandığı için README'deki başlatma yönergesi yazılırken öncelikli.
+    *2026-12-24:* ikisi de yapıldı (aşağıda, Faz 7, 3a ve 4a).
 
 ## Faz 7 ve sonrası
 
-- 2026-10-11 · Sıra: 6E → Faz 7 → v1.1. *2026-12-24:* 6E bitti, sırada Faz 7.
+- 2026-10-11 · Sıra: 6E → Faz 7 → v1.1. *2026-12-24:* 6E bitti, Faz 7 başladı.
 - 2026-10-11 · Türkçe dosya adları İngilizceye çevrilir (`BASLAT.bat` →
   `START.bat` vb.), Faz 7'de.
 - 2026-10-11 · Geliştirici araçlarının kusurları Faz 7'de.
@@ -427,12 +428,33 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - 2026-11-22 · Atomik JSON yazımının iki kopyası (`jira_client` ve
   `results_repository`) Faz 7'de birleştirilir (temizlik). K-E9 uygulaması,
   denetleyici.
+- **Faz 7'nin başı, dört karar** · 2026-12-24
+  - **1a** Faz 7 ikiye bölünür. 7a: program doğru kurulsun ve çalışsın (4 PR).
+    7b: README, demo, sürüm (3 PR). "Açık sorular"dan taşındı.
+  - **2a** Envanterin † işaretli yedi maddesinden yalnız 16 (İngilizce
+    bağlaçlar) v1.0'a girer; 14, 15, 45, 46, 47 ve 51 v1.1.
+  - **3a** `API_HOST` varsayılanı `127.0.0.1`: sunucu yalnız bu makineden
+    erişilir. Jira webhook'u başka makineden geliyorsa kullanıcı `0.0.0.0`
+    yazar; `.env`'inde yazmış olanın seçimi korunur. Docker ve
+    `docker-compose.yml` adresi kendileri verdiği için değişmez.
+  - **4a** Geçersiz `GROQ_SLEEP` varsayılan 2 saniyeye döner, günlüğe
+    `WARNING` düşer. Onaylı HTTP değişikliği: `POST /reload-config` bu durumda
+    500 yerine başarılı döner.
+- 2026-12-24 · Envanterin 3. maddesi (proje klasörü yokken veri dizini)
+  kurulum yolu kararına bağlı; 7a'nın 2. PR'ına kayar. 1. PR'da yalnız ölçüldü.
+  Denetleyici.
+- **Panel yalnız bu bilgisayara açılır (a)** · 2026-12-24 · Varsayılan adres
+  `127.0.0.1`; Docker'da yayınlanan port da kapsamda. Kullanıcının bilerek
+  verdiği başka adres geçerli kalır. Sırların Ayarlar sayfasında tarayıcıya
+  gönderilmesi v1.1.
+- **`tokenizers` pini 7a'nın 1. PR'ında** · 2026-12-24 · Taze kurulumun çökmesi
+  durma kuralına girer (ana işlev çalışmıyor), 2. PR'a bırakılmaz. Zaten dolaylı
+  kurulan bir paket olduğu için yeni bağımlılık sayılmaz.
 
 ## Açık sorular
 
 Karar bekliyor. Kullanıcı karar verince madde yukarıdaki ilgili başlığa
 taşınır.
 
-- **Faz 7** · 7a/7b bölünmesi.
 - **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.
 - **Faz 7** · Üniversite/akademi kullanım bağlamı. *2026-12-24'te eklendi.*
