@@ -7,9 +7,9 @@ read as a move rather than believed to be one. That commit took the literals
 out of this file — the diff shows tests/test_i18n_locales.py and tr.json
 gaining exactly what this file and pattern_detector.py lost.
 
-What is left here is structure: codes, params, keys, counts, severity. The
-wording is the presentation layer's problem and is asserted where the renderer
-lives, which is the same division 5A settled on.
+What is left here is structure: codes, params, keys, counts, severity. No page
+ever showed that sentence, and Faz 7a deleted it with its renderer (user
+decision, 2026-12-25); the code and params stay in GET /patterns.
 
 ChromaDB is never involved. detect_patterns takes the collection as an
 argument, so a stub that answers count() and query() is enough — which is also
@@ -120,13 +120,7 @@ def no_keywords() -> dict:
 # =============================================================================
 
 def test_the_theme_is_a_code_and_params_rather_than_a_sentence(one_keyword, no_keywords):
-    """This file used to assert the two Turkish sentences here.
-
-    They moved to ui/locales/{tr,en}.json in the same commit that added this
-    test, and tests/test_i18n_locales.py now holds the literals character for
-    character. The diff of that commit is the evidence: the strings leave this
-    file and pattern_detector.py, and arrive in tr.json.
-    """
+    """GET /patterns carries these two to its clients. The detector words nothing."""
     assert "summary" not in one_keyword, "the detector is building sentences again"
 
     assert one_keyword["code"] == "pattern_theme"
