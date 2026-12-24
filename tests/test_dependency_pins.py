@@ -45,11 +45,16 @@ argüman adlarıyla, bellekte kurulan küçük bir tokenizer üzerinde yapıyor;
 modele ve ChromaDB'ye dokunmuyor. Pinle birlikte, chromadb 1.x geçişinde
 silinir. Kırmızısı 1.0.0 ile depo dışında gözlendi.
 
+ÜÇÜNCÜ TEST pinin kendisini tutuyor. İkinci test kurulu sürüme bakar; pin
+kısıt dosyasına geri dönerse CI 0.23.3 kurmaya devam eder ve yalnız kullanıcı
+kurulumu bozulur (revert denemesinde ölçüldü: takım yeşil kaldı).
+
 BU DOSYA BİR YIĞINAK DEĞİL. Adı genel; buraya eklenen her pin kendi mutasyonunu
 gerektirir — gerekçesi ölçülmemiş bir pin buraya girmez.
 """
 
 import json
+import re
 import subprocess
 import sys
 import textwrap
@@ -188,3 +193,14 @@ def test_the_installed_tokenizers_still_has_what_chromadb_calls():
     tokenizer.enable_padding(pad_id=0, pad_token="[PAD]", length=4)
 
     assert tokenizer.encode("a b c").ids == [1, 2, 0, 0]
+
+
+def test_requirements_pins_tokenizers_below_one():
+    """Kullanıcı kurulumu yalnız requirements.txt'i görür, kısıt dosyasını değil."""
+    text = (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8")
+
+    assert re.findall(r"^tokenizers==(\d+)\.", text, re.MULTILINE) == ["0"], (
+        "requirements.txt'te 1.0.0'in altinda tek bir `tokenizers==` pini olmali: chromadb "
+        "0.6.3 daha yenisiyle ilk bug'i indekslerken coker. chromadb 1.x'e gecildiyse pini, "
+        "dependabot.yml'deki girdisini ve bu dosyadaki iki testi birlikte silin."
+    )
