@@ -66,6 +66,10 @@ DEPENDABOT = REPO_ROOT / ".github" / "dependabot.yml"
 # erteleme gerekçesini kaybeder.
 EXPECTED_IGNORED_PINS = {
     "chromadb": ("requirements.txt", "chromadb==0.6.3"),
+    # Gerekçesi kendi pini değil chromadb'ninki (Faz 7a): 0.6.3, tokenizers
+    # 1.0.0'ın kaldırdığı metotları çağırıyor. chromadb pini oynadığı an ikisi
+    # birden kırmızıya döner.
+    "tokenizers": ("requirements.txt", "chromadb==0.6.3"),
 }
 
 # `  - package-ecosystem: pip` ile başlayan blok, bir sonraki
@@ -102,7 +106,7 @@ def test_pip_ecosystem_entry_still_exists():
     blocks = _ecosystem_blocks()
     assert "pip" in blocks, (
         ".github/dependabot.yml'de `- package-ecosystem: pip` girdisi yok. "
-        "Faz 6D-3c onu ekledi; silinmesi Dependabot'un 14 `==` pinini izlemeyi"
+        "Faz 6D-3c onu ekledi; silinmesi Dependabot'un 15 `==` pinini izlemeyi "
         "sessizce birakmasi demektir. Kasitli bir kaldirma ise bu testi ve "
         "docs/KNOWN-DEBT.md'deki 6D-3c girdilerini de kaldirin."
     )

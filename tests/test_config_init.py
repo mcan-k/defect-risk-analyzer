@@ -15,7 +15,10 @@ init(). Rather than depend on that, each test reconstructs the pre-init() state
 explicitly in its fixture — so the file passes alone and in a full run alike.
 """
 
+import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -41,7 +44,7 @@ CONFIG_DEFAULTS = {
     "USE_MOCK_DATA": False,
     "ANONYMIZE_DATA": True,
     "LANGUAGE": "tr",
-    "API_HOST": "0.0.0.0",
+    "API_HOST": "127.0.0.1",
     "API_PORT": 8000,
     "STREAMLIT_PORT": 8501,
     "LOG_LEVEL": "INFO",
@@ -113,6 +116,26 @@ def test_settings_keep_defaults_before_init(uninitialized_config):
 
     for name, default in CONFIG_DEFAULTS.items():
         assert getattr(uninitialized_config, name) == default, name
+
+
+def test_the_module_defaults_are_the_ones_written_in_this_file(tmp_path):
+    """In a fresh interpreter, because the fixture above WRITES these values into
+    config: every other test here passes whatever the module itself says. Found
+    by a Faz 7a mutation — API_HOST back at 0.0.0.0 turned nothing red."""
+    script = (
+        "import json, sys; from defect_risk_analyzer import config; "
+        "print(json.dumps({name: getattr(config, name) for name in sys.argv[1:]}))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, *CONFIG_DEFAULTS],
+        env=os.environ | {
+            "DRA_BASE_DIR": str(tmp_path),
+            "PYTHONPATH": str(Path(config.__file__).resolve().parents[1]),
+        },
+        capture_output=True, text=True, check=True,
+    )
+
+    assert json.loads(result.stdout) == CONFIG_DEFAULTS
 
 
 def test_is_first_run_is_true_before_init_despite_configured_env(uninitialized_config):
@@ -444,3 +467,54 @@ def test_the_other_switches_are_read_as_before(uninitialized_config, value, expe
     )
     uninitialized_config.init()
     assert uninitialized_config.USE_MOCK_DATA is expected
+
+
+# ===========================================================================
+# Faz 7a, decision 4a — a GROQ_SLEEP nobody can sleep means the default
+# ===========================================================================
+# At 21cabde an empty value or a word raised ValueError in the middle of
+# reload(): the settings above it were new, the ones below it old, and the
+# server did not start. "-1" and "nan" were accepted and dropped the wait;
+# "inf" was accepted and made time.sleep() raise before every LLM call.
+
+def _groq_sleep(config, line: str) -> float:
+    config.ENV_FILE.write_text(ENV_CONTENT.replace("GROQ_SLEEP=0", line), encoding="utf-8")
+    config.init()
+    return config.GROQ_SLEEP
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", "abc", "1,5", "-1", "-0.001", "nan", "inf", "-inf", "1e400", "9223372037"],
+)
+def test_an_unusable_groq_sleep_means_two_seconds_and_says_so(
+    uninitialized_config, caplog, value
+):
+    """9223372037 is the first whole second time.sleep() refuses (measured)."""
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert _groq_sleep(uninitialized_config, f"GROQ_SLEEP={value}") == 2.0
+    # The settings read after it are new too: the reload went to its end.
+    assert uninitialized_config.LOG_LEVEL == "DEBUG"
+    message, = [text for text in caplog.messages if "GROQ_SLEEP" in text]
+    assert not value or value not in message, "a misplaced secret would be printed with it"
+
+
+@pytest.mark.parametrize(
+    "line,expected",
+    [
+        ("GROQ_SLEEP=0", 0.0),
+        ("GROQ_SLEEP=0.5", 0.5),
+        ("GROQ_SLEEP=13", 13.0),
+        ("GROQ_SLEEP=60", 60.0),
+        ("GROQ_SLEEP=9223372036", 9223372036.0),
+        ("", 2.0),
+    ],
+    ids=["zero", "fraction", "whole", "above-the-page-limit", "largest", "no-line"],
+)
+def test_a_usable_groq_sleep_is_kept_and_nothing_is_logged(
+    uninitialized_config, monkeypatch, caplog, line, expected
+):
+    monkeypatch.delenv("GROQ_SLEEP")
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert _groq_sleep(uninitialized_config, line) == expected
+    assert "GROQ_SLEEP" not in caplog.text

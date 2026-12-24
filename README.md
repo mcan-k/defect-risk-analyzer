@@ -111,14 +111,23 @@ streamlit run src/defect_risk_analyzer/ui/app.py --server.port 8501
 
 The `dra` console command launches the dashboard on the port set by `STREAMLIT_PORT`.
 
+The dashboard accepts connections from this machine only. It has no login, and
+whoever can open it can read the stored keys on the Settings page. To open it to
+your network anyway, set the environment variable
+`STREAMLIT_SERVER_ADDRESS=0.0.0.0` before starting it; with Docker, put
+`STREAMLIT_BIND=0.0.0.0` in `.env`.
+
 **No server needed.** The analysis engine runs inside the dashboard process. The
 FastAPI service is optional and only used for the Jira webhook and external REST
 integrations:
 
 ```bash
 pip install -e ".[webhook]"
-uvicorn defect_risk_analyzer.api:app --host 0.0.0.0 --port 8000
+uvicorn defect_risk_analyzer.api:app --host 127.0.0.1 --port 8000
 ```
+
+`127.0.0.1` accepts connections from this machine only. If the Jira webhook
+comes from another machine, use `0.0.0.0`; the API key is required.
 
 ### Option C: Docker
 

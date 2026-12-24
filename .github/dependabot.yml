@@ -76,7 +76,7 @@ updates:
     # (BumpVersions) rewrites `>=0.115.6` to `>=<latest>` unconditionally;
     # increase-if-necessary starts with `return req if new_version_satisfies?`,
     # so a lower bound that already admits the new version is left untouched.
-    # An `==` pin never admits a new version, so the 14 exact pins are still
+    # An `==` pin never admits a new version, so the 15 exact pins are still
     # bumped. Net effect: Dependabot acts on the pins and leaves the four
     # deliberate `>=` bounds — whose whole design is "let the resolver decide" —
     # exactly as they are.
@@ -168,8 +168,20 @@ updates:
     # moment the pin moves. It has now fired twice, exactly as designed — on
     # 6D-4a naming `streamlit`, and on 6D-4b's bump naming `chromadb`. Both reds
     # were observed BEFORE the entry and the expected-pin table were touched.
+    #
+    # TOKENIZERS (phase 7a). Pinned in requirements.txt only because of the
+    # chromadb version above: 0.6.3 accepts any tokenizers from 0.13.2 up but
+    # calls Tokenizer.enable_truncation and enable_padding, which 1.0.0 removed.
+    # Every install without the CI constraints file broke on 2026-12-15, the day
+    # 1.0.0 came out. A pull request for 1.x could only be closed again, so the
+    # major is not proposed; 0.x updates keep flowing. The cost accepted for
+    # chromadb above applies here too. REMOVAL: with the move to chromadb 1.x,
+    # together with the pin. tests/test_dependabot_config.py turns red when the
+    # chromadb pin moves.
     ignore:
       - dependency-name: "chromadb"
+        versions: [">=1.0.0"]
+      - dependency-name: "tokenizers"
         versions: [">=1.0.0"]
 
     # A grouped pull request counts as ONE against this limit. The documentation

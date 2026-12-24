@@ -18,6 +18,10 @@ openai==3.72.0
 
 # --- Vector Database ---
 chromadb==0.6.3
+# chromadb 0.6.3 accepts any tokenizers from 0.13.2 up, but calls methods that
+# 1.0.0 removed: with it, indexing the first bug fails. Not imported by us.
+# Remove this pin with the move to chromadb 1.x.
+tokenizers==0.23.3
 
 # --- Jira Integration ---
 requests==2.34.2

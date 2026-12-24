@@ -10,6 +10,7 @@ external integrations. It ships as a separate extra and is started on its own:
     uvicorn defect_risk_analyzer.api:app --port 8000
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,9 +18,33 @@ from pathlib import Path
 from defect_risk_analyzer import config
 
 
+def _address_flag() -> list[str]:
+    """`--server.address=127.0.0.1`, unless the user has already chosen an address.
+
+    Streamlit listens on every network interface by default. The dashboard has
+    no login and its Settings page hands the stored keys to the browser, so the
+    default here is this machine only.
+
+    The flag cannot be passed unconditionally: a flag beats both the
+    environment variable and config.toml, so it would undo a deliberate choice.
+    Streamlit's own reader answers for the config files; it does not look at
+    the environment variable, which only `streamlit run` reads. An empty value
+    is not a choice, and Streamlit ignores an empty variable too.
+    """
+    # Imported here: it costs over a second, and `main` is the only caller.
+    from streamlit import config as streamlit_config
+
+    if os.environ.get("STREAMLIT_SERVER_ADDRESS") or streamlit_config.get_option(
+        "server.address"
+    ):
+        return []
+    return ["--server.address=127.0.0.1"]
+
+
 def main() -> int:
     """Launch the Streamlit dashboard and return its exit code."""
-    # Needed for STREAMLIT_PORT; the dashboard process runs init() again itself.
+    # Needed for STREAMLIT_PORT, and for a STREAMLIT_SERVER_ADDRESS written in
+    # .env; the dashboard process runs init() again itself.
     config.init()
 
     dashboard = Path(__file__).resolve().parent / "ui" / "app.py"
@@ -40,6 +65,7 @@ def main() -> int:
             # file is silent. Without this flag the built-in pages/ navigation
             # appears above the one render_nav() draws, and the user gets two.
             "--client.showSidebarNavigation=false",
+            *_address_flag(),
         ]
     )
 

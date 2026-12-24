@@ -3,7 +3,7 @@
 # =============================================================================
 # Ureten: python .github/scripts/constraints_generate.py --uv <uv>
 # uv 0.12.19, hedef x86_64-manylinux_2_39, --python-version 3.11
-# Tarih (UTC): 2026-12-20
+# Tarih (UTC): 2026-12-24
 # Komut:
 #   uv pip compile requirements-dev.txt
 #     --python-platform x86_64-manylinux_2_39
@@ -27,6 +27,7 @@
 #     --no-emit-package ruff
 #     --no-emit-package setuptools
 #     --no-emit-package streamlit
+#     --no-emit-package tokenizers
 #     --no-emit-package wheel
 # Icerik: yalniz dolayli paketler. Dogrudan pinler requirements*.txt'te;
 # pip, setuptools ve wheel disarida (CI onlari bilerek yukseltiyor).
@@ -137,7 +138,6 @@ sniffio==1.3.1
 sortedcontainers==2.4.0
 starlette==1.8.0
 tenacity==9.2.1
-tokenizers==0.23.3
 tomli==2.5.0
 tomli-w==1.2.0
 tqdm==4.70.1
