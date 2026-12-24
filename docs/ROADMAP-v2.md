@@ -739,6 +739,25 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
 
 ### Faz 6E — Doğrulama ve test borcu
 
+**Kapandı (2026-12-24), 6E-5'in merge'üyle geçerli.** On doğrulama sorusunun
+onu da cevaplı (aşağıda). Kalan bulgular v1.1'de (`KNOWN-DEBT.md`), kalan işler
+Faz 7'nin devir envanterinde.
+
+| Paket | PR | Konu |
+|---|---|---|
+| 6E-1 | #72 | Depo taraması (yalnız belge) |
+| 6E-2 | #73–#78, #80, #82–#87, #89, #93, #96, #97, #99–#101; kararların belge PR'ı #88 | Eksik testler; sınıflandırıcı, Jira çekimi, ayar kaydı, sır deposu ve sonuç dosyalarının kusurları |
+| 6E-3a | #102 | Deterministik skor (d, e) |
+| 6E-3b+3c | #103 | Ağ, maskeleme, yapay zekâ (a, b, c, f, g, h) |
+| 6E-4+6E-3d | #104 | Altın set; pattern, benzerlik, serbest sorgu |
+| 6E-3e | #105 | Ölçek ve eşzamanlılık (i, j) |
+| 6E-5 | bu belge PR'ı | Kapanış ve Faz 7 envanteri |
+
+Testler (Windows): 744 passed, 1 skipped, xfail yok (2026-11-10, #72'nin
+gövdesi) → 2012 passed, 1 skipped, 12 xfailed (2026-12-24, `425ad0b`). 12
+xfail'in hepsi sahipli bir kusuru belgeliyor: 9'u v1.1, 3'ü Faz 7. Aynı dönemde
+giren #81, #94, #95 ve #98 (güvenlik) ile #79 ve #92 (Dependabot) 6E'den değil.
+
 **Sıra: 6D-3b → 6E → Faz 7** (kullanıcı kararı, 2026-10-11). "6E" Faz 6A'dan
 beri yukarıdaki iki Faz 3 test maddesinin ve `KNOWN-DEBT.md`'deki birkaç
 satırın hedef etiketiydi, ama faz olarak hiç açılmamış, kapsamı yazılmamıştı.
@@ -748,9 +767,19 @@ Bu bölüm onu tanımlıyor.
 arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
 
 **İlk iş — depo taraması**, kapsamın geri kalanından önce:
-- [ ] Bu dosyada işaretlenmemiş `[ ]` / `[~]` kutular — tamamlanmış fazlarda
+- [x] Bu dosyada işaretlenmemiş `[ ]` / `[~]` kutular — tamamlanmış fazlarda
       kalanlar dahil (2026-10-11'de Faz 0, 1, 2, 3, 5 ve 6'da var).
-- [ ] `KNOWN-DEBT.md`'de sahibi ya da tetikleyicisi olmayan satırlar.
+      **Yeniden tarandı (6E-5, 2026-12-24).** Bitmiş fazlarda 5 açık kutu var:
+      Faz 1'de `dra --version` ve `BASLAT.bat`, Faz 5'te gömülü CSS ve risk
+      rengi, Faz 6'da issue şablonları. Beşinin de sahibi Faz 7, yanlarında
+      yazılı. Öteki açık kutular Faz 7'nin, bitiş kontrol listesinin ve v1.1
+      listesinin kendi maddeleri.
+- [x] `KNOWN-DEBT.md`'de sahibi ya da tetikleyicisi olmayan satırlar.
+      **Yeniden tarandı (6E-5, 2026-12-24).** "Borç / İşaret" tablolarındaki 132
+      açık satırın hepsinde sahip ya da tetikleyici var; sahibi 6E olan yok.
+      Tablosuz bölümlerde bir sahipsiz kayıt (chromadb'nin yetim bıraktığı
+      klasör) ve koşulu gerçekleşmiş bir kayıt (streamlit'in `page_link`
+      erişimcisi) bulundu; ikisi de v1.1 (durma kuralı).
 - [x] `KNOWN-DEBT.md:1448`'in "ilk Dependabot PR'ı" tetikleyicisi çoktan
       çalışmış — #24'ten beri Dependabot PR'ları var — ama kayıt
       güncellenmemiş; tetikleyicisi çalışmış bir borç olarak ele alınır
@@ -761,10 +790,15 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
       commit'te işlendi: "ilk 'yeni bulgu' kırmızısı" satırı, dolaylı paket
       satırının ikinci ateşleme işaretçisi, `save_multiple_env` `OSError`
       satırı (K-E11) ve 6B'ye bağlı iki kayıt.
-- [ ] Depo genelinde "sahipsiz", "no phase owns" ve işaretsiz "Trigger:"
-      ifadeleri.
-- [ ] Kullanıcının devir belgesindeki Faz 7 kuyruğunun her maddesinin depoda
-      bir kaydı olması (belgenin kendisi depoda değil).
+- [x] Depo genelinde "sahipsiz", "no phase owns" ve işaretsiz "Trigger:"
+      ifadeleri. **Yeniden tarandı (6E-5, 2026-12-24, `git grep`).** İşaretsiz
+      tek "Trigger:" hâlâ `.streamlit/config.toml:44`; sahibi `KNOWN-DEBT.md`'nin
+      gömülü CSS satırında (Faz 7). Öteki geçişler tarihsel anlatım, kural metni
+      ya da arayüzün "Sahipsiz Bug" başlığı.
+- [x] Kullanıcının devir belgesindeki Faz 7 kuyruğunun her maddesinin depoda
+      bir kaydı olması (belgenin kendisi depoda değil). **Yeniden bakıldı (6E-5,
+      2026-12-24):** aşağıdaki kuyruğun her maddesinin kaydı duruyor. chromadb
+      telemetrisi 6E'de cevaplandı; öteki açık maddeler Faz 7'nin envanterinde.
 
       Kuyruk, aynen (kaynak: kullanıcının 2026-10-06 tarihli denetleyici devir
       belgesi; denetleyici 2026-10-11'de aktardı). Tarama her maddenin depoda
@@ -786,8 +820,9 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
             TLS'i işletim sistemi güven deposundan doğruluyor" bölümü; sahibi
             **Faz 7**
       - [x] chromadb telemetrisi ("kazara kapalı" — 6E'nin b sorusuyla
-            bağlantılı) — kaydı: aşağıda, Doğrulama soruları **b**; sahibi
-            **6E**
+            bağlantılı) — kaydı: aşağıda, Doğrulama soruları **b**; ~~sahibi
+            **6E**~~ *2026-12-24:* 6E-3b ölçtü (0 bağlantı); açıkça kapatılması
+            **v1.1** (`KNOWN-DEBT.md`, "6E-3b+3c")
       - [x] `module-map.json`'un genişliği (PR risk raporlarının çoğu "NOT
             ASSESSED") — kaydı: `KNOWN-DEBT.md`, "Kapsamın iki katmanı var ve
             boşluk ikisinde de" paragrafı ve tablo satırı. Satır kurala uygun:
@@ -822,7 +857,7 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
       - [x] uzak `fix/secret-layer-i18n` dalı (#15'ten kalan, merge edilmiş) —
             Mustafa 2026-10-16'da sildi. 2026-11-10'da `git ls-remote origin`'de
             yalnız `refs/heads/main` var.
-      - [ ] Actions listesinde `active` görünen iki silinmiş ölçüm workflow'u
+      - [x] Actions listesinde `active` görünen iki silinmiş ölçüm workflow'u
             (`olcum-pip-audit.yml`, `olcum-pip-audit-4d2.yml`) ve 6D-3b-1'in
             ekleyeceği üçüncüsü
             *(6E-1 taraması, 2026-11-10: üçü de hâlâ `active` (GET
@@ -834,6 +869,10 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
 
             *Temizliği Mustafa GitHub arayüzünden yapacak (kullanıcı kararı
             K-E10). Kutu 6E-5'te kapanır.)*
+
+            **Kapandı (2026-12-24, GET ile bakıldı):** üç koşu da silinmiş (404)
+            ve üç workflow artık listede yok; listede kalan 5'i deponun 4 iş
+            akışı ve Dependabot'unki.
       - [x] `%TEMP%`'teki eski `dra-*` klasörleri (conftest kum havuzu
             temizliği ölçülecek) — **ölçüldü ve temizlendi (6E, 2026-11-10).**
             - 2026-11-09'daki iki tam pytest koşusu yeni bir `dra-*` klasörü
@@ -864,9 +903,10 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
           2026-11-10'da verdi; sahipler `KNOWN-DEBT.md`'de kayıtların
           yanında:
           - **Faz 7:** `calculate_risk_score`'un kullanılmayan parametresi.
-          - **6E:** başarısız sonuç yazımının gösterilmemesi (6E-2, karar 1a,
+          - ~~**6E:**~~ başarısız sonuç yazımının gösterilmemesi (6E-2, karar 1a,
             2026-11-22); sıfır-skor guard'ı ve `_days_since`'in naive saati
-            (6E-3a, karar 2a, 2026-11-22).
+            (6E-3a, karar 2a, 2026-11-22). *2026-12-24:* üçü de kapandı
+            (`c1ddf9a`, `bf798c2`, `fc08d7c`).
           - **v1.1:** istisna metinlerinin çevrilmemesi, kör nokta tazelik
             penceresi, `/blind-spots` `params`'ı, `classify_bugs` kalıcılığı.
           - ~~**Açık soru Q-A'ya bağlı:**~~ **6E-3e** (Q-A (a), 2026-12-22):
@@ -880,9 +920,15 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
       - **Kuyruk.** Her maddenin depoda kaydı var (yukarıda).
 
       Bu dört kutu, kararlar işlenince en geç 6E-5'te işaretlenir.
+      *2026-12-24:* işaretlendi, kanıtları kutuların yanında.
 
 **Kapsam:**
-- [ ] Aşağıdaki **Doğrulama soruları** — her biri ölçülerek cevaplanır.
+- [x] Aşağıdaki **Doğrulama soruları** — her biri ölçülerek cevaplanır.
+      **Kapandı (6E-5, 2026-12-24):** a'dan j'ye on sorunun hepsinde cevap ve
+      kanıt var. Kanıt a, d, e ve j'de testler; b'de `SECURITY.md`'nin
+      envanteri; h'de ölçüm, kalanları `KNOWN-DEBT.md`'de; i'de aşağıdaki tablo.
+      c, f ve g yalnız kullanıcının 15 çağrılık koşusuna dayanıyor; ham çıktısı
+      depoda değil, ölçüm arşivinde. Başlıkların durumu aşağıda.
 - [x] `parse_adf_to_text` testi (`jira_client.py`; yukarıda, Faz 3 bölümü).
       Yapıldı: 6E-2a, `4aa02bd` (2026-11-11).
 - [x] `component_classifier` testleri (yukarıda, Faz 3 maddesinin kalan
@@ -1106,6 +1152,17 @@ Soruların toplandığı başlıklar (aynı gün):
 5. **Ölçek ve dayanıklılık** (kullanıcı kararı Q-A (a), 2026-12-22) — ölçümü
    6E-3e'de, *yapıldı 2026-12-24.*
 
+Başlıkların kapanışı (6E-5, 2026-12-24); açık kalanların hepsi v1.1,
+`KNOWN-DEBT.md`'de:
+
+| Başlık | Cevaplayan | Açık kalan |
+|---|---|---|
+| 1. Deterministik doğruluk | d, e (6E-3a); sessizce düşen Jira verisi 6E-2 PR5 | Eşik ve ağırlıkların gerekçesi yazılı değil; canlı Jira doğrulaması; "6E-3a" tablosunun öteki satırları |
+| 2. Yapay zekâ güvenilirliği | c, f, g, h (6E-3b+3c); bozuk cevaplar 6E-2 PR17 | Sağlayıcılar arası tutarlılık ve model sürümü kayması ölçülmedi; komut enjeksiyonu bir kez denendi; cevap şeması istenmiyor |
+| 3. Anonimleştirme ve veri güvenliği | a, b, h (6E-3b) | Ad-soyad, sunucu adı gibi 10 tür bilerek maskesiz; `DEBUG` günlüğü prompt'u yazıyor; üç listede token'lar görünüyor |
+| 4. Pattern / benzerlik kalitesi | 6E-4+6E-3d (aşağıdaki tablo) | Sınırların çoğu tutmadı; asıl çözüm çok dilli bir gömme modeli |
+| 5. Ölçek ve dayanıklılık | i, j (6E-3e) | İlk yükleme ve Buglar sayfası yavaş; aynı programın iki kopyası dizini hâlâ paylaşıyor |
+
 Beşinci başlığın soruları:
 
 - [x] **i. Büyük projede ne oluyor?** 100, 1.000 ve 10.000 bug'da süre ve
@@ -1221,6 +1278,9 @@ dosyada olmayan sonuç.
 - ChromaDB senaryoları, süre için sahte gömmeyle ölçüldü; ilki gerçek modelle
   yinelendi (önce 1/1 bozuk, sonra 1/1 sağlam).
 - Linux'ta ölçülmedi: kilidin Linux yolunu yalnız CI'daki testler koşuyor.
+  *Ek (2026-12-24, denetleyici):* artık ölçüldü. PR #105'in CI'ı 2013 passed,
+  12 xfailed. Denetleyici Linux'ta iki süreçle aynı dosyaya 100'er sonuç yazdı;
+  5/5 tekrarda 200 sonucun hepsi dosyadaydı.
 - Önceden iki programla kullanılmış bir `data/chroma_db` kendiliğinden
   düzelmez; bir kez silinir (`KNOWN-DEBT.md`, "Two processes share one ChromaDB
   directory").
@@ -1230,7 +1290,8 @@ dosyada olmayan sonuç.
 eklemez (durma kuralı, `DECISIONS.md`). 6E-3b+3c'deki kullanıcı koşusuna bir
 madde eklendi: Jira'nın iki dil başlığıyla İngilizce ad ve `statusCategory.key`
 döndürdüğünün canlı doğrulaması (6E-3a, K1). *2026-12-23:* yapılamadı, kullanıcının
-Jira sitesi kapalıydı (HTTP 404); v1.1.
+Jira sitesi kapalıydı (HTTP 404); v1.1. *2026-12-24:* liste bitti, 6E-5 son
+paket.
 
 Bekleyenler:
 
@@ -1250,6 +1311,99 @@ Bekleyenler:
       Kalanlar v1.1: `KNOWN-DEBT.md`, "6E-3e: ölçek ve eşzamanlılık".
 
 ### Faz 7 — Vitrin (yarım gün)
+
+#### Devir envanteri (6E-5, 2026-12-24)
+
+Depoda sahibi Faz 7 olan her iş, tek listede: 58 madde. Ayrıntı ve ölçüm
+kaydın kendisinde; bir iş biterse orada kapanır. KD = `KNOWN-DEBT.md`. **†** =
+v1.0'a mı v1.1'e mi gireceği Faz 7'de kararlaştırılacak.
+
+**Güvenlik ve doğru çalışma** (16)
+
+| # | İş | Kaydı |
+|---|---|---|
+| 1 | `python -m defect_risk_analyzer.api`, `.env`'deki `API_HOST` ve `API_PORT`'u okumuyor ve sunucuyu `0.0.0.0`'da, yani bütün ağ arayüzlerinde açıyor. **İlk sırada**, README'nin başlatma yönergesiyle birlikte | KD, "6E-2 PR18 HTTP testlerinde ölçülen kusurlar" |
+| 2 | Sayı olmayan `GROQ_SLEEP` ayar yenilemeyi yarıda bırakıyor; sunucu da açılmıyor | KD, aynı bölüm |
+| 3 | Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor | KD, "`_resolve_base_dir()` cwd fallback" |
+| 4 | Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
+| 5 | Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
+| 6 | `desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
+| 7 | `BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı) | Faz 1, açık kutu |
+| 8 | Windows, macOS ve Linux'ta çalıştığı | Kalite kontrol listesi |
+| 9 | Hiçbir `.bat` dosyasına bağımlı olmadığı | Kalite kontrol listesi |
+| 10 | README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
+| 11 | `requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
+| 12 | OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
+| 13 | Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı | Kalite kontrol listesi |
+| 14 | İki LLM kitaplığı 429'u kendileri de iki kez deniyor (†) | KD, "Faz 6D-4e eki" |
+| 15 | Groq'un bekleme süresi hata metninden okunuyor (†) | KD, "Faz 6D-4e eki" |
+| 16 | İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor (†) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
+
+**Vitrin** (10)
+
+| # | İş | Kaydı |
+|---|---|---|
+| 17 | README sıfırdan: tanım, ekran görüntüsü, tek satır kurulum; her rozetin arkasında gerçek bir CI koşusu | Aşağıda, kutu; Kalite kontrol listesi |
+| 18 | README'deki her komutun çalıştığı | Kalite kontrol listesi |
+| 19 | README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye anlatır | Aşağıda, kutu |
+| 20 | README'nin dizin temizliği `data/chroma_db_api`'yi de anlatır | Aşağıda, kutu |
+| 21 | `README.tr.md` | Aşağıda, kutu |
+| 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı | Aşağıda, kutu |
+| 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
+| 24 | Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
+| 25 | Renk yalnız risk seviyesini kodlasın | Faz 5, açık kutu |
+| 26 | Issue şablonları | Faz 6, açık kutu |
+
+**Temizlik** (22)
+
+| # | İş | Kaydı |
+|---|---|---|
+| 27 | `dra --version`; tek sürüm kaynağı | Faz 1, açık kutu |
+| 28 | `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat` | Aşağıda, kutu |
+| 29 | Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor | Aşağıda, kutu |
+| 30 | Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor | Aşağıda, kutu |
+| 31 | Gömülü CSS'in `.streamlit/config.toml` temasına taşınması | Faz 5, `[~]` kutu; KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 32 | `calculate_risk_score`'un kullanılmayan `module_name` parametresi: sil ya da modül ağırlığı ekle | KD, aynı adlı bölüm |
+| 33 | `chroma_cleanup` ayarları `init()`'siz okuyabilir | KD, "`tests/tools/` araçlarının bıraktıkları" |
+| 34 | `make_baseline.py`'nin çalışamayan dalı (iki satır) | KD, aynı bölüm |
+| 35 | `tests/tools/` araçlarının testi yok | KD, aynı bölüm |
+| 36 | Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları | KD, "`ruff check .` 70 hatayla düşüyordu" |
+| 37 | `.gitattributes` yok; satır sonu her klonun kendi ayarında | KD, "Satır sonu normalizasyonu…" |
+| 38 | streamlit'in kaldıracağı `use_container_width` parametresi | KD, "Faz 6D-6 eki" |
+| 39 | Hiç kullanılmayan doğrudan `numpy` pini | KD, "Doğrudan `numpy` pini" |
+| 40 | Günlükteki "Narrow the JQL." tavsiyesi | KD, "Temizlik — Faz 7" |
+| 41 | `sidebar.sync.truncated`'a geçirilen, kullanılmayan `count=` | KD, "Temizlik — Faz 7" |
+| 42 | Aynı metinde eksik "⚠️ " öneki | KD, "Temizlik — Faz 7" |
+| 43 | "Could not store…" uyarısı, depo yazıp geri okuyamadığında nedeni yanlış söylüyor | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
+| 44 | Atomik JSON yazımının iki kopyası | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
+| 45 | Tarayıcı konsolunda streamlit'in geçersiz renk uyarıları (†) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 46 | `/buglar` yenilenince konsolda iki 404 (†) | KD, aynı tablo |
+| 47 | Form alanlarının erişilebilirlik uyarıları (†) | KD, aynı tablo |
+| 48 | `core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı | Kalite kontrol listesi |
+
+**Sürüm** (10)
+
+| # | İş | Kaydı |
+|---|---|---|
+| 49 | Dolaylı paketlerin tam tazelenmesi (`--upgrade`), üretecin (uv) sürümü de gözden geçirilerek | KD, "Faz 6D-3b eki" (iki satır); `CONTRIBUTING.md` |
+| 50 | gitleaks sürümünün elle tazelenmesi | KD, "Faz 6D-7b eki" |
+| 51 | Kısıt dosyasında hash kilidi (†) | KD, "Faz 6D-3b eki"; `DECISIONS.md` |
+| 52 | chromadb'nin düzeltmesiz üç açığı: yeniden bak, kalan sürüm notuna | Aşağıda, kutu; KD, "6D-4b: `chromadb` 0.6.3'te durdu" |
+| 53 | orjson'un düzeltmesiz dört açığı: aynı iş | KD, "Tetikleyicinin üçüncü ateşlenmesi" |
+| 54 | pillow'un düzeltmesiz açığı: aynı iş | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
+| 55 | † işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması | v1.1 listesi, son kutu |
+| 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release | Aşağıda, kutu |
+| 57 | Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak | KD, "Faz 6D-7a eki" |
+| 58 | Bağımsız proje sonu denetimi | Aşağıda, son kutu |
+
+**Karar bekliyor** (kullanıcı; `DECISIONS.md`, "Açık sorular"):
+
+- Faz 7'nin 7a/7b diye bölünmesi.
+- `LICENSE` ve `pyproject.toml`'daki gerçek ad.
+- Üniversite/akademi kullanım bağlamı.
+
+#### Kutular
+
 - [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
 - [ ] README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye
       anlatsın (6E-3d'nin tablosu, 2026-12-24).
@@ -1381,7 +1535,7 @@ her maddenin gerekçesi bağlandığı kayıtta.
       (kullanıcı kararı, 2026-10-11).
 - [ ] **Faz 7'nin v1.1 değerlendirmesinden çıkacaklar.** `KNOWN-DEBT.md`'de
       sahibi "Faz 7'nin v1.1 değerlendirmesi" olan satırlar (2026-10-11'de
-      altı) Faz 7'de tek tek v1.0'a ya da v1.1'e ayrılır; v1.1'e düşenler
+      altı, 2026-12-24'te yedi) Faz 7'de tek tek v1.0'a ya da v1.1'e ayrılır; v1.1'e düşenler
       buraya eklenir.
 
 Sahibi doğrudan **v1.1** olan `KNOWN-DEBT.md` satırları (ör. dış kaynak
