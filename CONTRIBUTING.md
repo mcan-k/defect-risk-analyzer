@@ -102,9 +102,10 @@ birlikte durur — kaynaksız yazılan doğrulanamaz bir iddiadır.
 CI paketleri `-c .github/constraints/ci-linux-py311.txt` ile kuruyor (Faz
 6D-3b). Dosyada yalnız **dolaylı** paketler var; doğrudan `==` pinlerin tek
 yeri `requirements*.txt`. pip, setuptools ve wheel dışarıda: CI onları bilerek
-yükseltiyor. Dosya CI içindir (ubuntu-24.04, Python 3.11); kullanıcının yerel
-kurulumu (README, `BASLAT.bat`, Dockerfile) onu kullanmaz. Tek istisna
-geliştiricinin `.venv`'i — aşağıda, "Yerel ortam". `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki yönde
+yükseltiyor. Dosya CI'ın imajı için üretilir (ubuntu-24.04, Python 3.11) ve
+kullanıcının kurulumu da onu kullanır: README'nin komutları, `BASLAT.bat` ve
+Dockerfile (Faz 7a, 2026-12-24). Windows'ta dosyada olmayan iki paket serbest
+kalır: `colorama` ve `tzdata`. `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki yönde
 eşit olduğunu denetliyor ("Constraints equality check").
 
 **Dosya elle düzenlenmez, üretilir** — uv 0.12.19 ile, depo dışında atılacak

@@ -6,7 +6,7 @@ analysis engine runs inside that process and needs no server.
 The FastAPI service is optional and only needed for the Jira webhook and
 external integrations. It ships as a separate extra and is started on its own:
 
-    pip install -e ".[webhook]"
+    pip install -e ".[webhook]" -c .github/constraints/ci-linux-py311.txt
     uvicorn defect_risk_analyzer.api:app --port 8000
 """
 

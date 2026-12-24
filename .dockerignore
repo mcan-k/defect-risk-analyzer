@@ -48,6 +48,8 @@ baseline/
 # VCS and tooling
 .git/
 .github/
+# ...except the constraints file: the Dockerfile installs with it.
+!.github/constraints/ci-linux-py311.txt
 .claude/
 .vscode/
 .idea/

@@ -60,11 +60,28 @@ calculate_module_stats() → statistics → anonymizer → LLM prompt → Groq/O
 
 ### Prerequisites
 
-- Python 3.11 (3.12 and newer are not supported yet)
+- Python 3.11 (3.12 and newer are not supported yet; 3.11 can be installed next to them)
 - A Groq or OpenAI API key (free tier works)
 - (Optional) Jira Cloud or Server instance
 
-### Option A: Windows (Recommended)
+### Option A: pipx (Recommended)
+
+Works on Windows, macOS and Linux. Needs [pipx](https://pipx.pypa.io) and Git:
+
+```bash
+pipx install --python 3.11 --pip-args="-c https://raw.githubusercontent.com/mcan-k/defect-risk-analyzer/main/.github/constraints/ci-linux-py311.txt" git+https://github.com/mcan-k/defect-risk-analyzer.git
+```
+
+Then start it from any folder:
+
+```bash
+dra
+```
+
+The `-c` file holds every package to the version this project is tested with.
+Settings and data are kept in `.defect-risk-analyzer` in your home folder.
+
+### Option B: Windows, from a downloaded copy
 
 ```powershell
 # 1. Clone the repository
@@ -75,18 +92,18 @@ cd defect-risk-analyzer
 BASLAT.bat
 ```
 
-`BASLAT.bat` does everything in one step: on first run it creates the virtual environment, installs dependencies, and prepares the `.env` file; on every run it starts both the API and the Dashboard, then opens your browser.
+`BASLAT.bat` does everything in one step: on first run it finds Python 3.11, creates the virtual environment, installs dependencies, and prepares the `.env` file; on every run it starts the dashboard, then opens your browser.
 
 To stop all services, run `DURDUR.bat`.
 
-### Option B: Manual Setup
+### Option C: Manual Setup (development)
 
 ```bash
 # 1. Clone and enter directory
 git clone https://github.com/mcan-k/defect-risk-analyzer.git
 cd defect-risk-analyzer
 
-# 2. Create virtual environment
+# 2. Create virtual environment, with Python 3.11
 python -m venv .venv
 # Windows:
 .venv\Scripts\activate
@@ -94,8 +111,8 @@ python -m venv .venv
 source .venv/bin/activate
 
 # 3. Install dependencies and the package itself
-pip install -r requirements.txt
-pip install -e .
+pip install -r requirements.txt -c .github/constraints/ci-linux-py311.txt
+pip install -e . --no-deps
 
 # 4. Configure environment
 cp .env.example .env
@@ -107,7 +124,7 @@ dra
 streamlit run src/defect_risk_analyzer/ui/app.py --server.port 8501
 ```
 
-`pip install -e .` is required — the modules live in `src/defect_risk_analyzer/` and import each other by package name.
+`pip install -e . --no-deps` is required — the modules live in `src/defect_risk_analyzer/` and import each other by package name.
 
 The `dra` console command launches the dashboard on the port set by `STREAMLIT_PORT`.
 
@@ -122,14 +139,14 @@ FastAPI service is optional and only used for the Jira webhook and external REST
 integrations:
 
 ```bash
-pip install -e ".[webhook]"
+pip install -e ".[webhook]" -c .github/constraints/ci-linux-py311.txt
 uvicorn defect_risk_analyzer.api:app --host 127.0.0.1 --port 8000
 ```
 
 `127.0.0.1` accepts connections from this machine only. If the Jira webhook
 comes from another machine, use `0.0.0.0`; the API key is required.
 
-### Option C: Docker
+### Option D: Docker
 
 ```bash
 # 1. Clone and configure
@@ -194,7 +211,7 @@ See [`.env.example`](.env.example) for the complete list.
 
 ## 🔌 API Endpoints (optional webhook service)
 
-These belong to the optional FastAPI service (`pip install -e ".[webhook]"`).
+These belong to the optional FastAPI service (the `webhook` extra).
 **The dashboard does not use them** — it calls the analysis service directly, in
 its own process. They exist for the Jira webhook and external integrations.
 
@@ -419,8 +436,8 @@ them.
 ### Development
 
 ```bash
-pip install -r requirements-dev.txt
-pip install -e .
+pip install -r requirements-dev.txt -c .github/constraints/ci-linux-py311.txt
+pip install -e . --no-deps
 ruff check .
 pytest
 ```
@@ -433,10 +450,11 @@ effect. The `pip install -e .` above is optional for the tests alone:
 
 The streamlit page walk is the slow part; skip it with `pytest -m "not slow"`.
 
-CI installs with `-c .github/constraints/ci-linux-py311.txt`, a generated file
-that pins every transitive package for the CI image (Linux, Python 3.11). It is
-for CI only — the commands above do not use it, and a Windows install resolves
-a slightly different set. How and when it is regenerated:
+`-c .github/constraints/ci-linux-py311.txt` is the file CI installs with: it
+pins every transitive package to the version the tests ran on. Run the same
+command again after a pull; it also moves the packages already in your
+environment. The file is generated for Linux; Windows adds two packages it does
+not list, `colorama` and `tzdata`. How and when it is regenerated:
 [`CONTRIBUTING.md`](CONTRIBUTING.md#bağımlılık-kısıtları).
 
 #### Cleaning up `data/chroma_db`

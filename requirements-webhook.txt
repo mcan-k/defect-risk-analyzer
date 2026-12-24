@@ -1,10 +1,10 @@
 # =============================================================================
-# Predictive Defect Analysis Engine — Optional Webhook / REST API
+# Predictive Defect Analysis Engine -- Optional Webhook / REST API
 # =============================================================================
 # Install: pip install -r requirements.txt -r requirements-webhook.txt
-#      or: pip install -e ".[webhook]"
+#          -c .github/constraints/ci-linux-py311.txt
 #
-# Only needed to run `uvicorn defect_risk_analyzer.api:app` — the Jira webhook
+# Only needed to run `uvicorn defect_risk_analyzer.api:app` -- the Jira webhook
 # receiver and the REST endpoints for external integrations. The dashboard and
 # the CI analyzer call the analysis service directly and never import these.
 # =============================================================================
@@ -13,30 +13,25 @@
 #
 # chromadb already requires all four of these (fastapi>=0.95.2, pydantic>=1.9,
 # uvicorn[standard]>=0.18.3, httpx>=0.27.0) with no upper bound, so it is the
-# resolver that decides the versions. Pinning `==` here did not change that —
+# resolver that decides the versions. Pinning `==` here did not change that --
 # it just uninstalled what chromadb had installed and put an older build back,
 # and would have become a hard conflict the moment chromadb raised its floor.
 #
 # These bounds record the oldest versions the code is known to work with.
 # Install both files in ONE pip invocation so the resolver sees every
-# constraint at once:  pip install -r requirements.txt -r requirements-webhook.txt
+# constraint at once, as above.
 
 fastapi>=0.115.6
 uvicorn[standard]>=0.34.0
 pydantic>=2.10.4
 
-# GEREKÇESİ 6D-4c'DE DEĞİŞTİ, SATIR DEĞİŞMEDİ.
+# httpx is not needed by the test client any more: starlette tries httpx2 first,
+# which openai 3.x brings. chromadb and groq still require httpx, so this line
+# only records the oldest version the code is known to work with.
 #
-# Eskiden buradaki gerekçe "fastapi.testclient.TestClient bunu gerektiriyor"du.
-# Artık gerektirmiyor: `starlette/testclient.py:33-51` önce `import httpx2`
-# deniyor ve openai 3.x `httpx2<3,>=2.7.0` istediği için o import başarılı
-# oluyor. Ölçüldü — `starlette.testclient.httpx` artık `httpx2 2.12.0` modülü.
+# The two verify TLS differently: httpx reads the certifi package, httpx2 the
+# operating system's trust store. See docs/KNOWN-DEBT.md.
 #
-# `httpx` yine de kümede: chromadb (`httpx>=0.27.0`) ve groq 1.7.0
-# (`httpx<1,>=0.23.0`) istiyor. Yani bu satır bir ihtiyacı karşılamıyor, bu
-# dosyanın diğer üçü gibi kodun ölçülmüş en eski çalışan sürümünü kaydediyor.
-#
-# BİR YAN ETKİ, KAYDA DEĞER: httpx ve httpx2 TLS'i farklı doğruluyor —
-# httpx `certifi` paketine, httpx2 işletim sistemi güven deposuna
-# (`truststore`) bakıyor. İkisi de kurulu. docs/KNOWN-DEBT.md'de, Faz 7 işareti.
+# Keep the requirements files ASCII: pip 24.0, which Python 3.11 installs, reads
+# them in the Windows code page and stops at a Turkish letter.
 httpx>=0.28.1

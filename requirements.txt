@@ -1,11 +1,11 @@
 # =============================================================================
-# Predictive Defect Analysis Engine — Core Dependencies
+# Predictive Defect Analysis Engine -- Core Dependencies
 # =============================================================================
-# Install: pip install -r requirements.txt
+# Install: pip install -r requirements.txt -c .github/constraints/ci-linux-py311.txt
 #
 # This is everything the dashboard and the CI analyzer need. The FastAPI
-# server is optional — it only serves the Jira webhook and external
-# integrations — and its dependencies live in requirements-webhook.txt.
+# server is optional -- it only serves the Jira webhook and external
+# integrations -- and its dependencies live in requirements-webhook.txt.
 # =============================================================================
 
 # --- Frontend ---

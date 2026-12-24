@@ -38,7 +38,7 @@ if not exist ".venv\Scripts\activate.bat" if not defined PY311 (
 REM --- Ilk calistirma: sanal ortam + bagimliliklar ---
 if not exist ".venv\Scripts\activate.bat" (
     echo   Ilk calistirma tespit edildi - kurulum basliyor...
-    echo   Bu islem sadece bir kez yapilir, 1-2 dakika surebilir.
+    echo   Bu islem sadece bir kez yapilir, birkac dakika surebilir.
     echo.
 
     echo   [1/4] Sanal ortam olusturuluyor...
@@ -53,7 +53,7 @@ if not exist ".venv\Scripts\activate.bat" (
 
     echo   [2/4] Bagimliliklar yukleniyor...
     pip install --upgrade pip >nul 2>&1
-    pip install -r requirements.txt
+    pip install -r requirements.txt -c .github\constraints\ci-linux-py311.txt
     if errorlevel 1 (
         echo   [HATA] Bagimliliklar yuklenemedi.
         pause
@@ -127,7 +127,8 @@ echo   Dashboard:  http://localhost:8501
 echo.
 echo   Jira webhook kullanacaksaniz opsiyonel API sunucusunu
 echo   ayrica kurup baslatin:
-echo     pip install -r requirements-webhook.txt
+echo     .venv\Scripts\activate
+echo     pip install -r requirements-webhook.txt -c .github\constraints\ci-linux-py311.txt
 echo     python -m uvicorn defect_risk_analyzer.api:app --port 8000
 echo.
 echo   Bu pencereyi kapatmak uygulamayi durdurur.

@@ -7,9 +7,9 @@
 Credentials are the Jira API token, the LLM provider key (Groq or OpenAI) and
 the webhook server's own `API_KEY`. Everything else in `.env` is a setting.
 
-**Where they live.** On a desktop install with the `desktop` extra
-(`pip install -e ".[desktop]"`), they are stored in the operating system's
-credential store through `keyring`. Without that extra — and in Docker and in
+**Where they live.** On a desktop install with the `desktop` extra, they
+are stored in the operating system's credential store through `keyring`
+(`pip install -e ".[desktop]" -c .github/constraints/ci-linux-py311.txt`). Without that extra — and in Docker and in
 CI — they stay in `.env` in plain text. The Settings page states which of the
 two your install is actually using, and names the resolved backend. It is
 reported rather than assumed: `PYTHON_KEYRING_BACKEND` and `keyringrc.cfg` can

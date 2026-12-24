@@ -1,10 +1,10 @@
 # =============================================================================
-# Predictive Defect Analysis Engine — Development Dependencies
+# Predictive Defect Analysis Engine -- Development Dependencies
 # =============================================================================
-# Install: pip install -r requirements-dev.txt
+# Install: pip install -r requirements-dev.txt -c .github/constraints/ci-linux-py311.txt
 #
 # Note: this file is NOT the source for [project.dependencies] in
-# pyproject.toml — that reads requirements.txt. These are dev tools only.
+# pyproject.toml -- that reads requirements.txt. These are dev tools only.
 # =============================================================================
 
 -r requirements.txt
