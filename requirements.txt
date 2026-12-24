@@ -14,7 +14,7 @@ plotly==7.2.0
 
 # --- LLM Providers (BYOK) ---
 groq==1.7.0
-openai==3.72.0
+openai==3.74.1
 
 # --- Vector Database ---
 chromadb==0.6.3
