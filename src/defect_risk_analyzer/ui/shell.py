@@ -59,9 +59,9 @@ def bootstrap() -> None:
 # st.session_state key. Named once so the read and the write cannot drift.
 _LEGACY_NOTICE_SHOWN = "_dra_legacy_anon_map_notice_shown"
 
-# st.session_state key: the bug count of a sync the Jira page cap cut short,
-# carried over the sync's st.rerun() to the run that shows the warning.
-_SYNC_TRUNCATED = "_dra_sync_truncated_count"
+# st.session_state key: True after a sync the Jira page cap cut short, carried
+# over the sync's st.rerun() to the run that shows the warning.
+_SYNC_TRUNCATED = "_dra_sync_truncated"
 
 # st.session_state key: the bug count of a successful sync, carried over the
 # same rerun to the run that shows the success line.
@@ -207,9 +207,8 @@ def render_status() -> None:
 
     # A sync cut short by the Jira page cap: it still loaded bugs, so it gets
     # the success line above as well.
-    truncated_count = st.session_state.pop(_SYNC_TRUNCATED, None)
-    if truncated_count is not None:
-        st.sidebar.warning(t("sidebar.sync.truncated", count=truncated_count))
+    if st.session_state.pop(_SYNC_TRUNCATED, False):
+        st.sidebar.warning(t("sidebar.sync.truncated"))
 
     # Refresh button — unconditional. It used to be gated behind a reachable
     # backend; with the service in-process there is nothing to be unreachable,
@@ -220,5 +219,5 @@ def render_status() -> None:
         if result:
             st.session_state[_SYNC_DONE] = result.get("bugs_fetched", 0)
             if result.get("truncated"):
-                st.session_state[_SYNC_TRUNCATED] = result.get("bugs_fetched", 0)
+                st.session_state[_SYNC_TRUNCATED] = True
             st.rerun()

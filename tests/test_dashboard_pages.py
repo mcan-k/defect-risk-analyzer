@@ -525,7 +525,7 @@ def test_a_sync_cut_by_the_page_cap_warns_after_the_rerun(monkeypatch):
 
     assert not at.exception, [f"{e.value}" for e in at.exception]
     assert fetched and fetched[0] > 0
-    expected = _on_screen("sidebar.sync.truncated").format(count=fetched[0])
+    expected = _on_screen("sidebar.sync.truncated")
     assert expected in [w.value for w in at.sidebar.warning]
 
 
@@ -592,7 +592,7 @@ def test_a_sync_cut_by_the_page_cap_shows_both_lines_after_the_rerun(monkeypatch
     at, count = _capped_sync(monkeypatch)
 
     done = _TR["sidebar.sync.done"].format(count=count).removeprefix("✅ ")
-    truncated = _on_screen("sidebar.sync.truncated").format(count=count)
+    truncated = _on_screen("sidebar.sync.truncated")
     assert done in [s.value for s in at.sidebar.success]
     assert truncated in [w.value for w in at.sidebar.warning]
 
@@ -605,7 +605,7 @@ def test_the_sync_lines_are_shown_once(monkeypatch):
 
     assert not at.exception, [f"{e.value}" for e in at.exception]
     done = _TR["sidebar.sync.done"].format(count=count).removeprefix("✅ ")
-    truncated = _on_screen("sidebar.sync.truncated").format(count=count)
+    truncated = _on_screen("sidebar.sync.truncated")
     assert done not in [s.value for s in at.sidebar.success]
     assert truncated not in [w.value for w in at.sidebar.warning]
 

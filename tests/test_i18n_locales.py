@@ -16,6 +16,7 @@ same, and that is what these compare.
 import ast
 import json
 import re
+import string
 from pathlib import Path
 
 import pytest
@@ -364,6 +365,33 @@ def test_every_message_is_actually_used(catalogs):
         and not any(key.startswith(prefix) for prefix in DYNAMIC_PREFIXES)
     )
     assert not unused, f"messages nothing renders: {unused}"
+
+
+def test_every_t_call_passes_exactly_the_values_its_message_names(catalogs):
+    """A missing value raises, but only on the path that renders the message; an
+    unused one is never seen: the page-cap warning was handed a count it did not
+    show. Calls that unpack a dict (`**params`) are left to the renderer's tests."""
+    problems = []
+    for path in _ui_sources():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call) or not node.args:
+                continue
+            func, first = node.func, node.args[0]
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name != "t" or not isinstance(first, ast.Constant):
+                continue
+            passed = {keyword.arg for keyword in node.keywords}
+            named = {
+                field.partition(":")[0]
+                for _, field, _, _ in string.Formatter().parse(
+                    catalogs[i18n.SOURCE_LANGUAGE][first.value]
+                )
+                if field
+            }
+            if None not in passed and passed != named:
+                problems.append(f"{path.name}:{node.lineno} {first.value}: {passed} != {named}")
+
+    assert not problems, "; ".join(problems)
 
 
 def test_dynamic_t_calls_are_all_declared():
