@@ -137,11 +137,11 @@ kaydı kalıyor.
 alanı ekle ya da yazma hatasını fırlat; UI kullanıcıya "sonuç kaydedilemedi"
 uyarısı göstersin.
 
-*Sahip:* **6E-2** (kullanıcı kararı 1a, 2026-11-22; 2026-11-10'da 6E'ye
-alınmıştı: ölç ve düzelt). Önce K-E3(a) kalıbıyla `xfail(strict)` testi ve bu
-kayıt, sonra ayrı PR'da düzeltme. Düzeltme `/analyze` ya da webhook'un
-yanıtını değiştirirse kalıcı api.py kuralı geçerli: önce kullanıcı kararı.
-Aynı yolun test boşluğu: aşağıda, "6E keşfinde bulunan küçük test
+*Sahip:* ~~**6E-2**~~ *kapandı, aşağıda* (kullanıcı kararı 1a, 2026-11-22;
+2026-11-10'da 6E'ye alınmıştı: ölç ve düzelt). Önce K-E3(a) kalıbıyla
+`xfail(strict)` testi ve bu kayıt, sonra ayrı PR'da düzeltme. Düzeltme
+`/analyze` ya da webhook'un yanıtını değiştirirse kalıcı api.py kuralı
+geçerli: önce kullanıcı kararı. Aynı yolun test boşluğu: aşağıda, "6E keşfinde bulunan küçük test
 boşlukları", `results_repository` satırı (6E-2 PR12'de kapandı).
 
 *Ölçüldü ve belgelendi (6E-2 PR12, 2026-11-22, `b7713e0` koduyla; dosyaları
@@ -271,6 +271,7 @@ atlatıyordu (ölçüldü). Append bloğu kaldırıldı.
 **Kalan iş:** kullanıcının mevcut `.env`'i kendiliğinden düzelmiyor —
 implementasyon kullanıcı dosyasına dokunmuyor. İlk kayıtta (ör. API anahtarı
 yenileme) tekilleşir; o ana kadar bugünkü davranış sürer, son satır etkin.
+*6E-5 (2026-12-24):* depoda yapılacak iş yok, bu yüzden sahip yazılmadı.
 
 ~~**Planned fix (Faz 6B):** kimlik bilgileri `keyring`'e taşınırken `API_KEY` de
 `.env`'den çıkacak; yorumlanmış eski sır satırları da o sırada temizlenecek.~~
@@ -325,7 +326,7 @@ davranışı belgeliyor ve 6A'da değiştirilmedi.
 |---|---|
 | `init()` çağrılmadan değer okumaları sessizce default dönüyor; bekçi bunu yalnız sevk öncesi yakalıyor | Tetikleyici: **config erişim yoluna bir daha dokunulduğunda** (`_initialized` etrafındaki her dokunuş 5C'de hata üretti) |
 | `is_first_run()` semantiği denetlenmedi. Ölçüldü: `USE_MOCK_DATA=True` → `is_first_run()` False → sihirbaz atlanıyor. Kusur `is_first_run()`'da değildi, kullanıcı adına yapılandırma yazan kurulumdaydı; 6A onu kapattı | Tetikleyici: **ilk kurulum akışı bir daha değiştiğinde**; aksi hâlde **v1.1** |
-| Bekçinin beyan edilmiş kör noktaları: dolaylı config kullanıcıları, koşullu `init()` (çağrıyı görür, yolu görmez), dinamik dispatch, `__main__`'sız `python -m`, repo dışı tüketici | Tetikleyici: **`src/` dışına yeni bir çalıştırılabilir araç eklendiğinde** |
+| Bekçinin beyan edilmiş kör noktaları: dolaylı config kullanıcıları, koşullu `init()` (çağrıyı görür, yolu görmez), dinamik dispatch, `__main__`'sız `python -m`, repo dışı tüketici | Tetikleyici: **`src/` dışına yeni bir çalıştırılabilir araç eklendiğinde**. **Ateşlendi 2026-12-24 (6E-5'te işaretlendi):** `tests/tools/golden_set_eval.py` (`fdb3b8a`, 6E-4) `config`'i dolaylı kullanıyor, bekçi görmüyor. Kaynaktan bakıldı: `DRA_BASE_DIR`'i `config` yüklenmeden önce geçici bir dizine veriyor, gerçek veriye dokunmuyor. Kör nokta aynı; tetikleyici sıradaki araç için duruyor |
 
 ---
 
@@ -471,9 +472,9 @@ senkronizasyon gerekir. Varsayılan kurulum tek servis çalıştırdığı ve ka
 etki tek turluk bayatlamaya indiği için önceliklendirilmedi; bir faza
 bağlanmadı.
 
-*Sahip:* **6E-3e** (Q-A (a), kullanıcı kararı, 2026-12-22: "5. Ölçek ve
-dayanıklılık" başlığı eklendi; API ile panelin aynı dizine eşzamanlı yazması
-orada ölçülür).
+*Sahip:* ~~**6E-3e**~~ *kapandı, aşağıda* (Q-A (a), kullanıcı kararı,
+2026-12-22: "5. Ölçek ve dayanıklılık" başlığı eklendi; API ile panelin aynı
+dizine eşzamanlı yazması orada ölçülür).
 
 **Düzeltme (2026-12-24, ölçüldü):** yukarıdaki "tek turluk bayatlama" yanlıştı,
 bozulma **kalıcıydı**. chromadb 0.6.3 arama dizinini 1.000 yazmada bir, yalnız
@@ -582,6 +583,11 @@ ekleniyor, düşecek koleksiyon kalmayınca satırları da kayboluyor. İşlevse
 sorun değil — her iki durumda da silinecek satır sıfır — ama tablonun şekli
 koşudan koşuya değişiyor.
 
+*6E-5 taraması (2026-12-24):* kalan yarının (kitaplığın yetim bıraktığı klasör)
+sahibi yazılmamıştı. **v1.1** (durma kuralı): yalnız disk, veri etkilenmiyor,
+araç temizliyor. Araç varsayılan olarak yalnız `data/chroma_db`'ye bakıyor;
+API'nin `data/chroma_db_api` dizini (6E-3e) yol verilerek temizlenir.
+
 ---
 
 ## ~~Retiring `compare_service.py` drops three regression checks~~ — Faz 5A'da kapatıldı
@@ -656,11 +662,11 @@ endpoint'in HTTP davranışı hâlâ test edilmiyor — pakette API test altyap�
 route API anahtarı bağımlılığı taşıyor). Sözleşme servis seviyesinde pinlendi.
 
 *6E taraması (2026-11-10):* bu "kalan borç"un sahibi yazılmamıştı.
-- **HTTP davranışının testi: sahibi 6E** (test borcu; K-E9 kuralı). 6E
+- **HTTP davranışının testi:** ~~sahibi 6E~~ (test borcu; K-E9 kuralı). 6E
   keşfinin kapsam ölçümünde (2026-11-09) `api.py`'nin hiçbir satırı
   çalışmıyordu. ~~6E-2'ye mi alınacağı K-E5 kararına bağlı.~~ *Bayat
   (2026-11-22):* K-E5(a) 2026-11-11'de verildi, api.py "küçük boşluklar"
-  arasında sahipli kaldı; kalan HTTP testleri **6E-2**'de (kullanıcı kararı
+  arasında sahipli kaldı; kalan HTTP testleri ~~**6E-2**'de~~ (kullanıcı kararı
   1a, 2026-11-22). Satırı: "6E keşfinde bulunan küçük test boşlukları".
   **Kapandı (6E-2 PR18, 2026-12-22):** `tests/test_api_endpoints.py`.
 - `TestClient` artık pakette kullanılıyor (`tests/test_api_auth.py`), ~~ama
@@ -1150,6 +1156,11 @@ tek şey `bootstrap()`'ın kendisi.
 `element_tree.py`'de `page_link` var mı diye bakılsın; varsa bu test render
 edilmiş ağaca karşı yeniden yazılabilir ve AST sürümü silinir.
 
+*6E-5 taraması (2026-12-24): bu koşul gerçekleşti.* Pinli streamlit 1.68.0'ın
+(`b82804e`, #92) `AppTest`'inde `page_link` erişimcisi var; hangi sürümde
+geldiği ve bu depodaki dört bağlantıyı görüp görmediği ölçülmedi. Testin
+yeniden yazılması **v1.1** (durma kuralı); bugünkü AST testi yerinde.
+
 ---
 
 ## ROADMAP Faz 3'te olup Faz 3'e alınmayanlar
@@ -1206,8 +1217,8 @@ gerçeğin sessizce ayrışmaması için buraya yazıldı.
 yeniden yazımıyla aynı fazda.~~ *6E taraması (2026-11-10):* Faz 5 kapandı,
 plan bayattı. Bugünkü sahipler yukarıda, maddelerin yanında:
 - `test_anonymizer` 6B'de yapıldı.
-- `test_adf_parser` ve `component_classifier` testlerinin sahibi 6E
-  (6E-2a, 6E-2b).
+- `test_adf_parser` ve `component_classifier` testlerinin ~~sahibi 6E
+  (6E-2a, 6E-2b)~~: ikisi de kapandı, `4aa02bd` ve `7193e03` (2026-11-11).
 
 ---
 
@@ -3911,7 +3922,8 @@ ortak ilke "kullanıcı başarısız bir işlemi başarılı sanmamalı".
 **Q-A ("5. Ölçek ve dayanıklılık") için not (2026-11-13):**
 6E keşif raporunun bu başlık altında topladığı ilk iki madde, 10.000 kayıt
 sınırı ve sayfa hatası, bu PR'la cevaplandı (K3 ve K1/K2). *2026-12-22:*
-başlık doğrulama sorularına eklendi (Q-A (a)); ölçümü 6E-3e'de.
+başlık doğrulama sorularına eklendi (Q-A (a)); ölçümü ~~6E-3e'de~~
+*2026-12-24:* yapıldı (6E-3e; ROADMAP, i ve j soruları).
 
 ---
 
@@ -3927,7 +3939,7 @@ yukarıdaki "`JiraClient` kusurları" bölümü). Aşağıdakiler ise o PR'ları
 dışında kalan boşluklar; her biri
 bir test borcu. Sahipler K-E9 kuralıyla yazıldı (test borcu → 6E). ~~Hangi
 6E paketinde kapanacakları 6E-5'e kadar belirlenir.~~ *Paket (kullanıcı
-kararı 1a, 2026-11-22):* aşağıdaki dört açık satır **6E-2**'de kapanır;
+kararı 1a, 2026-11-22):* aşağıdaki dört açık satır ~~**6E-2**'de kapanır~~;
 6E-2, bunlar ve "Failed result writes are logged, not surfaced" kaydı
 bitince kapanır (ROADMAP, 6E kapsamının açık kutuları). *6E-2 PR18
 (2026-12-22):* dördü de kapandı.
@@ -3971,6 +3983,7 @@ Aynı ölçümde görülen, yanlış skor vermeyen ya da yeni yetenek isteyenler
 | Okunamayan ya da eksik `created` kör noktalarda sessizce "0 gün" görünüyor | **v1.1** |
 | LLM hata verdiğinde analiz sayfası ve `/analyze` hazır skoru göstermiyor, yalnız hatayı söylüyor | **v1.1** |
 | Hiç bug yüklü değilken gelen webhook, tek bug'lık bir projenin skorunu alıyor (High, açık, yeni → 94); K2'den önce 0'dı | **v1.1** |
+| Seviye eşiklerinin (80/60/35), öncelik ağırlıklarının ve çarpanların neden bu değerler olduğu hiçbir yerde yazmıyor; `core/scoring.py` yalnız "sabit ürün kuralı" diyor. Formülün doğru hesaplandığı ölçüldü, değerlerin gerekçesi değil (6E-5, birinci başlık) | **v1.1** (durma kuralı, 2026-12-24) |
 
 ---
 
@@ -4013,6 +4026,7 @@ Kalanlar, hepsi **v1.1** (kullanıcı kararı, 2026-12-23):
 | Açıklaması boş, özeti tek kelime olan Türkçe bir kayda İngilizce cevap geldi (1/15) | **v1.1** |
 | LLM cevabının şeması istenmiyor (`json_schema`), yalnız JSON olması; bir cevap bütün senaryoları tek öğede verdi. gpt-oss `strict` şemayı destekliyor (Groq belgesi) | **v1.1** |
 | OpenAI'ın varsayılan modeli `gpt-4o-mini`'nin güncelliği denetlenmedi | **v1.1** |
+| Yapay zekâ ölçümü tek sağlayıcı, tek model ve tek günle yapıldı: sağlayıcılar arası tutarlılık ve model sürümünün zamanla değişmesi ölçülmedi, komut enjeksiyonu bir kez denendi (6E-5, ikinci başlık) | **v1.1** (durma kuralı, 2026-12-24) |
 
 ---
 
@@ -4118,8 +4132,8 @@ bir depoyla ölçüldü, sonra test yazıldı. Üç test de `--runxfail` ile hed
 assert'te kırmızı.
 
 *6E-2 PR7 (2026-11-17):* ilk satır kapandı, testi normal teste döndü.
-İkinci ve üçüncü satırın sahibi kullanıcı kararıyla 6E, PR8 (kararlar 1a ve
-2a, 2026-11-17). Son satır T1'in bilinen sınırı; yeni.
+İkinci ve üçüncü satırın sahibi kullanıcı kararıyla ~~6E, PR8~~ (kararlar 1a ve
+2a, 2026-11-17; hemen aşağıda kapandı). Son satır T1'in bilinen sınırı; yeni.
 
 *6E-2 PR8 (2026-11-17):* ikinci ve üçüncü satır kapandı, iki xfail(strict)
 testi normal teste döndü ve sıkılaştırıldı. Ölçümler 9757edf koduyla, depo
@@ -4138,7 +4152,8 @@ döndü). Ölçümler cdb23f2 koduyla, depo dışı bir klonda, sahte bir depoyl
 yapıldı. Keşifte ölçülen üçüncü yüz (U3: açılışta okunabilen, kayıtta
 okunamayan bir sırrı kullanıcı açıkça boşaltıyor — "kaydedildi", sır siliniyor
 gibi görünüp kalıyordu) aynı PR'da düzeltildi. Okunamayan depoyu okuyan öteki
-yollar keşifte listelendi; dördü aşağıda yeni satır, sahipleri öneri.
+yollar keşifte listelendi; dördü aşağıda yeni satır, ~~sahipleri öneri~~
+(sahipler 2026-11-18'de karara bağlandı, aşağıda).
 
 *6E-2 PR11 (2026-11-18):* "Okunamayan depoda API key" satırı kapandı
 (kullanıcı kararları 1 (iii), 2 (a), 3 (a), 2026-11-18). Ölçümler 5b9ed4e
@@ -4163,7 +4178,7 @@ kaydı kapandı (yukarıda). Kapsam dışı kalanlar:
 
 | Borç | İşaret |
 |---|---|
-| **Webhook'la gelen bir sonucun kaydedilemediğini arayüz göstermiyor.** Bunu yalnız Jira'nın aldığı yanıt (`persisted: false`) ve sunucu günlüğü (`WARNING`/`ERROR`) biliyor; Analiz > Webhook sekmesi yalnız kaydedilmiş sonuçları okuyor. Göstermek, başarısızlığın kendisini bir yerde saklamayı gerektirir — kaydedilemeyen sonucun yazılamadığı dizinde | **v1.1** (öneri, K-E9: yeni yetenek; kullanıcı onayı bekliyor) |
+| **Webhook'la gelen bir sonucun kaydedilemediğini arayüz göstermiyor.** Bunu yalnız Jira'nın aldığı yanıt (`persisted: false`) ve sunucu günlüğü (`WARNING`/`ERROR`) biliyor; Analiz > Webhook sekmesi yalnız kaydedilmiş sonuçları okuyor. Göstermek, başarısızlığın kendisini bir yerde saklamayı gerektirir — kaydedilemeyen sonucun yazılamadığı dizinde | **v1.1** (K-E9: yeni yetenek; ~~öneri, kullanıcı onayı bekliyor~~ K-E9 uygulaması, denetleyici, 2026-12-20) |
 | ~~**Biçimi yanlış (liste olmayan) geçerli JSON sonuç dosyası sessizce eziliyor.** `analysis_results.json` ya da `webhook_results.json` geçerli JSON ama dizi değilse (ör. bir nesne) okuma onu boş liste sayıyor; `upsert_result` / `append_webhook_result` tek kayıtla üzerine yazıyor ve `True` dönüyor, günlükte hiçbir satır yok. Ölçüldü (6E-2 PR13 keşfi, `950d13d` kodu, PLAN DIŞI): nesne ve düz metin içeren iki dosya da yalnız yeni kaydı taşıyor. Kullanıcı kararı 2a okuma hatasını ve taşınamayan bozuk dosyayı kapsıyor, bu üçüncü koşulu değil. Böyle bir dosya yalnız elle ya da başka bir araçla oluşur~~ — **Kapandı (6E-2 PR14, `b37b39b`, 2026-12-21; kullanıcı kararı (a), 2026-12-20):** biçimi yanlış geçerli JSON — iki sonuç dosyasında dizi olmayan, yoğunluk haritasında nesne olmayan — bozuk JSON gibi okuma anında `<ad>.corrupt-<damga>` adıyla bayt bayt kenara alınıyor; günlükte yol ve iki JSON tür adı olan bir `WARNING` (dosyadan değer yok); okuma boş dönüyor, sonraki yazım yeni bir dosyaya. Kenara alınamazsa 2a: yazıcı yazmıyor, `False`. Biçim denetleyicinin önerisi (UTF-8 kararı 1a'nın emsali). Ölçüldü (`074a87f` kodu): altı içerik (nesne, dize, sayı, `true`, `null`, `{}`) × iki sonuç dosyası ve dört içerik × yoğunluk haritası okumada sessizce boş, dosya yerinde; yazıcı tek kayıtla eziyordu. Yedi HTTP ucunun (`POST /analyze`, `/analyze/bulk`, `/webhook/jira`; `GET /results`, `/results/webhook`, `/risks`, `/blind-spots`) yanıtı dosya yokkenkiyle aynıydı ve aynı kalıyor (durum kodu ve gövde, test). 32 yeni test durumunun 32'si `074a87f` kodunda kırmızı; PR12'nin "biçimi yanlış dosyaya dokunulmaz" testi bu davranışı sabitlediği için tersine çevrildi. 18 mutasyonun 18'i hedefini kırmızıya çevirdi (biri ek bir test durumuyla). `save_defect_density` okumadan yazmaya devam ediyor (yoğunluk türetilmiş veri; bozuk JSON'da da öyle) | ~~**6E** önerisi (2a'nın üçüncü koşulu; K-E9'a açıkça uymuyor — kullanıcı kararı bekliyor)~~ **6E-2 PR14** |
 
 *6E-2 PR14 (2026-12-21):* yukarıdaki satır kapandı. Keşifte ölçülen, kapsam

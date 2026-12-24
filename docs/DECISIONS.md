@@ -131,8 +131,10 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **K-E8(a)** · 2026-11-09 · Bir kutu yalnız kanıtla işaretlenir.
 - **K-E9(a)** · 2026-11-09 · Sahip kuralı: test ve doğrulama → 6E;
   temizlik, belge ve kurulum → Faz 7; yeni yetenek ya da büyük bağımlılık →
-  v1.1. Kurala uymayanlar ("tartışmalı") kullanıcıya sorulur.
-- **K-E10(a)** · 2026-11-09 · Eski kalıntılar temizlendi.
+  v1.1. Kurala uymayanlar ("tartışmalı") kullanıcıya sorulur. *2026-12-24:*
+  6E kapandı; bu kolun yeni işi yok, 6E'de bulunanlar durma kuralıyla v1.1.
+- **K-E10(a)** · 2026-11-09 · Eski kalıntılar temizlendi. *2026-12-24:*
+  Actions'taki üç eski ölçüm koşusu da silinmiş (GET, 404).
 - **K-E11(a)** · 2026-11-09 · "6E başladı" tarihi, 6E-1'in ilk commit'idir.
   #72.
 - **T1(a), T2(a)** · 2026-11-11 · Çok anahtarlı ayar kaydı bütün olarak
@@ -144,11 +146,12 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **Faz 7:** `dra --version`; risk rengi; issue şablonları;
   `calculate_risk_score`'un kullanılmayan `module_name` parametresi.
 - **6E:** başarısız sonuç yazımının gösterilmemesi; `calculate_risk_for_query`'nin
-  sıfır-skor guard'ı; `_days_since`'in naive saati.
+  sıfır-skor guard'ı; `_days_since`'in naive saati. *2026-12-24:* üçü de
+  kapandı (`c1ddf9a`, `bf798c2`, `fc08d7c`).
 - **v1.1:** istisna metinlerinin çevrilmemesi; kör nokta tazelik penceresi;
   `/blind-spots` `params`'ının ayrımlı birliği; `classify_bugs` kalıcılığı.
 - **6E-3e** (Q-A (a), 2026-12-22; önce Q-A'ya bağlıydı): iki sürecin aynı
-  ChromaDB dizinini paylaşması.
+  ChromaDB dizinini paylaşması. *2026-12-24:* kapandı (`f6174f5`, karar (c)).
 - **tests/tools** · 2026-11-11 · Kapsam ölçümünde %0 görünen
   `tests/tools/` araçları **Faz 7** (denetleyici; kullanıcının 2026-10-11
   "geliştirici araçlarının kusurları Faz 7" kararının uygulanması).
@@ -194,7 +197,7 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   satırla v1.1 yazılır: `xfail` yok, soru yok. Yalnız elle bozulmuş dosyada
   görülen durum normal kullanım değildir.
 - **6E'nin kapalı listesi** · 2026-12-22 · 6E-3a; 6E-3b+3c; 6E-4+6E-3d;
-  6E-3e; 6E-5.
+  6E-3e; 6E-5. *2026-12-24:* liste bitti.
 - **Q-A (a) (K-E1)** · 2026-12-22 · Doğrulama sorularına "5. Ölçek ve
   dayanıklılık" eklenir, 6E-3e'de iki ölçümle: 100/1.000/10.000 bug'da süre ve
   bellek; API ile panel aynı ChromaDB dizinine ve sonuç dosyalarına aynı anda
@@ -217,7 +220,7 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - `_days_since`: saat dilimsiz `now` açık hata.
   - K1: Jira'dan İngilizce yanıt istenir, açık/kapalı durum kategorisinden;
     kategori yoksa ad eşlemesi. Canlı doğrulama 6E-3b+3c'deki kullanıcı
-    koşusunda.
+    koşusunda. *2026-12-23:* yapılamadı, v1.1 (aşağıda).
   - K2: webhook bug'ı senkrondan sonraki skoru alır; kayıtlı bug çift
     sayılmaz; hesap bellekte.
   - K3: 30 günlük pencere anı karşılaştırır.
@@ -291,6 +294,9 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   parçalanır, koda sayı yazılmaz.
 - **6E-3e'nin kalan bulguları v1.1** · 2026-12-24 · KNOWN-DEBT, "6E-3e: ölçek
   ve eşzamanlılık". README'nin dizin temizliği bölümü Faz 7.
+- **6E kapandı** · 2026-12-24 · 6E-5'in merge'üyle geçerli. Kalan bulgular v1.1
+  (KNOWN-DEBT), kalan işler Faz 7; Faz 7'nin tek envanteri ROADMAP'in Faz 7
+  bölümünün başında.
 
 ## Sınıflandırıcı
 
@@ -410,7 +416,7 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 
 ## Faz 7 ve sonrası
 
-- 2026-10-11 · Sıra: 6E → Faz 7 → v1.1.
+- 2026-10-11 · Sıra: 6E → Faz 7 → v1.1. *2026-12-24:* 6E bitti, sırada Faz 7.
 - 2026-10-11 · Türkçe dosya adları İngilizceye çevrilir (`BASLAT.bat` →
   `START.bat` vb.), Faz 7'de.
 - 2026-10-11 · Geliştirici araçlarının kusurları Faz 7'de.
@@ -429,3 +435,4 @@ taşınır.
 
 - **Faz 7** · 7a/7b bölünmesi.
 - **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.
+- **Faz 7** · Üniversite/akademi kullanım bağlamı. *2026-12-24'te eklendi.*
