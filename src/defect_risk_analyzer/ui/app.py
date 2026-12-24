@@ -110,7 +110,7 @@ def render_risk_overview():
         )
         fig.update_traces(textposition="outside")
         apply_chart_theme(fig, height=400)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with col_right:
         st.subheader(t("overview.chart.bug_distribution"))
@@ -122,7 +122,7 @@ def render_risk_overview():
                       color_discrete_sequence=CHART_COLORS,
                       labels={"bug_count": t("col.bug_count"), "module": t("col.module")})
         apply_chart_theme(fig2, height=400)
-        st.plotly_chart(fig2, use_container_width=True)
+        st.plotly_chart(fig2, width="stretch")
 
     st.markdown("---")
     st.subheader(t("overview.table.risk_ranking"))
@@ -152,7 +152,7 @@ def render_risk_overview():
             "bug_count": st.column_config.NumberColumn(t("col.total_bugs")),
             "open_count": st.column_config.NumberColumn(t("col.open_bugs")),
         },
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -207,7 +207,7 @@ def render_risk_overview():
                     },
                 )
                 apply_chart_theme(fig_trend, height=350)
-                st.plotly_chart(fig_trend, use_container_width=True)
+                st.plotly_chart(fig_trend, width="stretch")
 
             with col_right:
                 st.markdown(t("overview.trend.open_closed"))
@@ -247,7 +247,7 @@ def render_risk_overview():
                 )
                 fig_status.update_layout(xaxis_title="", yaxis_title=t("col.bug_count"))
                 apply_chart_theme(fig_status, height=350)
-                st.plotly_chart(fig_status, use_container_width=True)
+                st.plotly_chart(fig_status, width="stretch")
 
             # Cumulative trend
             st.markdown(t("overview.trend.cumulative"))
@@ -263,7 +263,7 @@ def render_risk_overview():
             )
             fig_cum.update_traces(fill="tozeroy", line_color="#8B5CF6")
             apply_chart_theme(fig_cum, height=300)
-            st.plotly_chart(fig_cum, use_container_width=True)
+            st.plotly_chart(fig_cum, width="stretch")
 
 
 def _bug_row(item: dict) -> dict:
@@ -363,7 +363,7 @@ def render_blind_spots():
         st.dataframe(
             df_neglected,
             column_config=_bug_columns(),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -382,7 +382,7 @@ def render_blind_spots():
         st.dataframe(
             df_stale,
             column_config=_bug_columns(),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

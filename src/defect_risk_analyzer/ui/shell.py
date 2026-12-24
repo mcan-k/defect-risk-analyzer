@@ -214,7 +214,7 @@ def render_status() -> None:
     # Refresh button — unconditional. It used to be gated behind a reachable
     # backend; with the service in-process there is nothing to be unreachable,
     # and a hidden button would leave the user unable to load any data.
-    if st.sidebar.button(t("sidebar.sync"), use_container_width=True):
+    if st.sidebar.button(t("sidebar.sync"), width="stretch"):
         with st.spinner(t("sidebar.sync.running")):
             result = call(get_service().refresh)
         if result:

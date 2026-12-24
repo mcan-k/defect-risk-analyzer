@@ -95,7 +95,7 @@ def render_settings():
     # Every save goes through call(): a .env that cannot be written is reported
     # on the page, and the success line and rerun come only after a real save
     # (a rerun right after the error would wipe it off the screen).
-    if col1.button(t("settings.jira.save"), use_container_width=True):
+    if col1.button(t("settings.jira.save"), width="stretch"):
         jira_values = {"JIRA_URL": jira_url.rstrip("/"), "JIRA_EMAIL": jira_email}
         _add_credential(jira_values, "JIRA_API_TOKEN", jira_token)
         jira_values["JIRA_PROJECT_KEY"] = jira_project
@@ -105,7 +105,7 @@ def render_settings():
     if saved == "jira":
         st.success(t("settings.jira.saved"))
 
-    if col2.button(t("settings.jira.test"), use_container_width=True):
+    if col2.button(t("settings.jira.test"), width="stretch"):
         if all([jira_url, jira_email, jira_token]):
             with st.spinner(t("settings.jira.testing")):
                 try:
@@ -149,7 +149,7 @@ def render_settings():
     _warn_if_unreadable(llm_key_name)
 
     col1, col2 = st.columns(2)
-    if col1.button(t("settings.llm.save"), use_container_width=True):
+    if col1.button(t("settings.llm.save"), width="stretch"):
         env_values = {"LLM_PROVIDER": provider}
         _add_credential(env_values, llm_key_name, llm_key)
         if call(save_multiple_env, env_values):
@@ -158,7 +158,7 @@ def render_settings():
     if saved == "llm":
         st.success(t("settings.llm.saved"))
 
-    if col2.button(t("settings.llm.test"), use_container_width=True):
+    if col2.button(t("settings.llm.test"), width="stretch"):
         if llm_key:
             from defect_risk_analyzer.llm_provider import (
                 LLMKeyError,
@@ -228,7 +228,7 @@ def render_settings():
         help=t("settings.anon.toggle.help"),
     )
 
-    if st.button(t("settings.app.save"), use_container_width=True):
+    if st.button(t("settings.app.save"), width="stretch"):
         if call(save_multiple_env, {
             "MAX_DAILY_REQUESTS": str(max_daily),
             "GROQ_SLEEP": str(groq_sleep),
@@ -309,7 +309,7 @@ def render_settings():
     confirmed = True
     if needs_confirm:
         confirmed = st.checkbox(t("settings.apikey.unreadable_confirm"))
-    clicked = st.button(label, use_container_width=True, disabled=not confirmed)
+    clicked = st.button(label, width="stretch", disabled=not confirmed)
     if clicked and confirmed:
         result = config.ensure_api_key(rotate=bool(config.API_KEY) or needs_confirm)
         if not result.saved:
