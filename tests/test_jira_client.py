@@ -32,12 +32,14 @@ of 2026-11-13:
 
 import json
 import logging
+import os
 from datetime import datetime
 
 import pytest
 import requests
 
 from defect_risk_analyzer import config, jira_client
+from defect_risk_analyzer.adapters import json_file
 from defect_risk_analyzer.jira_client import (
     FetchResult,
     JiraClient,
@@ -490,11 +492,33 @@ def test_a_failed_replace_keeps_the_previous_file_and_raises(previous_file, monk
     def locked(src, dst):
         raise PermissionError(13, "Permission denied")
 
-    monkeypatch.setattr(jira_client.os, "replace", locked)
+    monkeypatch.setattr(json_file.os, "replace", locked)
+    monkeypatch.setattr(json_file, "_REPLACE_PAUSES", (0.001,))
     session = FakeSession(posts=[page("AP-1", is_last=True)])
     with pytest.raises(PermissionError):
         make_client(session).fetch_and_save()
     assert previous_file.read_bytes() == PREVIOUS
+    assert _left_in(previous_file.parent) == ["bugs.json"]
+
+
+def test_a_bugs_file_that_is_briefly_open_elsewhere_is_replaced_after_all(
+    previous_file, monkeypatch
+):
+    """The other program reads bugs.json at that moment: the write is tried again."""
+    real_replace, calls = os.replace, []
+
+    def busy_twice(src, dst):
+        calls.append(1)
+        if len(calls) <= 2:
+            raise PermissionError(13, "Permission denied")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(json_file.os, "replace", busy_twice)
+    monkeypatch.setattr(json_file, "_REPLACE_PAUSES", (0.001, 0.001))
+    make_client(FakeSession(posts=[page("AP-1", is_last=True)])).fetch_and_save()
+
+    assert len(calls) == 3
+    assert [b["key"] for b in json.loads(previous_file.read_text(encoding="utf-8"))] == ["AP-1"]
     assert _left_in(previous_file.parent) == ["bugs.json"]
 
 
@@ -507,7 +531,7 @@ def test_a_write_that_fails_part_way_leaves_the_old_file_whole(previous_file, mo
         f.flush()
         raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr(jira_client.json, "dump", disk_full)
+    monkeypatch.setattr(json_file.json, "dump", disk_full)
     session = FakeSession(posts=[page("AP-1", is_last=True)])
     with pytest.raises(OSError):
         make_client(session).fetch_and_save()

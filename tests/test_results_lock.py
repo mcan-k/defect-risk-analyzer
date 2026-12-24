@@ -30,7 +30,7 @@ import pytest
 
 import defect_risk_analyzer
 from defect_risk_analyzer import config
-from defect_risk_analyzer.adapters import file_lock
+from defect_risk_analyzer.adapters import file_lock, json_file
 from defect_risk_analyzer.adapters import results_repository as results_repository_module
 from defect_risk_analyzer.adapters.file_lock import LockTimeout, exclusive_lock
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
@@ -311,8 +311,8 @@ def _refusing_replace(monkeypatch, error: OSError, times: int) -> list[int]:
             raise error
         real_replace(source, target)
 
-    monkeypatch.setattr(results_repository_module.os, "replace", replace)
-    monkeypatch.setattr(results_repository_module, "_REPLACE_PAUSES", (0.001, 0.001))
+    monkeypatch.setattr(json_file.os, "replace", replace)
+    monkeypatch.setattr(json_file, "_REPLACE_PAUSES", (0.001, 0.001))
     return calls
 
 

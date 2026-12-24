@@ -57,6 +57,7 @@ from pathlib import Path
 import pytest
 
 from defect_risk_analyzer import config
+from defect_risk_analyzer.adapters import json_file
 from defect_risk_analyzer.adapters import results_repository as results_repository_module
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
 
@@ -323,7 +324,8 @@ def test_a_replace_that_fails_returns_false_and_leaves_the_file_as_it_was(
     def refuse(source, destination):
         raise PermissionError(13, "Permission denied", str(destination))
 
-    monkeypatch.setattr(results_repository_module.os, "replace", refuse)
+    monkeypatch.setattr(json_file.os, "replace", refuse)
+    monkeypatch.setattr(json_file, "_REPLACE_PAUSES", (0.001,))
 
     assert repository.upsert_result(_result("AP-9", 90)) is False
 
