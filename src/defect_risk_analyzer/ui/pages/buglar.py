@@ -104,7 +104,7 @@ def render_bug_list():
         st.dataframe(
             df,
             column_config=_bug_columns(created=True),
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
     else:
@@ -202,7 +202,7 @@ def render_patterns():
                     st.dataframe(
                         df,
                         column_config=_bug_columns(created=False),
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
 

@@ -55,7 +55,8 @@ raise in the test: it stops the script and AppTest collects it as
 filter on — if the value tests shared that render, one FutureWarning would stop
 the script and erase every value as evidence. Blind spots: streamlit reports
 its own deprecations through logging, not `warnings` (the
-`use_container_width` notice is one), and a warning raised at import time does
+`use_container_width` notice was one; test_no_page_uses_the_width_parameter_
+streamlit_retired reads the source instead), and a warning raised at import time does
 not repeat once its module is imported.
 
 NO NATURAL RED, WITH ONE EXCEPTION. 6D-6a changes no behaviour, so its tests
@@ -832,6 +833,19 @@ def _first_difference(left, right, path="$"):
                 return found
         return None
     return None if left == right else (path, left, right)
+
+
+def test_no_page_uses_the_width_parameter_streamlit_retired():
+    """Streamlit announced the removal of `use_container_width` for after 2025-12-31
+    and logged a line per element on every render. `width="stretch"` replaces it."""
+    package = Path(config.__file__).resolve().parent
+    users = [
+        path.name
+        for path in sorted((package / "ui").rglob("*.py"))
+        if "use_container_width" in path.read_text(encoding="utf-8")
+    ]
+
+    assert users == []
 
 
 def test_only_the_overview_imports_plotly():
