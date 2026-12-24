@@ -20,6 +20,7 @@ check at all. A silent skip would leave the rule unguarded while still showing
 green.
 """
 
+import ast
 import os
 import subprocess
 import sys
@@ -29,6 +30,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CHECK_SCRIPT = REPO_ROOT / "tests" / "tools" / "core_boundary_check.py"
+CORE = REPO_ROOT / "src" / "defect_risk_analyzer" / "core"
 
 
 def _run_check() -> subprocess.CompletedProcess:
@@ -90,3 +92,38 @@ def test_the_blocker_is_actually_active(check_result):
         f"--- stderr ---\n{result.stderr}"
     )
     assert "blocker inert" not in result.stdout
+
+
+def test_core_imports_only_the_standard_library_and_itself():
+    """The other half of the rule, read from the source: core/ holds the pure
+    calculations, so no streamlit, fastapi, chromadb or requests — and no
+    config or adapter either. The subprocess check above blocks only the
+    webhook extra. Imports inside functions count too.
+    """
+    files = sorted(CORE.glob("*.py"))
+    assert "scoring.py" in {path.name for path in files}
+
+    found = set()
+    outside = []
+    for path in files:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                # `from . import x` is core itself, `from ..` is not.
+                inside = "defect_risk_analyzer.core"
+                parent = {0: "", 1: inside, 2: "defect_risk_analyzer"}[node.level]
+                names = [".".join(filter(None, (parent, node.module)))]
+            else:
+                continue
+            for name in names:
+                found.add(name)
+                if (
+                    name.split(".")[0] not in sys.stdlib_module_names
+                    and name != "defect_risk_analyzer.core"
+                    and not name.startswith("defect_risk_analyzer.core.")
+                ):
+                    outside.append(f"{path.name}:{node.lineno} {name}")
+
+    assert "datetime" in found, "nothing was read, so nothing was checked"
+    assert not outside, f"core/ reaches outside itself: {outside}"
