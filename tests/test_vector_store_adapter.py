@@ -48,12 +48,21 @@ class FakeCollection:
     settle either way.
     """
 
-    def __init__(self, name: str, *, lossy: bool = False) -> None:
+    def __init__(self, name: str, *, lossy: bool = False, max_batch_size: int = 5461) -> None:
         self.name = name
         self._lossy = lossy
+        self._max_batch_size = max_batch_size
         self._documents: dict[str, str] = {}
         self._metadatas: dict[str, dict[str, Any]] = {}
         self.calls: list[tuple[str, Any]] = []
+
+    def _refuse_oversized(self, ids: list[str]) -> None:
+        # chromadb 0.6.3 refuses both writes above the limit; get() has none.
+        # Probed against a real client in 6E-3e (5,461 accepted, 5,462 refused).
+        if len(ids) > self._max_batch_size:
+            raise ValueError(
+                f"Batch size {len(ids)} exceeds maximum batch size {self._max_batch_size}"
+            )
 
     def count(self) -> int:
         return len(self._documents)
@@ -85,6 +94,7 @@ class FakeCollection:
             raise ValueError("Non-empty lists are required for ['ids']")
         if len(set(ids)) != len(ids):
             raise ValueError("Expected IDs to be unique")
+        self._refuse_oversized(ids)
 
         self.calls.append(("upsert", list(ids)))
         for key, document, metadata in zip(ids, documents, metadatas, strict=True):
@@ -95,6 +105,7 @@ class FakeCollection:
         # api/types.py:503-504 — an empty list raises rather than deleting all.
         if not ids:
             raise ValueError("Expected IDs to be a non-empty list, got 0 IDs")
+        self._refuse_oversized(ids)
 
         self.calls.append(("delete", list(ids)))
         for key in ids:
@@ -108,22 +119,29 @@ class FakeCollection:
 class FakeClient:
     """In-memory stand-in for chromadb.PersistentClient."""
 
-    def __init__(self, *, lossy: bool = False) -> None:
+    def __init__(self, *, lossy: bool = False, max_batch_size: int = 5461) -> None:
         self._lossy = lossy
+        self._max_batch_size = max_batch_size
         self.collections: dict[str, FakeCollection] = {}
         self.calls: list[tuple[str, str]] = []
+
+    def get_max_batch_size(self) -> int:
+        return self._max_batch_size
+
+    def _new_collection(self, name: str) -> FakeCollection:
+        return FakeCollection(name, lossy=self._lossy, max_batch_size=self._max_batch_size)
 
     def get_or_create_collection(self, name: str, metadata: dict | None = None):
         self.calls.append(("get_or_create_collection", name))
         if name not in self.collections:
-            self.collections[name] = FakeCollection(name, lossy=self._lossy)
+            self.collections[name] = self._new_collection(name)
         return self.collections[name]
 
     def create_collection(self, name: str, metadata: dict | None = None):
         self.calls.append(("create_collection", name))
         if name in self.collections:
             raise ValueError(f"Collection {name} already exists.")
-        self.collections[name] = FakeCollection(name, lossy=self._lossy)
+        self.collections[name] = self._new_collection(name)
         return self.collections[name]
 
     def delete_collection(self, name: str) -> None:
@@ -138,14 +156,16 @@ class FakeClient:
         return [name for name, _ in self.calls]
 
 
-def make_store(tmp_path, *, lossy: bool = False) -> tuple[VectorStore, FakeClient]:
+def make_store(
+    tmp_path, *, lossy: bool = False, max_batch_size: int = 5461
+) -> tuple[VectorStore, FakeClient]:
     """A store wired to a fake client, with no ChromaDB anywhere in reach.
 
     db_path is passed but never used: no code path reaches PersistentClient once
     _client is set.
     """
     store = VectorStore(db_path=tmp_path / "never-created")
-    client = FakeClient(lossy=lossy)
+    client = FakeClient(lossy=lossy, max_batch_size=max_batch_size)
     store._client = client
     return store, client
 
@@ -445,3 +465,92 @@ def test_only_the_changed_bug_is_rewritten(tmp_path, monkeypatch):
 
     assert collection.calls[-1] == ("upsert", ["AP-2"])
     assert store.last_sync.unchanged == 1
+
+
+# =============================================================================
+# 6E-3e — no write is larger than the client accepts
+# =============================================================================
+# Measured on dbd9eab with the real client: 5,462 bugs in one upsert raised
+# ValueError, so the dashboard showed an exception on every page and the API
+# server did not start. delete() has the same limit, get() has none.
+
+LIMIT = 4
+
+
+def _numbered(count: int, start: int = 0) -> list[dict[str, Any]]:
+    return [make_bug(f"AP-{i:03d}") for i in range(start, start + count)]
+
+
+@pytest.mark.parametrize(
+    "count,sizes",
+    [(LIMIT, [4]), (LIMIT + 1, [4, 1]), (2 * LIMIT + 1, [4, 4, 1])],
+    ids=["at-the-limit", "one-over", "more-than-twice"],
+)
+def test_a_large_load_is_written_in_batches(tmp_path, monkeypatch, count, sizes):
+    monkeypatch.setattr(config, "USE_MOCK_DATA", False)
+    store, client = make_store(tmp_path, max_batch_size=LIMIT)
+    bugs = _numbered(count)
+
+    assert store.upsert_bugs(bugs) == count
+
+    collection = client.collections[COLLECTION_LIVE]
+    batches = [ids for name, ids in collection.calls if name == "upsert"]
+    assert [len(ids) for ids in batches] == sizes
+    assert [key for ids in batches for key in ids] == [bug["key"] for bug in bugs]
+    # Each record kept its own text and metadata across the cut.
+    stored = collection.get()
+    assert [m["key"] for m in stored["metadatas"]] == stored["ids"]
+    assert store.last_sync.upsert_ids == [bug["key"] for bug in bugs]
+
+    store.upsert_bugs(bugs)
+    assert store.last_sync.unchanged == count and store.last_sync.upsert_ids == []
+
+
+@pytest.mark.parametrize(
+    "count,sizes",
+    [(LIMIT, [4]), (LIMIT + 1, [4, 1]), (2 * LIMIT + 1, [4, 4, 1])],
+    ids=["at-the-limit", "one-over", "more-than-twice"],
+)
+def test_a_large_cleanup_is_deleted_in_batches_after_every_write(
+    tmp_path, monkeypatch, count, sizes
+):
+    monkeypatch.setattr(config, "USE_MOCK_DATA", False)
+    store, client = make_store(tmp_path, max_batch_size=LIMIT)
+    store.upsert_bugs(_numbered(count))
+    collection = client.collections[COLLECTION_LIVE]
+    collection.calls.clear()
+
+    replacement = _numbered(LIMIT + 1, start=500)
+    store.upsert_bugs(replacement)
+
+    assert [len(ids) for name, ids in collection.calls if name == "delete"] == sizes
+    assert collection.call_names() == ["get", "upsert", "upsert", *["delete"] * len(sizes)]
+    assert collection.get()["ids"] == [bug["key"] for bug in replacement]
+    assert len(store.last_sync.delete_ids) == count
+
+
+def test_a_load_that_stops_between_two_batches_is_finished_by_the_next_sync(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(config, "USE_MOCK_DATA", False)
+    store, client = make_store(tmp_path, max_batch_size=LIMIT)
+    store.upsert_bugs([make_bug("OLD-1")])
+    collection = client.collections[COLLECTION_LIVE]
+    upsert, writes = collection.upsert, []
+
+    def second_write_fails(**kwargs):
+        writes.append(1)
+        if len(writes) == 2:
+            raise RuntimeError("disk full")
+        upsert(**kwargs)
+
+    monkeypatch.setattr(collection, "upsert", second_write_fails)
+    bugs = _numbered(2 * LIMIT)
+    with pytest.raises(RuntimeError, match="disk full"):
+        store.upsert_bugs(bugs)
+    assert "OLD-1" in collection.get()["ids"], "nothing is deleted before every write is done"
+
+    store.upsert_bugs(bugs)
+
+    assert sorted(collection.get()["ids"]) == [bug["key"] for bug in bugs]
+    assert store.last_sync.unchanged == LIMIT, "the first batch was not written again"
