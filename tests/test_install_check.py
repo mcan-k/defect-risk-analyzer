@@ -1,7 +1,9 @@
 """The install check: its workflow, and the parts of its script that need no install."""
 
 import importlib.util
+import io
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -161,6 +163,28 @@ def test_the_program_runs_as_a_new_user(tmp_path):
         "USERPROFILE": str(tmp_path),
         "USE_MOCK_DATA": "True",
     }
+
+
+def test_a_dashboard_that_stops_at_once_is_reported_with_its_log(tmp_path):
+    """Python with an empty stdin exits at once, as a broken `dra` does. The
+    cleanup must not hide that behind an error of its own."""
+    log = tmp_path / "dra.log"
+    with pytest.raises(install_check.CheckFailed, match="did not open the dashboard"):
+        install_check._panel(Path(sys.executable), tmp_path, tmp_path, log)
+
+
+def test_a_log_the_console_cannot_encode_is_still_printed(tmp_path, monkeypatch):
+    console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", console)
+    monkeypatch.setattr(install_check, "REPO_ROOT", tmp_path)
+
+    def broken(root):
+        raise install_check.CheckFailed("ba\u015far\u0131s\u0131z")
+
+    monkeypatch.setattr(install_check, "_install", broken)
+    assert install_check.main() == 1
+    console.flush()
+    assert b"ba?ar?s?z" in console.buffer.getvalue()
 
 
 def test_an_old_build_folder_stops_the_check(tmp_path, monkeypatch, capsys):

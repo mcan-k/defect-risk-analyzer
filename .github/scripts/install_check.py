@@ -22,6 +22,7 @@ dosyası. Yalnız standart kütüphane; pipx, bu betiği koşan Python'da kurulu
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -131,7 +132,9 @@ def _stop(process: subprocess.Popen) -> None:
             ["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True
         )
     else:
-        os.killpg(process.pid, signal.SIGKILL)
+        # Already gone: Linux says "no such process", macOS "not permitted".
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
     process.wait(timeout=30)
 
 
@@ -213,6 +216,8 @@ def _panel(dra: Path, home: Path, cwd: Path, log_file: Path) -> None:
 
 
 def main() -> int:
+    # The program's log can hold letters the runner's console encoding lacks.
+    sys.stdout.reconfigure(errors="replace")
     if (REPO_ROOT / "build").exists():
         print("build/ exists: its old files would go into the wheel. Use a clean copy.")
         return 2
