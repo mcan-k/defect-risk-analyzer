@@ -278,6 +278,8 @@ def test_hitting_the_page_cap_is_flagged_and_logged(two_page_cap, caplog):
     assert len(warnings) == 1
     assert "page cap reached" in warnings[0].getMessage()
     assert "2 bugs fetched" in warnings[0].getMessage()
+    # The query is fixed in the client: there is no JQL a user could narrow.
+    assert "JQL" not in warnings[0].getMessage()
 
 
 def test_a_last_page_exactly_at_the_cap_is_not_flagged(two_page_cap, caplog):

@@ -266,7 +266,7 @@ class JiraClient:
             truncated = True
             logger.warning(
                 "Jira page cap reached: %d pages of %d issues; %d bugs fetched and older "
-                "issues left out. Narrow the JQL.",
+                "issues left out.",
                 self.MAX_PAGES, max_results, len(all_bugs),
             )
 
