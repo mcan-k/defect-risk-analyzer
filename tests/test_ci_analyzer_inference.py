@@ -559,7 +559,7 @@ def test_extract_changed_files_on_empty_input():
 #                    recursive before 3.13 (it behaves like "*").
 #   PurePath.full_match / glob.translate
 #                    exactly the semantics wanted, but Python 3.13+. This
-#                    project is ">=3.11" and both workflows pin 3.11.
+#                    project is ">=3.11,<3.12" and both workflows pin 3.11.
 #
 # So the semantics are defined here rather than inherited, and these tests are
 # the definition. Paths are matched as raw strings: git emits POSIX separators

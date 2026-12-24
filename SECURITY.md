@@ -7,9 +7,9 @@
 Credentials are the Jira API token, the LLM provider key (Groq or OpenAI) and
 the webhook server's own `API_KEY`. Everything else in `.env` is a setting.
 
-**Where they live.** On a desktop install with the `desktop` extra
-(`pip install -e ".[desktop]"`), they are stored in the operating system's
-credential store through `keyring`. Without that extra — and in Docker and in
+**Where they live.** On a desktop install with the `desktop` extra, they
+are stored in the operating system's credential store through `keyring`
+(`pip install -e ".[desktop]" -c .github/constraints/ci-linux-py311.txt`). Without that extra — and in Docker and in
 CI — they stay in `.env` in plain text. The Settings page states which of the
 two your install is actually using, and names the resolved backend. It is
 reported rather than assumed: `PYTHON_KEYRING_BACKEND` and `keyringrc.cfg` can
@@ -142,8 +142,9 @@ disk in plain text.
 
 The runtime files under `data/` — including `analysis_results.json` — are
 excluded from git and from the Docker build context by name. Under Docker they
-live in the `app-data` volume, which both services share. `data/sample_bugs.json`
-is deliberately committed; it is demo data about a fictional product.
+live in the `app-data` volume, which both services share. The two files under
+`src/defect_risk_analyzer/sample_data/` are deliberately committed; they are demo
+data about a fictional product.
 
 ### Logging
 

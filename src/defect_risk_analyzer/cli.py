@@ -6,7 +6,7 @@ analysis engine runs inside that process and needs no server.
 The FastAPI service is optional and only needed for the Jira webhook and
 external integrations. It ships as a separate extra and is started on its own:
 
-    pip install -e ".[webhook]"
+    pip install -e ".[webhook]" -c .github/constraints/ci-linux-py311.txt
     uvicorn defect_risk_analyzer.api:app --port 8000
 """
 
@@ -44,8 +44,8 @@ def _address_flag() -> list[str]:
 def main() -> int:
     """Launch the Streamlit dashboard and return its exit code."""
     # Needed for STREAMLIT_PORT, and for a STREAMLIT_SERVER_ADDRESS written in
-    # .env; the dashboard process runs init() again itself.
-    config.init()
+    # .env; the dashboard process runs init() again itself, and gives the warning.
+    config.init(warn_about_cwd=False)
 
     dashboard = Path(__file__).resolve().parent / "ui" / "app.py"
 
@@ -65,6 +65,10 @@ def main() -> int:
             # file is silent. Without this flag the built-in pages/ navigation
             # appears above the one render_nav() draws, and the user gets two.
             "--client.showSidebarNavigation=false",
+            # On a machine that never ran Streamlit, `streamlit run` first asks
+            # for an e-mail address and waits: `dra` looked frozen until Enter
+            # was pressed. This only drops the question; the browser still opens.
+            "--server.showEmailPrompt=false",
             *_address_flag(),
         ]
     )

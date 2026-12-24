@@ -1,8 +1,7 @@
 # =============================================================================
 # Predictive Defect Analysis Engine — Packaging (PEP 621)
 # =============================================================================
-# Install for development:  pip install -e .
-# Install dev tooling:      pip install -r requirements-dev.txt
+# How to install: README.md, "Quick Start" and "Development".
 #
 # Runtime dependencies are NOT duplicated here — they are read dynamically
 # from requirements.txt, which stays the single source of truth. The optional
@@ -18,7 +17,11 @@ build-backend = "setuptools.build_meta"
 name = "defect-risk-analyzer"
 description = "AI-powered Jira defect risk prediction using RAG and ISTQB principles."
 readme = "README.md"
-requires-python = ">=3.11"
+# Only 3.11 in v1.0 (user decision, 2026-12-24). chromadb 0.6.3 pins
+# chroma-hnswlib 0.7.6, whose newest prebuilt wheel is cp311 on Windows and
+# cp312 on Linux and macOS: on a newer Python the install ends in a C++ build.
+# Newer versions come with chromadb 1.x, in v1.1.
+requires-python = ">=3.11,<3.12"
 license = "MIT"
 authors = [{ name = "Mustafa Can" }]
 keywords = ["jira", "qa", "testing", "risk-analysis", "istqb", "rag", "llm"]
@@ -48,9 +51,9 @@ desktop = { file = ["requirements-desktop.txt"] }
 [tool.setuptools.packages.find]
 where = ["src"]
 
-# ui/locales/ holds the message catalogs. It is NOT a package — no __init__.py —
-# so packages.find never sees it, and the files reach a wheel only as package
-# data.
+# ui/locales/ holds the message catalogs, sample_data/ the demo bugs. Neither is
+# a package — no __init__.py — so packages.find never sees them, and the files
+# reach a wheel only as package data.
 #
 # MEASURED, and not what was expected: with setuptools 84.0.0 in the isolated
 # build environment, both locale files land in the wheel with AND without this
@@ -68,6 +71,7 @@ where = ["src"]
 # delete `build/` first, or a stale tree makes the check pass for free. See
 # docs/KNOWN-DEBT.md, "Paket verisi wheel'e giriyor mu — testle görülemeyen sınıf".
 [tool.setuptools.package-data]
+"defect_risk_analyzer" = ["sample_data/*.json"]
 "defect_risk_analyzer.ui" = ["locales/*.json"]
 
 # =============================================================================

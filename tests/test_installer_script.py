@@ -23,8 +23,17 @@ duplicates get generated in the first place.
 Structural, not textual: the lines are parsed for a `>>` redirection and its
 target, rather than searched for a phrase. Comparing against rendered text has
 produced three wrong answers in this project already.
+
+PYTHON 3.11 ONLY (Faz 7a, user decision 2026-12-24). A second rule, for the
+first install: the launcher looks for a Python 3.11, and without one it stops
+before anything is installed. The machine this was written on is the case it
+exists for: `python` on PATH was 3.14, and 3.11 was there only through `py`.
+These tests read the file. What cmd does with it, with LF and CRLF line endings
+alike, was measured by hand on Windows; CI has no cmd.
 """
 
+import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -72,3 +81,79 @@ def test_t14_the_launcher_never_appends_to_env(batch_file):
         "the launcher appends to .env, which is how a duplicated key is born: "
         f"{offenders}"
     )
+
+
+# ---------------------------------------------------------------------------
+# The first install: Python 3.11, or nothing
+# ---------------------------------------------------------------------------
+
+NO_VENV_YET = 'if not exist ".venv\\Scripts\\activate.bat" '
+
+
+def _launcher_blocks() -> list[str]:
+    """BASLAT.bat's top-level commands, a parenthesised block being one of them."""
+    text = (REPO_ROOT / "BASLAT.bat").read_text(encoding="utf-8")
+    blocks: list[str] = []
+    depth = 0
+    for line in text.splitlines():
+        if not line.strip() or line.strip().upper().startswith("REM"):
+            continue
+        if depth:
+            blocks[-1] += "\n" + line
+        else:
+            blocks.append(line)
+        if line.strip().startswith(")"):
+            depth -= 1
+        if line.rstrip().endswith("("):
+            depth += 1
+    return blocks
+
+
+def _index(blocks: list[str], needle: str) -> int:
+    found = [i for i, block in enumerate(blocks) if needle in block]
+    assert len(found) == 1, f"{needle!r} is in {len(found)} blocks of BASLAT.bat"
+    return found[0]
+
+
+def test_the_package_and_the_workflows_agree_on_python_3_11():
+    data = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert data["project"]["requires-python"] == ">=3.11,<3.12"
+
+    workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml"))
+    versions = {
+        version
+        for path in workflows
+        for version in re.findall(r'python-version: "([^"]+)"', path.read_text(encoding="utf-8"))
+    }
+    assert versions == {"3.11"}
+
+
+def test_the_launcher_asks_py_first_and_checks_the_version_of_python():
+    blocks = _launcher_blocks()
+    launcher = _index(blocks, 'set "PY311=py -3.11"')
+    path_python = _index(blocks, 'set "PY311=python"')
+
+    assert launcher < path_python
+    assert "py -3.11 --version" in blocks[launcher]
+    assert "if not defined PY311" in blocks[path_python]
+    assert "sys.version_info[:2] != (3, 11)" in blocks[path_python]
+
+
+def test_without_python_3_11_the_launcher_stops_before_it_installs():
+    blocks = _launcher_blocks()
+    stop = _index(blocks, "Python 3.11 bulunamadi")
+    install = _index(blocks, "-m venv .venv")
+
+    assert _index(blocks, 'set "PY311=python"') < stop < install
+    assert blocks[stop].startswith(NO_VENV_YET + "if not defined PY311 (")
+    assert "https://www.python.org/downloads/release/python-3119/" in blocks[stop]
+    assert blocks[stop].splitlines()[-2:] == ["    exit /b 1", ")"]
+    assert "%PY311% -m venv .venv" in blocks[install]
+
+
+def test_an_existing_venv_is_not_checked():
+    """Every step of the search is skipped, so an install that works keeps working."""
+    searching = [b for b in _launcher_blocks() if "PY311" in b and b != 'set "PY311="']
+
+    assert len(searching) == 4
+    assert all(block.startswith(NO_VENV_YET) for block in searching), searching

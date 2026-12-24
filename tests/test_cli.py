@@ -57,12 +57,14 @@ class _Launch:
 
     def __init__(self):
         self.inits = 0
+        self.init_options: dict = {}
         self.calls: list[tuple[tuple, dict]] = []
         self.exit_code = 0
         self.init_error: BaseException | None = None
 
     def init(self, *args, **kwargs):
         self.inits += 1
+        self.init_options = kwargs
         if self.init_error is not None:
             raise self.init_error
         config.STREAMLIT_PORT = PORT_FROM_ENV
@@ -138,6 +140,7 @@ def test_main_starts_streamlit_with_this_exact_command(launch):
                     "--server.port",
                     str(PORT_FROM_ENV),
                     "--client.showSidebarNavigation=false",
+                    "--server.showEmailPrompt=false",
                     THIS_MACHINE,
                 ],
             ),
@@ -159,6 +162,14 @@ def test_the_dashboard_path_is_absolute_and_does_not_depend_on_the_working_direc
     assert dashboard.is_absolute()
     assert dashboard.is_file()
     assert dashboard == _packaged_dashboard()
+
+
+def test_the_email_flag_names_an_option_streamlit_has():
+    """Streamlit stops on a flag it does not know, and `dra` with it. True is the
+    default the flag is there to change."""
+    option = streamlit_config._config_options_template["server.showEmailPrompt"]
+
+    assert option.default_val is True
 
 
 @pytest.mark.parametrize("code", [0, 3])
@@ -205,6 +216,13 @@ def _address_arguments(launch) -> list[str]:
     return [a for a in args[0] if "server.address" in a]
 
 
+def test_the_warning_about_files_left_behind_is_left_to_the_dashboard(launch):
+    """Both processes run `init()`; with the warning in both, the user reads it twice."""
+    cli.main()
+
+    assert launch.init_options == {"warn_about_cwd": False}
+
+
 def test_an_address_in_the_environment_is_left_to_streamlit(launch, monkeypatch):
     """A flag would beat the variable, so none is passed."""
     monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
@@ -218,8 +236,8 @@ def test_an_address_that_arrives_with_the_env_file_is_left_to_streamlit(launch, 
     """`config.init()` copies `.env` into the environment; the choice is read after it."""
     read_env = config.init
 
-    def init_with_address():
-        read_env()
+    def init_with_address(**kwargs):
+        read_env(**kwargs)
         monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
 
     monkeypatch.setattr(config, "init", init_with_address)

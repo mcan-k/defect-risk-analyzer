@@ -23,7 +23,7 @@ import pytest
 from defect_risk_analyzer.anonymizer import _RULES, DataAnonymizer
 from defect_risk_analyzer.ui import i18n
 
-SAMPLES = Path(__file__).resolve().parents[1] / "data"
+SAMPLES = Path(__file__).resolve().parents[1] / "src" / "defect_risk_analyzer" / "sample_data"
 PIECES = ("Qx7Lm2Vt", "9Rk4Zp8W", "d3Hs6Yb1")
 RUN = "".join(PIECES)
 SHORT = "Gizli" + "9x7Q"

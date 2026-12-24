@@ -43,9 +43,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 _SANDBOX = Path(tempfile.mkdtemp(prefix="dra-tests-"))
 os.environ["DRA_BASE_DIR"] = str(_SANDBOX)
 
-# The real sample data, read from the repo rather than through config: the line
-# above has just pointed config.SAMPLE_BUGS_FILE at the empty sandbox.
-SAMPLE_BUGS = REPO_ROOT / "data" / "sample_bugs.json"
+# The real sample data. It ships inside the package, so config.SAMPLE_BUGS_FILE
+# names this same committed file, sandbox or not: a test may read it, never
+# write or delete it.
+SAMPLE_BUGS = REPO_ROOT / "src" / "defect_risk_analyzer" / "sample_data" / "sample_bugs.json"
 
 # Repo paths that must never be created or modified by a test run: the
 # dashboard's index and the API server's.

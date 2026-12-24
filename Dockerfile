@@ -38,12 +38,16 @@ ARG INSTALL_WEBHOOK=true
 # them and put older pinned builds back. One call, one resolution, each
 # package installed once — and a genuine conflict fails the build instead of
 # silently downgrading.
-COPY requirements.txt requirements-webhook.txt ./
+#
+# `-c` holds every transitive package to the version CI tests, so an image built
+# months from now installs what was tested. .dockerignore lets this one file of
+# .github/ into the build context.
+COPY requirements.txt requirements-webhook.txt .github/constraints/ci-linux-py311.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
     if [ "$INSTALL_WEBHOOK" = "true" ]; then \
-        pip install --no-cache-dir -r requirements.txt -r requirements-webhook.txt; \
+        pip install --no-cache-dir -r requirements.txt -r requirements-webhook.txt -c ci-linux-py311.txt; \
     else \
-        pip install --no-cache-dir -r requirements.txt; \
+        pip install --no-cache-dir -r requirements.txt -c ci-linux-py311.txt; \
     fi
 
 # Copy application code

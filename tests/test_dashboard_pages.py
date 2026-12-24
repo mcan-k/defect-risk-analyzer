@@ -38,7 +38,6 @@ both fixed by the fixture below:
 import ast
 import json
 import os
-import shutil
 from pathlib import Path
 
 import pytest
@@ -247,7 +246,7 @@ class StubVectorStore:
 
 
 @pytest.fixture(scope="module", autouse=True)
-def dashboard_env(sandbox_dir, sample_bugs_path):
+def dashboard_env(sandbox_dir):
     """Mock mode, sandboxed paths, and no ChromaDB.
 
     Module-scoped because it is shared by every page test; monkeypatch is
@@ -262,16 +261,8 @@ def dashboard_env(sandbox_dir, sample_bugs_path):
     # environment. ENV_FILE already points into the sandbox.
     config.ENV_FILE.write_text(CONFIGURED_ENV, encoding="utf-8")
 
-    # Mock mode loads config.SAMPLE_BUGS_FILE, which the sandbox redirected.
+    # Mock mode loads the demo bugs that ship with the package, both languages.
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(sample_bugs_path, config.SAMPLE_BUGS_FILE)
-    # Both demo sets, so config.sample_bugs_file() has a real choice to make —
-    # without the English one the language walk below would "pass" on the
-    # Turkish fallback and prove nothing. Copied per module rather than once
-    # per session on purpose: test_sample_data_parity.py unlinks the English
-    # file to exercise that fallback and does not put it back, and the two
-    # share a single sandbox.
-    shutil.copyfile(sample_bugs_path.parent / "sample_bugs_en.json", config.SAMPLE_BUGS_EN_FILE)
 
     # Let bootstrap's config.init() actually run and read the file above.
     mp.setattr(config, "_initialized", False)
