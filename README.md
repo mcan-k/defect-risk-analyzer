@@ -79,6 +79,9 @@ dra
 ```
 
 The `-c` file holds every package to the version this project is tested with.
+On a Mac with an Intel processor, or with macOS 13 or older, leave out the
+`--pip-args="..."` part: one of the pinned packages has no build for them.
+
 Settings and data are kept in `.defect-risk-analyzer` in your home folder.
 
 ### Option B: Windows, from a downloaded copy
@@ -89,7 +92,7 @@ git clone https://github.com/mcan-k/defect-risk-analyzer.git
 cd defect-risk-analyzer
 
 # 2. Start the application
-BASLAT.bat
+.\BASLAT.bat
 ```
 
 `BASLAT.bat` does everything in one step: on first run it finds Python 3.11, creates the virtual environment, installs dependencies, and prepares the `.env` file; on every run it starts the dashboard, then opens your browser.

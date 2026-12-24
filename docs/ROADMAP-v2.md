@@ -107,6 +107,10 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
       gerçekten çalıştırıldığına dair kanıt bulunamadı;
       `tests/test_installer_script.py` dosyayı yalnız okuyor. Sahibi **Faz 7**
       (kurulum; temiz makinede "5 dakikada çalıştır" denemesi).)*
+      *2026-12-25 (Faz 7a):* `BASLAT.bat` baştan sona çalıştırıldı (KD, "Faz 7a:
+      kurulum ve açılış ölçümü"). Kutu açık kaldı: aynı PR Dockerfile'ın
+      kurulum satırlarını değiştirdi ve Docker motoru kapalı olduğu için imaj
+      yeniden kurulmadı.
 
 ### Faz 2 — Servis katmanı (1-2 gün)
 Projenin en kritik adımı. `ui/` ile `server/` arasındaki HTTP bağımlılığı burada ölür.
@@ -1324,32 +1328,31 @@ Kurulum ölçümünden 59 ve 60 eklendi. Numaralar değişmedi, kalan 50 madde.
 Aynı PR listede olmayan iki kusuru da kapattı: panelin ağa açık olması
 (`3e8c204`) ve taze kurulumun çökmesi (`c7127b6`).
 
-**7a'nın 2. PR'ında verilecek kurulum kararları** (ölçümler: KD, "Faz 7a:
-kurulum ve açılış ölçümü"): desteklenecek kurulum yolu (4), proje klasörü yokken
-veri dizininin yeri ve bunun yeni bağımlılık isteyip istemediği (3), örnek
-verinin pakete girmesi (59), kısıt dosyasının kullanıcı kurulumunda kullanılması
-(4), Streamlit'in e-posta sorusu (60).
+*2026-12-24, 7a'nın 2. PR'ı (kurulum):* 3, 4, 7, 9, 10, 11, 59 ve 60 kapandı;
+kalan 42 madde. Kararlar `DECISIONS.md`'de, ölçümler KD, "Faz 7a: kurulum ve
+açılış ölçümü"nde. 5 ve 8, `install-check.yml` PR'da üç işletim sisteminde yeşil
+olunca kapanır.
 
-**Güvenlik ve doğru çalışma** (13 açık)
+**Güvenlik ve doğru çalışma** (5 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
 | 1 | ~~`python -m defect_risk_analyzer.api`, `.env`'deki `API_HOST` ve `API_PORT`'u okumuyor ve sunucuyu `0.0.0.0`'da, yani bütün ağ arayüzlerinde açıyor. **İlk sırada**, README'nin başlatma yönergesiyle birlikte~~ — **kapandı** (`576fc84`, 2026-12-24) | KD, "6E-2 PR18 HTTP testlerinde ölçülen kusurlar" |
 | 2 | ~~Sayı olmayan `GROQ_SLEEP` ayar yenilemeyi yarıda bırakıyor; sunucu da açılmıyor~~ — **kapandı** (`2408b56`, 2026-12-24) | KD, aynı bölüm |
-| 3 | Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor — **7a'nın 2. PR'ı** | KD, "`_resolve_base_dir()` cwd fallback" |
-| 4 | Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
+| 3 | ~~Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor~~ — **kapandı** (`4d2946b`, 2026-12-24) | KD, "`_resolve_base_dir()` cwd fallback" |
+| 4 | ~~Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor~~ — **kapandı** (karar ve `32dbcc3`, 2026-12-24) | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
 | 5 | Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
 | 6 | `desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
-| 7 | `BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı) | Faz 1, açık kutu |
+| 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları ölçülmedi, 2026-12-25) | Faz 1, açık kutu |
 | 8 | Windows, macOS ve Linux'ta çalıştığı | Kalite kontrol listesi |
-| 9 | Hiçbir `.bat` dosyasına bağımlı olmadığı | Kalite kontrol listesi |
-| 10 | README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
-| 11 | `requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
+| 9 | ~~Hiçbir `.bat` dosyasına bağımlı olmadığı~~ — **kapandı** (pipx kurulumu `.bat`'sız çalıştı, 2026-12-24) | Kalite kontrol listesi |
+| 10 | ~~README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
+| 11 | ~~`requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
 | 12 | OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
 | 13 | Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı | Kalite kontrol listesi |
 | 16 | ~~İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor~~ — **kapandı** (`fc0958c`, 2026-12-24) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
-| 59 | Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş — **7a'nın 2. PR'ı** | KD, "Faz 7a: kurulum ve açılış ölçümü" |
-| 60 | `dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor — **7a'nın 2. PR'ı** | KD, aynı bölüm |
+| 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
+| 60 | ~~`dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor~~ — **kapandı** (`b6f2c71`, 2026-12-24) | KD, aynı bölüm |
 
 **Vitrin** (10)
 
@@ -1476,7 +1479,8 @@ verinin pakete girmesi (59), kısıt dosyasının kullanıcı kurulumunda kullan
       `dra` yolunu tarif ediyor. İkisi farklı kurulum yolları, ve `pipx`
       üzerinden bir extra'nın nasıl kurulacağı bugün ölçülmedi. Hangisinin —
       ya da ikisinin de — deneneceği o zaman kararlaşır; aşağıdaki taşıma
-      gözlemleri seçilen yola bağlı değil.
+      gözlemleri seçilen yola bağlı değil. *2026-12-24:* ana yol pipx
+      oldu; ekin oraya nasıl kurulacağı yine ölçülmedi.
 
       **Sıra sözleşmedir**: store'a yaz → geri oku ve doğrula → `.env`'i
       boşalt. Bu yüzden ikinci gözlem birincisi olmadan hiçbir şey söylemez —
@@ -1517,7 +1521,11 @@ verinin pakete girmesi (59), kısıt dosyasının kullanıcı kurulumunda kullan
 
 - [ ] Temiz bir makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard
 - [ ] Windows, macOS, Linux üçünde de çalışıyor
-- [ ] Hiçbir `.bat` dosyasına bağımlılık yok
+- [x] Hiçbir `.bat` dosyasına bağımlılık yok
+      *(2026-12-24: pipx, elle kurulum ve Docker yolu hiçbir `.bat` dosyası
+      çağırmıyor; `.bat` adları yalnız belgelerde, yorumlarda ve kendi
+      testlerinde geçiyor. pipx yolu `.github/scripts/install_check.py` ile
+      baştan sona koştu.)*
 - [ ] README'deki her komut gerçekten çalışıyor
 - [ ] Her rozetin arkasında gerçek bir CI çalışması var
 - [ ] Yapılandırılmış kimlik bilgileri masaüstü kurulumunda keyring'de; keyring

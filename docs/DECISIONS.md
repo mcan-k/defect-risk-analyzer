@@ -450,6 +450,19 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - **`tokenizers` pini 7a'nın 1. PR'ında** · 2026-12-24 · Taze kurulumun çökmesi
   durma kuralına girer (ana işlev çalışmıyor), 2. PR'a bırakılmaz. Zaten dolaylı
   kurulan bir paket olduğu için yeni bağımlılık sayılmaz.
+- **Kurulum: 7a'nın 2. PR'ı** · 2026-12-24
+  - Ana dağıtım `pipx install` + `dra`, ikincil Docker (ROADMAP'in dağıtım
+    satırı onaylandı). Geliştirici yolu editable kurulum; `BASLAT.bat` depoyu
+    indiren Windows kullanıcısı için kalır.
+  - **1a** v1.0 yalnız Python 3.11'i destekler; 3.12 ve sonrası chromadb 1.x
+    ile, v1.1'de.
+  - **2a** Proje klasörü yokken veri ve `.env`, kullanıcı klasöründeki
+    `.defect-risk-analyzer` altında durur. Yeni bağımlılık yok (`platformdirs`
+    alınmadı); `DRA_BASE_DIR` ve proje klasörü kuralları önce gelir.
+  - **3a** Zorunlu olmayan bir kurulum denetimi iş akışı (Windows, macOS,
+    Linux). Mevcut iş akışları ve zorunlu kontroller değişmez.
+  - **4** Örnek veri pakete girer; `dra` Streamlit'in e-posta sorusunu kapatır;
+    belgelenen kurulum komutları CI'ın kısıt dosyasını kullanır.
 
 ## Açık sorular
 

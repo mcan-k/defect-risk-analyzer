@@ -49,6 +49,13 @@ bilinçli sınırlar.
 
 ## `_resolve_base_dir()` cwd fallback
 
+> **Kapandı (Faz 7a, `4d2946b`, 2026-12-24).** Üçüncü kural artık kullanıcı
+> klasöründeki `.defect-risk-analyzer`; `platformdirs` alınmadı (karar 2a).
+> `dra` hangi klasörden açılırsa açılsın aynı veriyi kullanır. Eski kurulumun
+> çalıştırılan klasörde bıraktığı `.env` ve `data/` taşınmaz, bir uyarı yerini
+> söyler. `module-map.json` orada da yok; hata mesajı `DRA_BASE_DIR`'i söylüyor.
+> Aşağısı kapanmadan önceki kayıt.
+
 **Where:** [`src/defect_risk_analyzer/config.py`](../src/defect_risk_analyzer/config.py)
 
 `_resolve_base_dir()` cwd fallback'i, ileride pipx/wheel kurulumunda veri
@@ -821,6 +828,9 @@ zaten oradadır; eksiklik yalnız kurulmuş bir wheel'de ortaya çıkar ve orada
 ve `data/sample_bugs*.json` — ikisi de `src/` dışında, wheel'e **hiç** girmiyor,
 `config` onları `BASE_DIR` üzerinden diskten okuyor. Bu bilinçli
 (`_resolve_base_dir()` girdisine bakınız) ama aynı görünmezliği paylaşıyor.
+*2026-12-24 (Faz 7a, `cca9457`):* örnek veri artık paketin içinde
+(`sample_data/`) ve wheel'e giriyor. Sınıfı artık `install-check.yml` görüyor:
+kurulmuş programı depo dışından çalıştırıyor. `module-map.json` dışarıda kaldı.
 
 **Planned fix:** yok. Doğrulama yöntemi kayıt altında: wheel kurup içeriğini
 listelemek, ve **önce `build/` silmek** — bayat bir ağaç kontrolü bedavaya
@@ -1810,7 +1820,7 @@ gözlendi.
 |---|---|
 | ~~`streamlit` donmuş durumda~~ — **6D-4a'da kapandı**: pin 1.63.0, `ignore` girdisi ve bekçi tablosu satırı silindi, 40 advisory kaydı kapandı | — |
 | ~~`chromadb` tümüyle donmuş durumda~~ — **6D-4b'de daraltıldı**: pin 0.6.3, `ignore` artık yalnız `>=1.0.0`, yani 0.6.x yama güncellemeleri akmaya devam ediyor | — |
-| `chromadb` **1.x hattı** ertelenmiş durumda ve o hattaki bir CVE için PR açılmaz | Tetikleyici: **CVE-2026-45829 için bir düzeltme yayınlandığında.** ~~mekanik biçimi 6D-4d'nin haftalık workflow'u: `pip-audit -r` ile `chromadb>=1.0.0` taranır ve GHSA-f4j7-r4q5-qw2c raporlanmayı bıraktığında **öteki üçü hâlâ raporlanıyorsa** kırmızı verir. İki koşul birlikte, çünkü boş sonuç iyi haber değil bozuk taramadır~~ — **6D-4d-3'te değişti (2026-10-07):** "öteki üçü" şartı asıl olayı sessizce "sonuçsuz"a çevirecekti. Dört advisory'nin dördü de kapalı aralıklı, `last_affected: 1.5.9` (OSV, 2026-10-07; 45829 `introduced 1.0.0`, 45830 ve 45833 `0.4.17`, 45831 `0.5.0`); yeni bir 1.x sürümünde dördü birden görünmeyebilir. Yerine pozitif kontrol: [`chromadb-1x-watch.yml`](../.github/workflows/chromadb-1x-watch.yml) her Çarşamba iki tarama yapar, kontrol (`chromadb==` sabit bir sürüm; tek yeri izleyici betiği) ve hedef (`chromadb>=1.0.0`). **Kırmızı "iş var"** = kontrol 45829'u raporluyor, hedef raporlamıyor → bu girdi silinir, ~~6D-5 başlar~~ **6D-5 (v1.1)** başlar. Bozuk tarama kendi başlığıyla kırmızı ("izleyici bozuk"). Ayrıntı: "Faz 6D-4d-3 eki". **6D-5 v1.1'e taşındı (kullanıcı kararı, 2026-10-10):** v1.0 chromadb 0.6.3 ile çıkar; izleyici 1.x için uyarmaya devam eder, kırmızı "iş var" 6D-5'i v1.1 kapsamında başlatır. **`tokenizers` pini de bu geçişe bağlı (Faz 7a, 2026-12-24):** 1.x'e geçerken `requirements.txt`'teki `tokenizers==0.23.3`, `dependabot.yml`'deki `tokenizers` girdisi ve `tests/test_dependency_pins.py`'deki iki testi birlikte kalkar |
+| `chromadb` **1.x hattı** ertelenmiş durumda ve o hattaki bir CVE için PR açılmaz | Tetikleyici: **CVE-2026-45829 için bir düzeltme yayınlandığında.** ~~mekanik biçimi 6D-4d'nin haftalık workflow'u: `pip-audit -r` ile `chromadb>=1.0.0` taranır ve GHSA-f4j7-r4q5-qw2c raporlanmayı bıraktığında **öteki üçü hâlâ raporlanıyorsa** kırmızı verir. İki koşul birlikte, çünkü boş sonuç iyi haber değil bozuk taramadır~~ — **6D-4d-3'te değişti (2026-10-07):** "öteki üçü" şartı asıl olayı sessizce "sonuçsuz"a çevirecekti. Dört advisory'nin dördü de kapalı aralıklı, `last_affected: 1.5.9` (OSV, 2026-10-07; 45829 `introduced 1.0.0`, 45830 ve 45833 `0.4.17`, 45831 `0.5.0`); yeni bir 1.x sürümünde dördü birden görünmeyebilir. Yerine pozitif kontrol: [`chromadb-1x-watch.yml`](../.github/workflows/chromadb-1x-watch.yml) her Çarşamba iki tarama yapar, kontrol (`chromadb==` sabit bir sürüm; tek yeri izleyici betiği) ve hedef (`chromadb>=1.0.0`). **Kırmızı "iş var"** = kontrol 45829'u raporluyor, hedef raporlamıyor → bu girdi silinir, ~~6D-5 başlar~~ **6D-5 (v1.1)** başlar. Bozuk tarama kendi başlığıyla kırmızı ("izleyici bozuk"). Ayrıntı: "Faz 6D-4d-3 eki". **6D-5 v1.1'e taşındı (kullanıcı kararı, 2026-10-10):** v1.0 chromadb 0.6.3 ile çıkar; izleyici 1.x için uyarmaya devam eder, kırmızı "iş var" 6D-5'i v1.1 kapsamında başlatır. **`tokenizers` pini de bu geçişe bağlı (Faz 7a, 2026-12-24):** 1.x'e geçerken `requirements.txt`'teki `tokenizers==0.23.3`, `dependabot.yml`'deki `tokenizers` girdisi ve `tests/test_dependency_pins.py`'deki iki testi birlikte kalkar. **Python 3.12 ve sonrası da bu geçişle, v1.1'de (kullanıcı kararı 1a, 2026-12-24):** chromadb 0.6.3 `chroma-hnswlib==0.7.6` istiyor ve onun hazır paketi Windows'ta en çok 3.11, Linux ve macOS'ta 3.12 için var; `requires-python` bu yüzden `>=3.11,<3.12` |
 | **CVE-2026-45830** (GHSA-2wm9-hf6c-p5cr), HIGH — tenant yetkilendirme doğrulaması yok; kimlikli her kullanıcı her tenant'ın koleksiyonunu okuyup yazabiliyor. 0.5.23, 0.6.3 ve 1.5.9'un **üçünde de açık**, düzeltme yayınlanmamış. Bu depoda erişilemez: sunucu hiç ayağa kalkmıyor, yalnız `PersistentClient` var | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** — `last_affected` bugün 1.5.9 |
 | **CVE-2026-45833** (GHSA-36p7-vc44-83pf), CRITICAL — kimlikli kod enjeksiyonu, `trust_remote_code` taşıyan bir koleksiyon güncellemesiyle, UPDATE_COLLECTION izni gerekiyor. Üç sürümde de açık, düzeltme yok. 45829'dan farkı kimlik gerektirmesi. Bu depoda erişilemez (2026-10-11'de eklendi): istek koleksiyon güncellemesini alan bir chromadb sunucusuna gelmeli, ve bu depo sunucu çalıştırmıyor — chromadb'ye tek bağlantı `adapters/vector_store.py:274`'teki `chromadb.PersistentClient`; `Dockerfile` ve `docker-compose.yml` yalnız dashboard'u ve `defect_risk_analyzer.api`'yi başlatıyor; `sys.modules`'te server/web modülü yok (6D-4b'de ölçüldü, yukarıdaki bölüm) | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** |
 | **CVE-2026-45831** (GHSA-xph7-9rjv-w5fr), HIGH — `SimpleRBACAuthorizationProvider` izni doğruluyor ama hangi tenant/db/koleksiyona ait olduğunu kontrol etmiyor. `>=0.5.0`, düzeltme yok. Bu depo hiçbir auth provider yapılandırmıyor | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** |
@@ -1852,6 +1862,11 @@ düzeltme sağladı.
 ---
 
 ## `pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor
+
+> **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24).** Yeniden ölçüldü (pip 24.0,
+> cp1254): `requirements-dev.txt` artık okunuyordu, düşen dosya
+> `requirements-webhook.txt`'ti. Dört dosya da ASCII'ye çevrildi; aşağıdaki
+> tetikleyici 0 dönüyor ve `tests/test_install_commands.py` tutuyor.
 
 **Where:** [`requirements-dev.txt`](../requirements-dev.txt) — Faz 6D-3a'nın
 Türkçe gerekçe yorumu
@@ -1932,6 +1947,11 @@ blok metnini görmüyor.
 ---
 
 ## Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor — README'nin adımı yetersiz
+
+> **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24).** README'nin komutları kısıt
+> dosyasıyla kuruyor, dosya da dolaylı paketleri tam sürüme sabitliyor. Ölçüldü:
+> `pillow` 12.3.0 kurulu bir ortamda kısıtsız komut `pillow`'a dokunmuyor,
+> kısıtlı komut 13.0.0'a yükseltiyor.
 
 **Where:** [`README.md`](../README.md) Development bölümü (`pip install -r
 requirements-dev.txt`), bekçisi **yok**
@@ -3349,7 +3369,7 @@ gözlenir.
 
 | Borç | İşaret |
 |---|---|
-| Yerel kurulum kısıt kullanmıyor: `Dockerfile`, `BASLAT.bat` ve README'nin komutları dolaylı paketleri serbest çözüyor; CI'ın denetlediği küme kullanıcının kurduğu küme değil. Bedeli ilk kez 2026-12-15'te ödendi (`tokenizers` 1.0.0; aşağıda, "Faz 7a: kurulum ve açılış ölçümü") | Sahibi **Faz 7**, kurulum yolu kararıyla (ROADMAP: "Kurulum yolu Faz 7'de kararlaştırılacak") |
+| ~~Yerel kurulum kısıt kullanmıyor: `Dockerfile`, `BASLAT.bat` ve README'nin komutları dolaylı paketleri serbest çözüyor; CI'ın denetlediği küme kullanıcının kurduğu küme değil. Bedeli ilk kez 2026-12-15'te ödendi (`tokenizers` 1.0.0; aşağıda, "Faz 7a: kurulum ve açılış ölçümü")~~ — **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24):** üçü de `-c` ile kuruyor, `tests/test_install_commands.py` tutuyor | ~~**Faz 7**~~ |
 | Hash kilidi yok (`--require-hashes`); pip'in kısıt dosyalarındaki hash desteği ölçülmedi | **v1.1** (kullanıcı kararı 2a, 2026-12-24) |
 | Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10). 2026-12-20'de üçüncü kez (filelock 4.3.0 ve orjson 3.13.0); orjson'da düzeltme yok, yolun ikinci kolu (ignore listesi ve gerekçe satırı) ilk kez kullanıldı — aşağıdaki "Tetikleyicinin üçüncü ateşlenmesi". 2026-12-22'de dördüncü kez (pillow 13.0.0, düzeltme yok; yine ikinci kol) — aşağıdaki "Tetikleyicinin dördüncü ateşlenmesi" |
 | Üreteç uv 0.12.19'a sabit ve Dependabot uv'yi görmüyor (`requirements-dev.txt`'te değil, bilerek) | Tetikleyici: **yeniden üretim uv yüzünden başarısız olduğunda ya da Faz 7** |
@@ -4262,11 +4282,33 @@ dışında elliden fazla dolaylı paket CI'ın kısıtından yeniydi. Üç sayfa
 pattern ve kopya tespiti kısıtlı ortamla aynı sonucu verdi; `[webhook]` ekiyle
 API de açıldı. Gerçek LLM ve Jira çağrısı yapılmadı.
 
+*2026-12-24, 7a'nın 2. PR'ı.* Kurulum değişikliklerinden sonra, aynı makinede ve
+aynı koşullarda. `BASLAT.bat` tek başına koştu (2026-12-25). pipx süreleri başka
+indirmelerle aynı anda, kısıtsız olan ayrıca dolu pip önbelleğiyle ölçüldü;
+süreler birbiriyle karşılaştırılmaz.
+
+| | `BASLAT.bat` | README'nin pipx komutu | pipx, depo kopyasından, kısıtsız |
+|---|---|---|---|
+| Süre | 476 s; ikinci açılış 14 s | 609 s | 211 s ve 265 s |
+| `data/` ve `.env` | proje klasörü | ölçülmedi (komut `main`'i kurar, o gün eski kod) | `~/.defect-risk-analyzer` |
+| Demo | ölçülmedi, ilk kurulum sihirbazı açılıyor | ölçülmedi (aynı neden) | 20 kayıt (TR ve EN); 5 ve 3 pattern |
+| Dinlenen adres | 127.0.0.1 | ölçülmedi | 127.0.0.1 |
+
+- Kısıtlı kurulum Windows'ta 112 paket: 110'u dosyadaki ya da doğrudan
+  pinlerdeki sürümde, farklı sürüm yok. Dosyada olmayan ikisi `colorama` ve
+  `tzdata`; `uvloop` Windows'ta kurulmuyor.
+- `dra` hiç Streamlit kullanmamış bir kullanıcıda: önce "Email:" sorusunda
+  bekliyordu, sonra 3,4 saniyede açıldı. Tarayıcı açılıyor, adres 127.0.0.1.
+- Ölçülmedi: Docker imajı (motor kapalı), Python 3.12 ve 3.13, macOS ve Linux
+  (ilk koşu `install-check.yml`).
+
 | Borç | İşaret |
 |---|---|
 | ~~**Panel ağa açıktı.** `dra`, `BASLAT.bat` ve README'nin `streamlit run` komutu adres vermiyordu, Streamlit bütün arayüzleri dinliyordu ve panelde giriş yok. Ayarlar sayfası kayıtlı anahtarları tarayıcıya gönderdiği için aynı ağdan sayfayı açabilen biri onları okuyabilirdi. `docker-compose.yml` de portu bütün arayüzlerde yayınlıyordu~~ — **Kapandı (Faz 7a, `3e8c204`, 2026-12-24):** varsayılan `127.0.0.1`; dinlenen adres üç başlatma yolunda işletim sisteminden doğrulandı. Docker'da yalnız `docker compose config` çıktısı ölçüldü, konteyner çalıştırılmadı. Bilinen sınır: depo kökündeki `.streamlit/config.toml`, kullanıcının ev klasöründeki Streamlit ayarını ezer; ağa açmanın yolu `STREAMLIT_SERVER_ADDRESS` | ~~durma kuralı: güvenlik, normal kullanım~~ |
 | ~~**Taze kurulum ilk bug'da çöküyordu.** chromadb 0.6.3 `tokenizers>=0.13.2` istiyor ama 1.0.0'ın (2026-12-15) kaldırdığı `enable_truncation` ve `enable_padding`'i çağırıyor. CI kısıtla 0.23.3 kurduğu, testler de ChromaDB'ye dokunmadığı için görünmedi~~ — **Kapandı (Faz 7a, `c7127b6` ve `2181993`, 2026-12-24):** `tokenizers==0.23.3` doğrudan pin, iki test tutuyor. 15 Aralık ile bu düzeltme arasında kurulmuş bir ortam kendiliğinden düzelmez: `BASLAT.bat` paketleri yalnız ilk açılışta kurar; `pip install -r requirements.txt` yeniden çalıştırılır | ~~durma kuralı: ana işlev çalışmıyor~~ |
 | **Ayarlar sayfası kayıtlı sırları tarayıcıya gönderiyor.** Jira token'ı ve LLM anahtarı, parola alanının değeri olarak sayfayla birlikte gidiyor (sahte değerlerle ölçüldü). Panel artık yalnız bu bilgisayara açık; ağa bilerek açan kullanıcı için `.env.example` ve README uyarıyor | **v1.1** (kullanıcı kararı, 2026-12-24) |
-| Örnek veri (`data/sample_bugs*.json`) wheel'e girmiyor: wheel ve pipx kurulumunda demo modu boş açılıyor | **Faz 7** (7a'nın 2. PR'ı) |
-| `dra` ilk açılışta Streamlit'in "Email:" sorusunda bekliyor; Enter'a basınca açılıyor | **Faz 7** (7a'nın 2. PR'ı) |
+| ~~Örnek veri (`data/sample_bugs*.json`) wheel'e girmiyor: wheel ve pipx kurulumunda demo modu boş açılıyor~~ — **Kapandı (Faz 7a, `cca9457`, 2026-12-24)** | ~~**Faz 7**~~ |
+| ~~`dra` ilk açılışta Streamlit'in "Email:" sorusunda bekliyor; Enter'a basınca açılıyor~~ — **Kapandı (Faz 7a, `b6f2c71`, 2026-12-24)** | ~~**Faz 7**~~ |
+| `BASLAT.bat`'ın ilk paket kurulumu yarıda kalırsa `.venv` geride kalıyor ve sonraki açılış paket kurulumunu atlıyor. Ölçüldü (ağ zaman aşımı): ilk açılış `[HATA] Bagimliliklar yuklenemedi.` deyip duruyor, ikincisi Streamlit kurulu olmadığı hâlde "Uygulama hazir!" diyor ve panel açılmıyor. Çözümü `.venv` klasörünü silip yeniden çalıştırmak | **v1.1** (durma kuralı) |
+| Kısıtlı pipx komutu Intel Mac'te ve macOS 13'te kurulmuyor: `onnxruntime` 1.31.0'ın macOS paketi yalnız Apple işlemci ve macOS 14+ için (uv ile çözüldü, Mac'te denenmedi). Kısıtsız kurulum orada 1.23.2'ye çözülüyor; README söylüyor | **v1.1** (durma kuralı) |
 | `constraints_check.py --help` Türkçe Windows'ta çıktısı dosyaya ya da boruya verilince `UnicodeEncodeError` veriyor (docstring'deki `∪`). CI'ı etkilemiyor | **v1.1** (durma kuralı) |
