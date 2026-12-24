@@ -8,11 +8,21 @@
 #
 # The one launch path it cannot cover is `dra`, which pipx makes runnable from
 # any directory. src/defect_risk_analyzer/cli.py passes
-# --client.showSidebarNavigation=false explicitly for that reason. The two are
-# not redundant: this file is the declaration and covers the documented
+# --client.showSidebarNavigation=false and, unless the user chose an address,
+# --server.address=127.0.0.1 explicitly for that reason. The two are not
+# redundant: this file is the declaration and covers the documented
 # launches, the flag covers a working directory we do not control. A missing
 # config file produces no warning at all, which is exactly why the flag exists.
 # =============================================================================
+
+[server]
+# This machine only. Streamlit's own default is every network interface, and the
+# dashboard has no login: whoever can open the Settings page can read the stored
+# Jira token and LLM keys. To open it to the network on purpose, set the
+# STREAMLIT_SERVER_ADDRESS environment variable or pass --server.address; both
+# beat this file. docker-compose.yml passes the flag, because inside a container
+# 127.0.0.1 would be unreachable from the host.
+address = "127.0.0.1"
 
 [theme]
 # The stylesheet in ui/theme.py is built entirely out of rgba(255,255,255,a)

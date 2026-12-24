@@ -18,7 +18,11 @@ services:
       streamlit run src/defect_risk_analyzer/ui/app.py
       --server.port=8501 --server.address=0.0.0.0 --server.headless=true
     ports:
-      - "${STREAMLIT_PORT:-8501}:8501"
+      # Published on this machine only: the dashboard has no login, and whoever
+      # can open its Settings page can read the stored keys. STREAMLIT_BIND=0.0.0.0
+      # in .env opens it to the network. The 0.0.0.0 in the command above is the
+      # address inside the container and has to stay.
+      - "${STREAMLIT_BIND:-127.0.0.1}:${STREAMLIT_PORT:-8501}:8501"
     env_file:
       - .env
     volumes:

@@ -18,21 +18,38 @@ too: the real one reads `.env` and writes globals, and what it does is pinned
 in tests/test_config_init.py. The fake moves STREAMLIT_PORT the way a `.env`
 would, which is how these tests see that the port is read after `init()`.
 No network, no `.env` write; the conftest sandbox is the base directory.
+
+THE ADDRESS (Faz 7a, user decision 2026-12-24). The dashboard has no login, so
+every documented launch listens on 127.0.0.1 unless the user chose otherwise:
+`dra` through a flag, the launches from the repo root through
+.streamlit/config.toml, Docker through the published port. For `dra` the choice
+is read with Streamlit's own config reader, so these tests give it real files:
+an empty home folder and an empty working directory, filled per test. That a
+flag beats the variable and the files, and which address the operating system
+then reports, was measured by hand; no server starts here.
 """
 
 import importlib.util
+import re
 import runpy
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from streamlit import config as streamlit_config
 
 from defect_risk_analyzer import cli, config
 
 # Deliberately not the 8501 default, so "read after init()" and "the default
 # happened to match" cannot be confused.
 PORT_FROM_ENV = 8765
+
+ADDRESS_VARIABLE = "STREAMLIT_SERVER_ADDRESS"
+THIS_MACHINE = "--server.address=127.0.0.1"
+
+# The repo, not the config sandbox — same reason as tests/test_entry_points.py.
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 class _Launch:
@@ -60,7 +77,30 @@ def _no_process(*args, **kwargs):
 
 
 @pytest.fixture
-def launch(monkeypatch):
+def streamlit_files(monkeypatch, tmp_path):
+    """An empty home and an empty working directory, as Streamlit sees them.
+
+    Streamlit keeps the config it parsed; clearing it makes the next read parse
+    again, and teardown puts the suite's own copy back.
+    """
+    home, cwd = tmp_path / "home", tmp_path / "cwd"
+    home.mkdir()
+    cwd.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.delenv(ADDRESS_VARIABLE, raising=False)
+    monkeypatch.chdir(cwd)
+    monkeypatch.setattr(streamlit_config, "_config_options", None)
+    return {"home": home, "cwd": cwd}
+
+
+def _write_streamlit_config(folder: Path, text: str) -> None:
+    (folder / ".streamlit").mkdir()
+    (folder / ".streamlit" / "config.toml").write_text(text, encoding="utf-8")
+
+
+@pytest.fixture
+def launch(monkeypatch, streamlit_files):
     fake = _Launch()
     # Recorded first, so teardown restores the port the fake init writes.
     monkeypatch.setattr(config, "STREAMLIT_PORT", 8501)
@@ -98,6 +138,7 @@ def test_main_starts_streamlit_with_this_exact_command(launch):
                     "--server.port",
                     str(PORT_FROM_ENV),
                     "--client.showSidebarNavigation=false",
+                    THIS_MACHINE,
                 ],
             ),
             {},
@@ -152,3 +193,92 @@ def test_running_the_module_exits_with_streamlits_exit_code(launch, monkeypatch)
     assert exited.value.code == 3
     assert launch.inits == 1
     assert len(launch.calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# The address
+# ---------------------------------------------------------------------------
+
+
+def _address_arguments(launch) -> list[str]:
+    (args, _), = launch.calls
+    return [a for a in args[0] if "server.address" in a]
+
+
+def test_an_address_in_the_environment_is_left_to_streamlit(launch, monkeypatch):
+    """A flag would beat the variable, so none is passed."""
+    monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
+
+    cli.main()
+
+    assert _address_arguments(launch) == []
+
+
+def test_an_address_that_arrives_with_the_env_file_is_left_to_streamlit(launch, monkeypatch):
+    """`config.init()` copies `.env` into the environment; the choice is read after it."""
+    read_env = config.init
+
+    def init_with_address():
+        read_env()
+        monkeypatch.setenv(ADDRESS_VARIABLE, "0.0.0.0")
+
+    monkeypatch.setattr(config, "init", init_with_address)
+
+    cli.main()
+
+    assert _address_arguments(launch) == []
+
+
+@pytest.mark.parametrize("folder", ["home", "cwd"])
+def test_an_address_in_the_users_streamlit_config_is_left_to_streamlit(
+    launch, streamlit_files, folder
+):
+    _write_streamlit_config(streamlit_files[folder], '[server]\naddress = "0.0.0.0"\n')
+
+    cli.main()
+
+    assert _address_arguments(launch) == []
+
+
+def test_an_empty_variable_is_not_a_choice(launch, monkeypatch):
+    monkeypatch.setenv(ADDRESS_VARIABLE, "")
+
+    cli.main()
+
+    assert _address_arguments(launch) == [THIS_MACHINE]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['[server]\naddress = ""\n', '[server]\nheadless = true\n'],
+    ids=["empty-address", "no-address"],
+)
+def test_a_streamlit_config_without_an_address_is_not_a_choice(launch, streamlit_files, text):
+    _write_streamlit_config(streamlit_files["cwd"], text)
+
+    cli.main()
+
+    assert _address_arguments(launch) == [THIS_MACHINE]
+
+
+def test_streamlit_reads_this_machine_only_from_the_repos_config(streamlit_files, monkeypatch):
+    """README's `streamlit run` and BASLAT.bat start in the repo root and pass no address."""
+    monkeypatch.chdir(REPO_ROOT)
+
+    assert streamlit_config.get_option("server.address") == "127.0.0.1"
+
+
+def test_docker_compose_publishes_the_dashboard_on_this_machine_only():
+    """The host side is 127.0.0.1 unless STREAMLIT_BIND says otherwise.
+
+    Inside the container the server has to keep listening on every interface: a
+    published port cannot reach the container's own 127.0.0.1. Read as text;
+    PyYAML is only here transitively (tests/test_dependabot_config.py).
+    """
+    text = (REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    dashboard = re.search(r"^  dashboard:\n(.*?)^  api:\n", text, re.MULTILINE | re.DOTALL)
+    assert dashboard, "docker-compose.yml: the dashboard service was not found before api"
+
+    published = re.findall(r'^      - "(.+:8501)"$', dashboard.group(1), re.MULTILINE)
+    assert published == ["${STREAMLIT_BIND:-127.0.0.1}:${STREAMLIT_PORT:-8501}:8501"]
+    assert "--server.address=0.0.0.0 " in dashboard.group(1)
