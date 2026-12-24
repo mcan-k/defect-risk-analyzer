@@ -532,11 +532,15 @@ async def get_blind_spots():
 
 
 # =============================================================================
-# Entry point (for direct run: python api.py)
+# Entry point (for direct run: python -m defect_risk_analyzer.api)
 # =============================================================================
 
 if __name__ == "__main__":
     import uvicorn
+
+    # Before the address is read: until init() runs, config holds its defaults
+    # and `.env` is not looked at. The server process runs init() again itself.
+    config.init()
     uvicorn.run(
         "defect_risk_analyzer.api:app",
         host=config.API_HOST,

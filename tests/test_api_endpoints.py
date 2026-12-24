@@ -826,6 +826,8 @@ def run_as_main(monkeypatch):
 
 
 def test_running_the_module_starts_uvicorn_on_the_configured_address(run_as_main, monkeypatch):
+    # Already initialised, so the module's own init() leaves these two alone.
+    monkeypatch.setattr(config, "_initialized", True)
     monkeypatch.setattr(config, "API_HOST", "127.0.0.9")
     monkeypatch.setattr(config, "API_PORT", 9111)
 
@@ -835,6 +837,41 @@ def test_running_the_module_starts_uvicorn_on_the_configured_address(run_as_main
             {"host": "127.0.0.9", "port": 9111, "reload": True},
         )
     ]
+
+
+def test_running_the_module_reads_the_address_from_the_env_file(
+    run_as_main, write_env, monkeypatch
+):
+    """Faz 7a: `__main__` read config.API_HOST and API_PORT before config.init(),
+    so it started on the defaults whatever `.env` said."""
+    write_env(API_HOST="127.0.0.9", API_PORT="9111")
+    monkeypatch.setattr(config, "_initialized", False)
+
+    ((_, kwargs),) = run_as_main()
+
+    assert (kwargs["host"], kwargs["port"]) == ("127.0.0.9", 9111)
+
+
+@pytest.mark.parametrize(
+    "env,host",
+    [
+        ({}, "127.0.0.1"),
+        ({"API_HOST": ""}, "127.0.0.1"),
+        ({"API_HOST": "0.0.0.0"}, "0.0.0.0"),
+    ],
+    ids=["not-set", "empty", "every-interface"],
+)
+def test_the_module_is_open_to_the_network_only_when_the_env_file_says_so(
+    run_as_main, write_env, monkeypatch, env, host
+):
+    """Faz 7a, decision 3a. An empty host is the trap: uvicorn binds "" to every
+    interface, so `API_HOST=` has to mean the default too."""
+    write_env(**env)
+    monkeypatch.setattr(config, "_initialized", False)
+
+    ((_, kwargs),) = run_as_main()
+
+    assert kwargs["host"] == host
 
 
 # ---------------------------------------------------------------------------
@@ -893,18 +930,3 @@ def test_a_reload_that_fails_changes_no_setting(client, write_env, monkeypatch, 
     status = client.post("/reload-config").status_code
 
     assert status == 200 or config.LLM_PROVIDER == "groq", status
-
-
-@pytest.mark.xfail(strict=True, reason=f"python -m ignores API_HOST/API_PORT: {_DEBT}")
-def test_running_the_module_reads_the_address_from_the_env_file(
-    run_as_main, write_env, monkeypatch
-):
-    """Today `__main__` reads config.API_HOST and API_PORT before config.init():
-    the defaults, whatever `.env` says. Only `python -m defect_risk_analyzer.api`
-    is affected; the documented command line names its own address."""
-    write_env(API_HOST="127.0.0.9", API_PORT="9111")
-    monkeypatch.setattr(config, "_initialized", False)
-
-    ((_, kwargs),) = run_as_main()
-
-    assert (kwargs["host"], kwargs["port"]) == ("127.0.0.9", 9111)

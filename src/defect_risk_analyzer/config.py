@@ -893,7 +893,9 @@ LANGUAGE: str = "tr"
 ANONYMIZE_DATA: bool = True
 
 # Server
-API_HOST: str = "0.0.0.0"
+# This machine only. A Jira webhook sent from another machine needs 0.0.0.0;
+# the API key is required.
+API_HOST: str = "127.0.0.1"
 API_PORT: int = 8000
 STREAMLIT_PORT: int = 8501
 LOG_LEVEL: str = "INFO"
@@ -948,7 +950,9 @@ def reload() -> None:
 
     LANGUAGE = _get_env("DRA_LANGUAGE", "tr").lower()
 
-    API_HOST = _get_env("API_HOST", "0.0.0.0")
+    # `or`, not a default argument: `API_HOST=` reads as "", and to uvicorn an
+    # empty host means every interface.
+    API_HOST = _get_env("API_HOST") or "127.0.0.1"
     API_PORT = _get_env_int("API_PORT", 8000)
     STREAMLIT_PORT = _get_env_int("STREAMLIT_PORT", 8501)
     LOG_LEVEL = _get_env("LOG_LEVEL", "INFO").upper()

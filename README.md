@@ -117,8 +117,11 @@ integrations:
 
 ```bash
 pip install -e ".[webhook]"
-uvicorn defect_risk_analyzer.api:app --host 0.0.0.0 --port 8000
+uvicorn defect_risk_analyzer.api:app --host 127.0.0.1 --port 8000
 ```
+
+`127.0.0.1` accepts connections from this machine only. If the Jira webhook
+comes from another machine, use `0.0.0.0`; the API key is required.
 
 ### Option C: Docker
 

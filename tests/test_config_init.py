@@ -41,7 +41,7 @@ CONFIG_DEFAULTS = {
     "USE_MOCK_DATA": False,
     "ANONYMIZE_DATA": True,
     "LANGUAGE": "tr",
-    "API_HOST": "0.0.0.0",
+    "API_HOST": "127.0.0.1",
     "API_PORT": 8000,
     "STREAMLIT_PORT": 8501,
     "LOG_LEVEL": "INFO",
