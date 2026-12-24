@@ -347,3 +347,60 @@ def test_keywords_tied_on_count_go_in_code_point_order_and_stop_at_eight():
     assert _extract_common_keywords(bugs) == [
         "yavaş", "araba", "defter", "kalem", "lamba", "masa", "zebra", "çanta",
     ]
+
+
+# ---------------------------------------------------------------------------
+# Faz 7a — English words that carry no meaning
+# ---------------------------------------------------------------------------
+# "and" was the most common keyword of the English demo set, so the likely root
+# cause on the Buglar page could read "and, never".
+
+ENGLISH_FUNCTION_WORDS = (
+    "and but because while although though unless until since whereas "
+    "whether either neither yet any every these those which what who whose "
+    "whom they them their you your our she him against without within upon "
+    "onto per via"
+).split()
+
+
+@pytest.mark.parametrize("word", ENGLISH_FUNCTION_WORDS)
+def test_an_english_function_word_is_never_a_keyword(word):
+    bugs = [{"summary": f"checkout {word} freeze", "description": ""}] * 2
+
+    assert _extract_common_keywords(bugs) == ["checkout", "freeze"]
+
+
+@pytest.mark.parametrize("word", ["cannot", "never", "down", "back", "about"])
+def test_a_word_that_carries_the_point_of_a_report_stays_a_keyword(word):
+    bugs = [{"summary": f"{word} checkout", "description": ""}] * 2
+
+    assert sorted(_extract_common_keywords(bugs)) == sorted(["checkout", word])
+
+
+def test_the_english_demo_set_keeps_every_meaningful_keyword():
+    """The whole list, not the first eight: at 21cabde it also held and, but,
+    every, their and they — nothing else is gone."""
+    bugs = json.loads(
+        (REPO_ROOT / "data" / "sample_bugs_en.json").read_text(encoding="utf-8")
+    )
+
+    assert _extract_common_keywords(bugs, top_n=999) == (
+        "never sign cannot users active email notification page product quantity "
+        "returns time wrong back button cart customer database gateway hours "
+        "incorrectly input integration login makes missing notifications order "
+        "password payments policy push report reset security sent shown sms stays "
+        "stock stored times transaction transfer turkish two verification work"
+    ).split()
+
+
+def test_the_turkish_demo_set_keeps_the_keywords_it_had(sample_bugs_path):
+    """The exact list of 21cabde: the English words touch no Turkish one."""
+    bugs = json.loads(sample_bugs_path.read_text(encoding="utf-8"))
+
+    assert _extract_common_keywords(bugs, top_n=999) == (
+        "yanlış aktif eksik giriş miktarı sorunu ödeme ürün başarısız bildirim "
+        "büyük dönüyor düşüyor entegrasyonunda etkiliyor gateway görünüyor "
+        "gösterilmiyor güvenlik herhangi input işlemi kalıyor kaydedilmiyor "
+        "kullanıcılar login mekanizması nedeniyle posta push saat sadece sipariş "
+        "sms sonrası stok timeout yapamıyor yapılmıyor yeni çıkış şifre"
+    ).split()

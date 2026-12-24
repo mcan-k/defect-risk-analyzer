@@ -39,6 +39,14 @@ STOP_WORDS = {
     "where", "why", "how", "all", "both", "each", "few", "more", "most",
     "other", "some", "such", "no", "nor", "not", "only", "own", "same",
     "so", "than", "too", "very", "that", "this", "it", "its",
+    # Conjunctions, pronouns, determiners and prepositions only. Left out on
+    # purpose, because in a bug report they carry the point or name something
+    # on the screen: cannot, never, down, back, about.
+    "and", "but", "because", "while", "although", "though", "unless",
+    "until", "since", "whereas", "whether", "either", "neither",
+    "yet", "any", "every", "these", "those", "which", "what", "who", "whose",
+    "whom", "they", "them", "their", "you", "your", "our", "she", "him",
+    "against", "without", "within", "upon", "onto", "per", "via",
     # Common Jira/bug report words (too generic)
     "bug", "hata", "sorun", "issue", "error", "problem", "fix", "test",
     "düzeltme", "kontrol", "çalışmıyor", "calısmiyor", "yapılması",
