@@ -129,7 +129,7 @@ def _run_mode_a(bugs: list[dict]) -> dict[str, dict]:
         stats = analyzer.calculate_module_stats()
         out = {}
         for module, module_stats in stats.items():
-            score = analyzer.calculate_risk_score(module, module_stats)
+            score = analyzer.calculate_risk_score(module_stats)
             out[module] = {
                 **module_stats,
                 "risk_score": score,
@@ -147,7 +147,7 @@ def _run_mode_b(bugs: list[dict], scoring_path: str) -> dict[str, dict]:
     stats = scoring.calculate_module_stats(bugs, now=BASELINE_NOW)
     out = {}
     for module, module_stats in stats.items():
-        score = scoring.calculate_risk_score(module, module_stats)
+        score = scoring.calculate_risk_score(module_stats)
         out[module] = {
             **module_stats,
             "risk_score": score,

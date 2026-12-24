@@ -200,7 +200,7 @@ def calculate_module_stats(
 # Risk Score
 # =============================================================================
 
-def calculate_risk_score(module_name: str, module_stats: dict[str, Any]) -> int:
+def calculate_risk_score(module_stats: dict[str, Any]) -> int:
     """
     Calculate deterministic risk score for a module.
 
@@ -212,8 +212,6 @@ def calculate_risk_score(module_name: str, module_stats: dict[str, Any]) -> int:
     not a cap: two recent, open Highest bugs still reach CRITICAL (82).
 
     Args:
-        module_name: Name of the module. Currently unused by the formula —
-            see docs/KNOWN-DEBT.md; the signature is kept until that is decided.
         module_stats: Statistics dict for this module from calculate_module_stats().
 
     Returns:

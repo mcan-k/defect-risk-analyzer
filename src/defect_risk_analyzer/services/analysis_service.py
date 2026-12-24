@@ -235,7 +235,7 @@ class AnalysisService:
 
         module_risks = {}
         for module_name, stats in module_stats.items():
-            score = self.calculate_risk_score(module_name, stats)
+            score = self.calculate_risk_score(stats)
             module_risks[module_name] = {
                 "score": score,
                 "level": scoring.get_risk_level(score),
@@ -269,9 +269,9 @@ class AnalysisService:
         """Per-module statistics for the currently loaded bugs."""
         return scoring.calculate_module_stats(self._bugs)
 
-    def calculate_risk_score(self, module_name: str, module_stats: dict[str, Any]) -> int:
+    def calculate_risk_score(self, module_stats: dict[str, Any]) -> int:
         """Deterministic risk score for one module."""
-        return scoring.calculate_risk_score(module_name, module_stats)
+        return scoring.calculate_risk_score(module_stats)
 
     def calculate_risk_for_query(self, query: str) -> tuple[int, str, str]:
         """
@@ -292,7 +292,7 @@ class AnalysisService:
         for module_name, stats in module_stats.items():
             # Matched as a word — enhanced by vector similarity below
             if mentions(query, module_name):
-                score = self.calculate_risk_score(module_name, stats)
+                score = self.calculate_risk_score(stats)
                 # "Was one named yet" is asked apart from the score: a named
                 # module that scores 0 is an answer, not a missing match.
                 if best_module is None or score > best_score:
@@ -307,7 +307,7 @@ class AnalysisService:
             guess = classify_component({"summary": query})
             if guess != "Genel" and guess in module_stats:
                 best_module = guess
-                best_score = self.calculate_risk_score(guess, module_stats[guess])
+                best_score = self.calculate_risk_score(module_stats[guess])
 
         # Still none: use the most common module among similar bugs
         if best_module is None:
@@ -318,9 +318,7 @@ class AnalysisService:
                 )
                 best_module = module_counter.most_common(1)[0][0]
                 if best_module in module_stats:
-                    best_score = self.calculate_risk_score(
-                        best_module, module_stats[best_module]
-                    )
+                    best_score = self.calculate_risk_score(module_stats[best_module])
 
         if best_module is None:
             best_module = "Unknown"
@@ -426,7 +424,7 @@ class AnalysisService:
             if bug_data:
                 module = bug_data.get("component", "Unknown") or "Unknown"
                 stats_for_module = module_stats.get(module, {})
-                risk_score = self.calculate_risk_score(module, stats_for_module)
+                risk_score = self.calculate_risk_score(stats_for_module)
             else:
                 risk_score, _, matched = self.calculate_risk_for_query(query)
                 # The LLM explains the score, and without the name it had to
@@ -518,7 +516,7 @@ class AnalysisService:
             others = [b for b in self._bugs if b.get("key") != bug.get("key")]
             module_stats = scoring.calculate_module_stats([*others, bug])
             module = bug["component"]
-            risk_score = self.calculate_risk_score(module, module_stats[module])
+            risk_score = self.calculate_risk_score(module_stats[module])
             risk_level = scoring.get_risk_level(risk_score)
 
             # One scope per call — same rule as analyze_bug_risk above.
@@ -732,7 +730,7 @@ class AnalysisService:
 
         module_stats = self.calculate_module_stats()
         risk_scores = {
-            module_name: self.calculate_risk_score(module_name, stats)
+            module_name: self.calculate_risk_score(stats)
             for module_name, stats in module_stats.items()
         }
 
@@ -765,7 +763,7 @@ class AnalysisService:
         """Recalculate and save the defect density map."""
         density = {}
         for module_name, stats in module_stats.items():
-            score = self.calculate_risk_score(module_name, stats)
+            score = self.calculate_risk_score(stats)
             density[module_name] = {
                 "bug_density": stats.get("bug_density", 0),
                 "total_bugs": stats.get("total_bugs", 0),

@@ -502,7 +502,7 @@ def generate_risk_report(
 
         for module in scored:
             stats = module_stats[module]
-            score = analyzer.calculate_risk_score(module, stats)
+            score = analyzer.calculate_risk_score(stats)
             level = scoring.get_risk_level(score)
             total = stats.get("total_bugs", 0)
             open_bugs = stats.get("open_bugs", 0)

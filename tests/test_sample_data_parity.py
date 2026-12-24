@@ -103,7 +103,7 @@ def test_the_two_files_have_the_same_shape(turkish, english):
 
 def _scores(bugs: list[dict]) -> tuple[dict, dict]:
     stats = calculate_module_stats(bugs, now=NOW)
-    return stats, {name: calculate_risk_score(name, data) for name, data in stats.items()}
+    return stats, {name: calculate_risk_score(data) for name, data in stats.items()}
 
 
 def test_module_stats_and_risk_scores_are_identical(turkish, english):

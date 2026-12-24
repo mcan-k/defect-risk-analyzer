@@ -34,7 +34,7 @@ def _score_all(bugs: list[dict], now: datetime) -> dict[str, dict]:
 
     out = {}
     for module, module_stats in stats.items():
-        score = scoring.calculate_risk_score(module, module_stats)
+        score = scoring.calculate_risk_score(module_stats)
         out[module] = {
             **module_stats,
             "risk_score": score,

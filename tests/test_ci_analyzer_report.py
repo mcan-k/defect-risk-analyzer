@@ -102,8 +102,8 @@ class StubAnalyzer:
     def calculate_module_stats(self) -> dict[str, dict[str, Any]]:
         return self._module_stats
 
-    def calculate_risk_score(self, module_name: str, module_stats: dict) -> int:
-        return scoring.calculate_risk_score(module_name, module_stats)
+    def calculate_risk_score(self, module_stats: dict) -> int:
+        return scoring.calculate_risk_score(module_stats)
 
 
 # ===========================================================================
@@ -521,8 +521,8 @@ def test_the_ci_entry_point_loads_bugs_without_indexing(tmp_path, monkeypatch):
         def calculate_module_stats(self) -> dict[str, dict[str, Any]]:
             return {}
 
-        def calculate_risk_score(self, module_name: str, module_stats: dict) -> int:
-            return scoring.calculate_risk_score(module_name, module_stats)
+        def calculate_risk_score(self, module_stats: dict) -> int:
+            return scoring.calculate_risk_score(module_stats)
 
     monkeypatch.setattr(ci_analyzer, "AnalysisService", RecordingService)
     monkeypatch.setattr(

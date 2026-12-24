@@ -52,7 +52,7 @@ def _random_bugs(rnd: random.Random, modules="ABC", most=20) -> list[dict]:
 
 def _scores(bugs: list[dict]) -> dict[str, int]:
     stats = scoring.calculate_module_stats(bugs, now=NOW)
-    return {module: scoring.calculate_risk_score(module, s) for module, s in stats.items()}
+    return {module: scoring.calculate_risk_score(s) for module, s in stats.items()}
 
 
 def _readme_score(bugs: list[dict], module: str) -> Fraction:
@@ -111,8 +111,8 @@ def test_a_bug_reaches_other_modules_only_through_density():
         for module, stats in before.items():
             assert {**after[module], "bug_density": None} == {**stats, "bug_density": None}
             assert after[module]["bug_density"] < stats["bug_density"]
-            assert scoring.calculate_risk_score(module, after[module]) <= (
-                scoring.calculate_risk_score(module, stats)
+            assert scoring.calculate_risk_score(after[module]) <= (
+                scoring.calculate_risk_score(stats)
             )
 
 
@@ -132,7 +132,7 @@ from datetime import datetime
 from defect_risk_analyzer.core import scoring
 bugs = json.load(open({path!r}, encoding="utf-8"))
 stats = scoring.calculate_module_stats(bugs, now=datetime(2026, 4, 1, 12))
-print(json.dumps([stats, [scoring.calculate_risk_score(m, s) for m, s in stats.items()]]))
+print(json.dumps([stats, [scoring.calculate_risk_score(s) for s in stats.values()]]))
 """
 
 
