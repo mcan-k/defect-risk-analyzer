@@ -16,23 +16,14 @@ discovered. Under pytest the conftest sandbox redirects the path, and
 `_assert_sandboxed` fails the session if it ever does not.
 
 Kept alongside the fixtures it generated. It is NOT a way to rebuild those two
-files: it snapshots whatever scoring module is importable right now, so today it
-always emits mode B. Its purpose is to generate a *new* before/after pair around
-a *future* refactor, the same way the committed pair was generated around Faz 2.
-See tests/data/README.md.
+files: they were computed by risk_analyzer.py, which Faz 2 deleted (2a52585),
+while this calls core/scoring.py as it is now. Its purpose is to generate a
+*new* before/after pair around a *future* refactor, the same way the committed
+pair was generated around Faz 2. See tests/data/README.md.
 
-Two modes, selected automatically:
-
-  Mode A (before Faz 2 / Adim 1a): the `scoring` module does not exist yet.
-          Drives `RiskAnalyzer` directly. `load_bugs()` is deliberately NOT
-          called — it resets the ChromaDB collection and would destroy the
-          existing vector database. `_bugs` is assigned directly instead.
-          RETAINED FOR REFERENCE ONLY: risk_analyzer.py was deleted in 2a52585
-          and config.get_risk_level no longer exists, so this branch cannot
-          execute against the current tree. _find_scoring_module() always
-          resolves core.scoring now, so it is never reached.
-
-  Mode B (after Adim 1a): calls the pure `scoring` functions.
+"_mode" is always "B" today. "A" in the committed files means "computed by
+RiskAnalyzer"; the branch that did so could not run any more and was removed in
+Faz 7a. The two metadata fields stay, so a new snapshot has the same shape.
 
 Usage:
     python tests/tools/make_baseline.py [iso-datetime] [out-dir]
@@ -44,13 +35,11 @@ Root-level scores-*.json is gitignored.
 Deliberately not named test_*.py so pytest does not collect it.
 """
 
-import importlib.util
 import json
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch
 
 # ---------------------------------------------------------------------------
 # Frozen clock
@@ -67,86 +56,15 @@ from unittest.mock import patch
 #               trend multipliers that the late snapshot never reaches.
 DEFAULT_NOW = datetime(2026, 8, 11, 12, 0, 0)
 
-BASELINE_NOW = DEFAULT_NOW
+SCORING_MODULE = "defect_risk_analyzer.core.scoring"
 
 
-class _FrozenDatetime(datetime):
-    """datetime with only now() pinned — arithmetic and isoformat stay real.
+def score_modules(bugs: list[dict], now: datetime) -> dict[str, dict]:
+    """Every module's statistics, score and level, by the current scoring code."""
+    from defect_risk_analyzer.core import scoring
 
-    A bare `patch(...)` would install a MagicMock, turning
-    `datetime.now() - timedelta(days=30)` into another MagicMock and making the
-    string comparison in calculate_module_stats either raise TypeError or
-    silently count every bug as recent.
-    """
-
-    @classmethod
-    def now(cls, tz=None):
-        return BASELINE_NOW
-
-
-# ---------------------------------------------------------------------------
-# Mode detection
-# ---------------------------------------------------------------------------
-
-def _find_scoring_module() -> str | None:
-    """Return the import path of the scoring module, or None if it is absent.
-
-    Both candidate locations are probed: the flat layout and the core/
-    package layout from docs/ROADMAP-v2.md.
-    """
-    for candidate in (
-        "defect_risk_analyzer.scoring",
-        "defect_risk_analyzer.core.scoring",
-    ):
-        try:
-            if importlib.util.find_spec(candidate) is not None:
-                return candidate
-        except ModuleNotFoundError:
-            continue
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Scoring runs
-# ---------------------------------------------------------------------------
-
-def _run_mode_a(bugs: list[dict]) -> dict[str, dict]:
-    """Drive RiskAnalyzer without touching ChromaDB."""
-    # The split and the ordering below are ruff 0.16.6's isort rule, and they are
-    # NOT cosmetic: ruff 0.8.4 wanted the exact opposite (both names in one block,
-    # `config` first) and flags this arrangement as I001. Measured — no ordering
-    # satisfies both versions. That is why this edit could not ship on its own and
-    # travels in the same commit as the ruff bump in requirements-dev.txt.
-    from defect_risk_analyzer.risk_analyzer import RiskAnalyzer
-
-    from defect_risk_analyzer import config
-
-    with patch("defect_risk_analyzer.risk_analyzer.datetime", _FrozenDatetime):
-        analyzer = RiskAnalyzer()
-        # Deliberately not analyzer.load_bugs(bugs): that resets the collection.
-        analyzer._bugs = bugs
-
-        stats = analyzer.calculate_module_stats()
-        out = {}
-        for module, module_stats in stats.items():
-            score = analyzer.calculate_risk_score(module_stats)
-            out[module] = {
-                **module_stats,
-                "risk_score": score,
-                "risk_level": config.get_risk_level(score),
-            }
-    return out
-
-
-def _run_mode_b(bugs: list[dict], scoring_path: str) -> dict[str, dict]:
-    """Call the pure scoring functions directly."""
-    import importlib
-
-    scoring = importlib.import_module(scoring_path)
-
-    stats = scoring.calculate_module_stats(bugs, now=BASELINE_NOW)
     out = {}
-    for module, module_stats in stats.items():
+    for module, module_stats in scoring.calculate_module_stats(bugs, now=now).items():
         score = scoring.calculate_risk_score(module_stats)
         out[module] = {
             **module_stats,
@@ -161,10 +79,7 @@ def _run_mode_b(bugs: list[dict], scoring_path: str) -> dict[str, dict]:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    global BASELINE_NOW
-
-    if len(sys.argv) > 1:
-        BASELINE_NOW = datetime.fromisoformat(sys.argv[1])
+    now = datetime.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_NOW
 
     from defect_risk_analyzer import config
     from defect_risk_analyzer.component_classifier import classify_bugs
@@ -181,13 +96,7 @@ def main() -> int:
 
     classify_bugs(bugs)
 
-    scoring_path = _find_scoring_module()
-    if scoring_path is None:
-        mode = "A"
-        modules = _run_mode_a(bugs)
-    else:
-        mode = "B"
-        modules = _run_mode_b(bugs, scoring_path)
+    modules = score_modules(bugs, now)
 
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"],
@@ -195,9 +104,9 @@ def main() -> int:
     ).stdout.strip()
 
     payload = {
-        "_baseline_now": BASELINE_NOW.isoformat(),
-        "_mode": mode,
-        "_scoring_module": scoring_path or "(none — RiskAnalyzer)",
+        "_baseline_now": now.isoformat(),
+        "_mode": "B",
+        "_scoring_module": SCORING_MODULE,
         "_bugs_file": bugs_file.name,
         "_bug_count": len(bugs),
         "modules": {name: modules[name] for name in sorted(modules)},
@@ -205,13 +114,13 @@ def main() -> int:
 
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.cwd()
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"scores-{commit}-now{BASELINE_NOW.date().isoformat()}.json"
+    out_path = out_dir / f"scores-{commit}-now{now.date().isoformat()}.json"
     out_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
-    print(f"mode        : {mode} ({payload['_scoring_module']})")
+    print(f"scoring     : {SCORING_MODULE}")
     print(f"baseline_now: {payload['_baseline_now']}")
     print(f"bugs        : {len(bugs)} from {bugs_file.name}")
     print(f"modules     : {len(modules)}")
