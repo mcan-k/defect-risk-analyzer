@@ -7,8 +7,8 @@ statically, to see that it reaches `config.init()` (KNOWN-DEBT, "6E keşfinde
 bulunan küçük test boşlukları"). This file pins what `main()` does when it
 runs: it initialises config first, launches Streamlit on the packaged
 dashboard with one exact command line, and hands back Streamlit's exit code.
-`dra --version` does not exist yet (Faz 7, user decision 2026-11-10); when it
-lands it changes this file on purpose.
+`--version` and `--help` (Faz 7a) end before any of that. Until then `dra` never
+looked at its arguments, and `dra --version` opened the dashboard.
 
 NOTHING IS LAUNCHED. `subprocess.call` is replaced for every test, and
 `subprocess.Popen` — what the real `call` would use — is replaced by one that
@@ -30,6 +30,7 @@ then reports, was measured by hand; no server starts here.
 """
 
 import importlib.util
+import os
 import re
 import runpy
 import subprocess
@@ -39,7 +40,7 @@ from pathlib import Path
 import pytest
 from streamlit import config as streamlit_config
 
-from defect_risk_analyzer import cli, config
+from defect_risk_analyzer import __version__, cli, config
 
 # Deliberately not the 8501 default, so "read after init()" and "the default
 # happened to match" cannot be confused.
@@ -109,6 +110,8 @@ def launch(monkeypatch, streamlit_files):
     monkeypatch.setattr(config, "init", fake.init)
     monkeypatch.setattr(subprocess, "call", fake.call)
     monkeypatch.setattr(subprocess, "Popen", _no_process)
+    # The suite's own command line is pytest's.
+    monkeypatch.setattr(sys, "argv", ["dra"])
     return fake
 
 
@@ -204,6 +207,61 @@ def test_running_the_module_exits_with_streamlits_exit_code(launch, monkeypatch)
     assert exited.value.code == 3
     assert launch.inits == 1
     assert len(launch.calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# Arguments
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "arguments,code,printed",
+    [
+        (["--version"], 0, f"dra {__version__}\n"),
+        (["--help"], 0, "usage: dra "),
+        (["--no-such-option"], 2, "usage: dra "),
+        (["analyze"], 2, "usage: dra "),
+        (["--vers"], 2, "usage: dra "),
+    ],
+)
+def test_an_argument_is_answered_without_starting_anything(
+    launch, monkeypatch, capsys, arguments, code, printed
+):
+    monkeypatch.setattr(sys, "argv", ["dra", *arguments])
+
+    with pytest.raises(SystemExit) as exited:
+        cli.main()
+
+    assert exited.value.code == code
+    output = capsys.readouterr()
+    assert (output.out if code == 0 else output.err).startswith(printed)
+    assert launch.inits == 0
+    assert launch.calls == []
+
+
+@pytest.mark.parametrize("argument", ["--version", "--help"])
+def test_the_real_command_leaves_no_folder_and_reads_no_settings(tmp_path, argument):
+    """The whole program in its own process; importing it must be harmless too."""
+    base = tmp_path / "base"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("DRA_")}
+    env |= {"DRA_BASE_DIR": str(base), "PYTHONPATH": str(REPO_ROOT / "src")}
+    script = (
+        "import sys, runpy, dotenv\n"
+        "def refuse(*a, **k): raise AssertionError('.env was read')\n"
+        "dotenv.load_dotenv = dotenv.dotenv_values = refuse\n"
+        f"sys.argv = ['dra', {argument!r}]\n"
+        "try: runpy.run_module('defect_risk_analyzer.cli', run_name='__main__')\n"
+        "finally: print('streamlit' in sys.modules)\n"
+    )
+
+    done = subprocess.run(
+        [sys.executable, "-c", script], env=env, cwd=tmp_path, capture_output=True, text=True
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.isascii()
+    assert done.stdout.splitlines()[-1] == "False", "streamlit was loaded for nothing"
+    assert not base.exists()
 
 
 # ---------------------------------------------------------------------------

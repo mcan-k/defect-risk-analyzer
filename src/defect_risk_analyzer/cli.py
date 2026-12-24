@@ -10,12 +10,29 @@ external integrations. It ships as a separate extra and is started on its own:
     uvicorn defect_risk_analyzer.api:app --port 8000
 """
 
+import argparse
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-from defect_risk_analyzer import config
+from defect_risk_analyzer import __version__, config
+
+
+def _parse_arguments() -> None:
+    """Handle the command line. `--version`, `--help` and a mistake all end here.
+
+    `dra` takes no other argument: the port and the rest are settings.
+    """
+    parser = argparse.ArgumentParser(
+        prog="dra",
+        description="Defect Risk Analyzer: opens the dashboard in your browser.",
+        epilog="Settings are on the dashboard's Settings page and in the .env file; "
+        "STREAMLIT_PORT there changes the port. Stop the program with Ctrl+C.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.parse_args()
 
 
 def _address_flag() -> list[str]:
@@ -43,6 +60,9 @@ def _address_flag() -> list[str]:
 
 def main() -> int:
     """Launch the Streamlit dashboard and return its exit code."""
+    # Before init(): asking for the version must not create the data folder.
+    _parse_arguments()
+
     # Needed for STREAMLIT_PORT, and for a STREAMLIT_SERVER_ADDRESS written in
     # .env; the dashboard process runs init() again itself, and gives the warning.
     config.init(warn_about_cwd=False)
