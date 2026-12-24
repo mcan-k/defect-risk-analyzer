@@ -18,7 +18,11 @@ build-backend = "setuptools.build_meta"
 name = "defect-risk-analyzer"
 description = "AI-powered Jira defect risk prediction using RAG and ISTQB principles."
 readme = "README.md"
-requires-python = ">=3.11"
+# Only 3.11 in v1.0 (user decision, 2026-12-24). chromadb 0.6.3 pins
+# chroma-hnswlib 0.7.6, whose newest prebuilt wheel is cp311 on Windows and
+# cp312 on Linux and macOS: on a newer Python the install ends in a C++ build.
+# Newer versions come with chromadb 1.x, in v1.1.
+requires-python = ">=3.11,<3.12"
 license = "MIT"
 authors = [{ name = "Mustafa Can" }]
 keywords = ["jira", "qa", "testing", "risk-analysis", "istqb", "rag", "llm"]

@@ -7,24 +7,33 @@ echo   Defect Risk Analyzer
 echo   ========================================================
 echo.
 
-REM --- Python kontrolu ---
-python --version >nul 2>&1
-if errorlevel 1 (
-    echo   [HATA] Python bulunamadi!
+REM --- Python 3.11 aramasi (yalniz ilk kurulumda) ---
+REM Yalniz 3.11: chromadb 0.6.3'un bir parcasinin hazir Windows paketi 3.12 ve
+REM sonrasi icin yok, kurulum orada yarida kaliyor. Once Windows'un Python
+REM baslaticisi sorulur, cunku PATH'teki "python" baska bir surum olabilir.
+REM Var olan .venv'e bakilmaz. Dosyada bu bolum icin etiket (goto) yok: GitHub'in
+REM ZIP'i dosyayi LF satir sonuyla veriyor ve cmd etiketleri orada kacirabiliyor.
+set "PY311="
+if not exist ".venv\Scripts\activate.bat" (
+    py -3.11 --version >nul 2>&1 && set "PY311=py -3.11"
+)
+if not exist ".venv\Scripts\activate.bat" if not defined PY311 (
+    python -c "import sys; sys.exit(sys.version_info[:2] != (3, 11))" >nul 2>&1 && set "PY311=python"
+)
+if not exist ".venv\Scripts\activate.bat" if not defined PY311 (
+    echo   [HATA] Python 3.11 bulunamadi. Hicbir sey kurulmadi.
     echo.
-    echo   Python 3.11 veya ustu yuklu olmali.
-    echo   Indirmek icin:  https://www.python.org/downloads/
+    echo   Bu program su an yalniz Python 3.11 ile calisiyor; 3.12 ve daha yeni
+    echo   surumler desteklenmiyor. Baska bir Python yuklu olsa da 3.11'i onun
+    echo   yanina kurabilirsiniz.
     echo.
-    echo   ONEMLI: Kurulum sirasinda "Add Python to PATH" secenegini
-    echo   isaretlemeyi unutmayin.
+    echo   Indirmek icin:  https://www.python.org/downloads/release/python-3119/
+    echo   Sayfanin altindaki "Windows installer (64-bit)" dosyasini kurun,
+    echo   sonra BASLAT.bat'i yeniden calistirin.
     echo.
     pause
     exit /b 1
 )
-
-echo   Python bulundu:
-python --version
-echo.
 
 REM --- Ilk calistirma: sanal ortam + bagimliliklar ---
 if not exist ".venv\Scripts\activate.bat" (
@@ -33,7 +42,7 @@ if not exist ".venv\Scripts\activate.bat" (
     echo.
 
     echo   [1/4] Sanal ortam olusturuluyor...
-    python -m venv .venv
+    %PY311% -m venv .venv
     if errorlevel 1 (
         echo   [HATA] Sanal ortam olusturulamadi.
         pause
@@ -88,6 +97,8 @@ pip install -e . --no-deps >nul 2>&1
 if errorlevel 1 (
     echo   [HATA] Paket kurulamadi.
     echo   Ayrinti icin: pip install -e . --no-deps
+    echo   .venv baska bir Python surumuyle kurulmussa klasoru silip
+    echo   BASLAT.bat'i yeniden calistirin; 3.11 ile yeniden kurulur.
     pause
     exit /b 1
 )

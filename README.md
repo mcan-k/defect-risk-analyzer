@@ -60,7 +60,7 @@ calculate_module_stats() → statistics → anonymizer → LLM prompt → Groq/O
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.11 (3.12 and newer are not supported yet)
 - A Groq or OpenAI API key (free tier works)
 - (Optional) Jira Cloud or Server instance
 
