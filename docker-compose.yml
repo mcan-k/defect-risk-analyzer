@@ -50,8 +50,9 @@ services:
     env_file:
       - .env
     volumes:
-      # Shares the ChromaDB directory with the dashboard. See docs/KNOWN-DEBT.md
-      # for the collection-reset race this creates.
+      # Shares bugs.json and the result files with the dashboard, but not the
+      # ChromaDB index: this service keeps its own in data/chroma_db_api, so its
+      # first start embeds every bug again.
       - app-data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

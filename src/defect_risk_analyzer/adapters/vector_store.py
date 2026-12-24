@@ -318,11 +318,13 @@ class VectorStore:
     def _run(self, operation):
         """Run an operation on the collection, reopening a stale handle once.
 
-        The dashboard and the optional webhook server are separate processes
-        pointing at the same directory, and a full load deletes and recreates
-        the collection. Whoever was not doing the loading is left holding a
-        handle to a collection that no longer exists; every later call then
-        fails forever. Reopening once turns that into a transparent recovery.
+        Written when the dashboard and the optional webhook server shared one
+        directory and a full load deleted and recreated the collection: whoever
+        was not doing the loading was left holding a handle to a collection
+        that no longer existed, and every later call failed forever. Reopening
+        once turns that into a transparent recovery. The two have a directory
+        each since 6E-3e (config.API_CHROMA_DB_DIR); two copies of the same
+        program still share one.
 
         Diff-sync made that far rarer — an ordinary load no longer deletes
         anything wholesale — but reset() still does, so the recovery branch is
