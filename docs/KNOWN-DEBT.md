@@ -426,7 +426,7 @@ dayandığı faz bayat.
 
 ---
 
-## Two processes share one ChromaDB directory
+## ~~Two processes share one ChromaDB directory~~ — 6E-3e'de kapatıldı
 
 **Where:** [`docker-compose.yml`](../docker-compose.yml),
 [`src/defect_risk_analyzer/adapters/vector_store.py`](../src/defect_risk_analyzer/adapters/vector_store.py)
@@ -474,6 +474,28 @@ bağlanmadı.
 *Sahip:* **6E-3e** (Q-A (a), kullanıcı kararı, 2026-12-22: "5. Ölçek ve
 dayanıklılık" başlığı eklendi; API ile panelin aynı dizine eşzamanlı yazması
 orada ölçülür).
+
+**Düzeltme (2026-12-24, ölçüldü):** yukarıdaki "tek turluk bayatlama" yanlıştı,
+bozulma **kalıcıydı**. chromadb 0.6.3 arama dizinini 1.000 yazmada bir, yalnız
+yazan sürecin belleğindeki görünümle diske yazıyor. Ötekinin eklediği bug'lar
+listede kalıyor ama benzerlik aramasında bulunmuyor; senkron onları
+"değişmemiş" saydığı için yeniden başlatma da senkron da düzeltmiyor. Yalnız
+büyük projede değil: 300 bug'da, toplam 1.200 yazmadan sonra da 5/5. Eşiğin
+altında ise açık süreç, ötekinin yazdığını yeniden başlayana dek aramada
+görmüyordu. "database is locked" hiç görülmedi.
+
+**Kapandı (6E-3e, `f6174f5`, 2026-12-24; kullanıcı kararı (c)):** API kendi
+dizinini kullanıyor (`config.API_CHROMA_DB_DIR`, `data/chroma_db_api`), panelin
+yolu aynı. Gerçek panel ve API yollarıyla beş senaryoda 5'er tekrar: iki dizin
+de 25/25 sağlam. Tablo `ROADMAP-v2.md`'de, soru j. İki tarafın senkronunu tek
+yerden yapma tavsiyesi artık gerekmiyor. Kalan: aynı programın iki kopyası
+("6E-3e: ölçek ve eşzamanlılık").
+
+**Önceden iki programla kullanılmış dizin** bozulmuş olabilir ve düzeltme onu
+onarmaz. İki programı da kapatıp `data/chroma_db` klasörünü bir kez silin; panel
+sonraki açılışta `bugs.json`'dan yeniden kurar. Başka hiçbir veri o klasörde
+durmuyor. Belirtisi: Buglar sayfasında var olan bir bug'ın benzer bug, kopya ya
+da pattern sonuçlarında hiç çıkmaması.
 
 ---
 
@@ -4021,6 +4043,34 @@ Kalanlar, hepsi **v1.1** (kullanıcı kararı, 2026-12-24):
 | Pattern eşiği 0,35 pratikte hiçbir çifti elemiyor (kosinüs −0,3; 861/861 geçti); çok dilli modelle birlikte yeniden ayarlanır | **v1.1** |
 | Sınıflandırıcı altın sette yetersiz (test 21/38); Security iki yarıda 0/6, 12 geliştirme hatasının 5'inde eşleşen kelime yok | **v1.1** |
 | Serbest sorguda sınıflandırıcının yalnız ilk adayı deneniyor: örnek veride Performance modülü olmadığı için "Ödeme sayfası çok yavaş" Payment'a değil benzerlik oyuna (Reporting) düşüyor; 6E-3d'den önce de öyleydi | **v1.1** |
+
+---
+
+## 6E-3e: ölçek ve eşzamanlılık
+
+**Where:** [`results_repository.py`](../src/defect_risk_analyzer/adapters/results_repository.py),
+[`file_lock.py`](../src/defect_risk_analyzer/adapters/file_lock.py),
+[`vector_store.py`](../src/defect_risk_analyzer/adapters/vector_store.py),
+[`config.py`](../src/defect_risk_analyzer/config.py) (`API_CHROMA_DB_DIR`).
+
+Sentetik veriyle, iki gerçek süreçle ölçüldü (2026-12-24); önce/sonra tabloları
+`ROADMAP-v2.md`'de, i ve j sorularının cevabı.
+
+| Kusur | Kapanış |
+|---|---|
+| ~~**A — Panel ile API aynı anda kaydederse sonuç kayboluyordu:** `upsert_result` ve `append_webhook_result` dosyayı okuyup tamamını yeniden yazıyor, süreçler arasında kilit yoktu; `True` dönen kayıt dosyada yoktu. Windows'ta okuyan bir süreç de yazmayı düşürüyordu~~ | **Kapandı (`e877d18`).** Üç dosyanın her okuması ve yazması `data/results.lock` altında |
+| ~~**B — ChromaDB'nin yazma sınırını (ölçülen makinede 5.461) aşan yükleme hata veriyordu:** panel ve API açılmıyordu~~ | **Kapandı (`60a5150`).** Yazma ve silme, istemcinin bildirdiği sınıra göre parçalanıyor |
+| ~~**C — Ortak ChromaDB dizini kalıcı bozuluyordu**~~ | **Kapandı (`f6174f5`).** API'nin kendi dizini var; yukarıda "Two processes share one ChromaDB directory" |
+
+Kalanlar, hepsi **v1.1** (durma kuralı ve kullanıcı kararı, 2026-12-24):
+
+| Borç | İşaret |
+|---|---|
+| Aynı programın iki kopyası (iki panel ya da `uvicorn --workers`) ChromaDB dizinini hâlâ paylaşıyor; dizin kalıcı bozulabilir. Bugünkü kurulumların hiçbiri iki kopya başlatmıyor | **v1.1** |
+| Buglar sayfası her açılışta ve her süzgeç değişikliğinde bütün pattern'leri yeniden hesaplıyor: 1.000 bug'da 26 s (pattern 24 s), 10.000 bug'da dakikalar (tablo `ROADMAP-v2.md`'de) | **v1.1** |
+| İlk yükleme bütün bug'ları gömüyor: 1.000 bug'da 32 s, 10.000 bug'da 5,9 dk. API kendi dizinini ayrıca kurar; `docker-compose.yml`'in 180 saniyelik `start_period`'ını yaklaşık 5.000 bug'da aşar (çıkarım) ve servis dizin bitene dek "unhealthy" görünür | **v1.1** |
+| `bugs.json` yazımı Windows'ta dosyayı o anda okuyan bir süreç yüzünden `PermissionError` verebiliyor; eski dosya yerinde kalıyor, senkron hata gösteriyor | **v1.1** |
+| `.env`'de `MAX_DAILY_REQUESTS` 500'ün üstündeyse Ayarlar sayfası `StreamlitValueAboveMaxError` ile düşüyor; sayfanın kendi alanı 500'ü geçirmiyor, yalnız elle yazılan değerle oluyor | **v1.1** |
 
 ---
 

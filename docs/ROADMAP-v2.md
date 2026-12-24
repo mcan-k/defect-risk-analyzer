@@ -870,7 +870,8 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
           - **v1.1:** istisna metinlerinin çevrilmemesi, kör nokta tazelik
             penceresi, `/blind-spots` `params`'ı, `classify_bugs` kalıcılığı.
           - ~~**Açık soru Q-A'ya bağlı:**~~ **6E-3e** (Q-A (a), 2026-12-22):
-            iki sürecin aynı ChromaDB dizinini paylaşması.
+            iki sürecin aynı ChromaDB dizinini paylaşması. *2026-12-24:*
+            kapandı, API'nin kendi dizini var (`f6174f5`).
       - **İfade taraması.** Depo genelinde "sahipsiz", "no phase owns" ve
         işaretsiz "Trigger:" arandı. Tek işaretsiz "Trigger:"
         `.streamlit/config.toml`'da; sahibi `KNOWN-DEBT.md`'deki gömülü CSS
@@ -1103,15 +1104,24 @@ Soruların toplandığı başlıklar (aynı gün):
    (`services/analysis_service.py`, `similarity_threshold`), Türkçe metin,
    kopya tespiti.
 5. **Ölçek ve dayanıklılık** (kullanıcı kararı Q-A (a), 2026-12-22) — ölçümü
-   6E-3e'de.
+   6E-3e'de, *yapıldı 2026-12-24.*
 
 Beşinci başlığın soruları:
 
-- [ ] **i. Büyük projede ne oluyor?** 100, 1.000 ve 10.000 bug'da süre ve
+- [x] **i. Büyük projede ne oluyor?** 100, 1.000 ve 10.000 bug'da süre ve
       bellek.
-- [ ] **j. API ile panel aynı anda yazarsa ne oluyor?** Aynı ChromaDB dizini
+      **Cevap (6E-3e, 2026-12-24):** 5.461 bug'dan fazlasında program
+      açılmıyordu, düzeltildi (`60a5150`); 10.000 bug uçtan uca çalışıyor, en
+      çok 1,0 GB bellekle. Skor, sorgu ve sonuç kaydı 10.000'de de bir
+      saniyenin altında. Yavaş kalan iki yer v1.1: ilk yükleme ve pattern'leri
+      her açılışta yeniden hesaplayan Buglar sayfası. Tablo aşağıda.
+- [x] **j. API ile panel aynı anda yazarsa ne oluyor?** Aynı ChromaDB dizini
       ve aynı sonuç dosyaları (`KNOWN-DEBT.md`, ChromaDB dizininin
       paylaşılması).
+      **Cevap (6E-3e, 2026-12-24):** ikisi de veri kaybettiriyordu: sonuç
+      kayıtları kayboluyor, arama dizini kalıcı bozuluyordu. Artık sonuç
+      dosyaları süreçler arası bir kilitle yazılıyor (`e877d18`), API da kendi
+      dizinini kullanıyor (`f6174f5`; kullanıcı kararı (c)). Tablo aşağıda.
 
 **Dördüncü başlığın cevabı (6E-4 + 6E-3d, 2026-12-24).** 80 sentetik kayıt ve
 20 serbest sorguyla ölçüldü; etiketleri kullanıcı onayladı
@@ -1163,6 +1173,58 @@ ara raporda geçen 5/9, yalnız 42 kayıtlık geliştirme dizinindeydi; asıl ö
 80 kayıtlık dizininde aynı yarı 5/95 → 6/37 (duyarlılık 5/8 → 6/8) verir: dizin
 büyüdükçe yanlış aday artıyor.
 
+**Beşinci başlığın cevabı (6E-3e, 2026-12-24).** Sentetik bug'larla ölçüldü:
+Windows 11 Pro, AMD Ryzen 7 5800H (16 iş parçacığı), 16 GB bellek, gerçek
+ChromaDB ve gömme modeli, sahte LLM, ağ bağlantısı yok.
+
+*i. Ölçek.* 100 ve 1.000 bug: düzeltmeden önceki kod, üç koşunun medyanı.
+10.000 bug: düzeltmeden sonraki kod, tek koşu; önceki kod 5.461'in üstünü
+yükleyemiyordu.
+
+| İş | 100 bug | 1.000 bug | 10.000 bug |
+|---|---|---|---|
+| İlk yükleme (bütün bug'lar gömülür) | 4,8 s | 32 s | 5,9 dk |
+| Yeniden yükleme, değişiklik yok | 10 ms | 0,1 s | 0,9 s |
+| 10 bug değişince | 0,3 s | 0,4 s | 1,2 s |
+| Bütün modüllerin skoru | 1 ms | 3 ms | 20 ms |
+| Serbest sorgu, skor | 26 ms | 27 ms | 46 ms |
+| Kopya arama, bir bug | 33 ms | 27 ms | 55 ms |
+| Bir sonuç kaydı (dosyada o kadar sonuç varken) | 12 ms | 46 ms | 0,4 s |
+| Ana sayfa, yeniden açılış | 0,2 s | 0,6 s | 4,1 s |
+| Pattern tespiti | 2,1 s | 24 s | 7,4 dk |
+| Buglar sayfası | 2,3 s | 26 s | 7,6 dk |
+| En yüksek bellek | 0,8 GB | 0,8 GB | 1,0 GB |
+
+Düzeltmeler bu süreleri değiştirmedi: 100 bug'da iki kod dönüşümlü üçer kez
+koşuldu, ilk yükleme 5,6 / 5,6 s, pattern 2,8 / 2,7 s. Makinenin hızı oturumdan
+oturuma değişiyor: yeni kodun başka bir saatteki tek 1.000'lik koşusunda ilk
+yükleme 39 s, pattern 31 s çıktı. API kendi dizinini ilk açılışta bir kez
+kurar: 100 bug'da 5,7 s, 1.000 bug'da 38 s (üç koşunun medyanı).
+
+*j. İki süreç aynı anda.* Senaryo başına 5 tekrar; "kayıp" = kaydedildi denip
+dosyada olmayan sonuç.
+
+| Senaryo | Önce | Sonra |
+|---|---|---|
+| Panel ve API 100'er sonuç, aralıksız | 29–31 kayıp, 76–81 kayıt reddedildi | 0 / 0 |
+| Aynısı webhook geçmişinde | 29–32 kayıp, 78–79 ret | 0 / 0 |
+| Biri yazarken öteki sürekli okuyor | 100 yazmanın 57–65'i ret; 12–17 okuma boş | 0 / 0 |
+| Gerçekçi akış, 30'ar analiz | 0–2 kayıp, 5 tekrarda bir ret | 0 / 0 |
+| Panel ve webhook akışı | 0–1 kayıp | 0 / 0 |
+| ChromaDB: 1.200 bug + API'den 10 yeni | 10 bug aramadan kalıcı düşüyor, 5/5 | 5/5 sağlam |
+| ChromaDB: 300 bug, toplam 1.200 yazma | 10 bug aramadan kalıcı düşüyor, 5/5 | 5/5 sağlam |
+| ChromaDB: iki tarafta aynı anda 1.200 değişiklik | 1/5 sorgular hata veriyor | 5/5 sağlam |
+| Boş dizinde aynı anda ilk açılış, 1.500 bug | 1/5 yükleme hatası, 2/5'te 1–2 bug düşüyor | 5/5 sağlam |
+| Boş dizinde aynı anda ilk açılış, 200 bug | 5/5 sağlam | 5/5 sağlam |
+
+- Kilit bir kayda 0,1 ms ekliyor (medyan).
+- ChromaDB senaryoları, süre için sahte gömmeyle ölçüldü; ilki gerçek modelle
+  yinelendi (önce 1/1 bozuk, sonra 1/1 sağlam).
+- Linux'ta ölçülmedi: kilidin Linux yolunu yalnız CI'daki testler koşuyor.
+- Önceden iki programla kullanılmış bir `data/chroma_db` kendiliğinden
+  düzelmez; bir kez silinir (`KNOWN-DEBT.md`, "Two processes share one ChromaDB
+  directory").
+
 **6E'nin kalanı, kapalı liste (kullanıcı kararı, 2026-12-22):** 6E-3a →
 6E-3b+3c → 6E-4+6E-3d → 6E-3e → 6E-5. Keşifte bulunan bir kusur bu listeye PR
 eklemez (durma kuralı, `DECISIONS.md`). 6E-3b+3c'deki kullanıcı koşusuna bir
@@ -1183,11 +1245,16 @@ Bekleyenler:
       `module-map.json`'ınki değil sınıflandırıcınınki (K1, `DECISIONS.md`).
 - [x] Pattern ve benzerlik kalitesi — **6E-3d**, 2026-12-24: ölçüldü, üç
       iyileştirme yapıldı (`663ad30`, `cd0d59e`, `b8eadac`); yukarıdaki tablo.
+- [x] Ölçek ve dayanıklılık — **6E-3e**, 2026-12-24: ölçüldü, üç kusur
+      düzeltildi (`f6174f5`, `e877d18`, `60a5150`); yukarıdaki iki tablo.
+      Kalanlar v1.1: `KNOWN-DEBT.md`, "6E-3e: ölçek ve eşzamanlılık".
 
 ### Faz 7 — Vitrin (yarım gün)
 - [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
 - [ ] README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye
       anlatsın (6E-3d'nin tablosu, 2026-12-24).
+- [ ] README'nin dizin temizliği bölümü API'nin dizinini de anlatsın:
+      `data/chroma_db_api` (6E-3e, 2026-12-24).
 - [ ] `README.tr.md`
 - [ ] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
       öncelik, README'yle birlikte (kullanıcı kararı, 2026-10-11):
