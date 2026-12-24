@@ -82,6 +82,11 @@ def _blocked_repository(tmp_path: Path) -> ResultsRepository:
     return _repository(blocker)
 
 
+def _data_files(directory: Path) -> list[Path]:
+    """What is in the directory, without the empty lock file (6E-3e)."""
+    return [p for p in directory.iterdir() if p.name != "results.lock"]
+
+
 def _errors(caplog) -> list[str]:
     return [
         record.getMessage()
@@ -116,7 +121,7 @@ def test_corrupt_json_is_quarantined_byte_for_byte_and_not_overwritten(tmp_path,
 
     assert repository.load_results() == []
 
-    files = sorted(p.name for p in tmp_path.iterdir())
+    files = sorted(p.name for p in _data_files(tmp_path))
     assert len(files) == 1
     assert re.fullmatch(r"analysis_results\.json\.corrupt-\d{8}-\d{6}", files[0]), files
     assert (tmp_path / files[0]).read_bytes() == damaged
@@ -145,7 +150,7 @@ def test_a_quarantine_that_cannot_move_the_file_leaves_it_and_logs(
 
     assert repository.load_webhook_results() == []
     assert target.read_bytes() == damaged
-    assert [p.name for p in tmp_path.iterdir()] == ["webhook_results.json"]
+    assert [p.name for p in _data_files(tmp_path)] == ["webhook_results.json"]
     assert any(message.startswith("Could not quarantine ") for message in _errors(caplog))
 
 
@@ -158,7 +163,7 @@ def test_a_file_that_cannot_be_read_reads_as_empty_and_is_left_alone(tmp_path, c
 
     assert repository.load_defect_density() == {}
     assert (tmp_path / "defect_density.json").is_dir()
-    assert [p.name for p in tmp_path.iterdir()] == ["defect_density.json"]
+    assert [p.name for p in _data_files(tmp_path)] == ["defect_density.json"]
     errors = _errors(caplog)
     assert any(message.startswith("Could not read ") for message in errors), errors
     assert not any("corrupt" in message.lower() for message in errors), errors
@@ -229,7 +234,7 @@ def test_the_defect_density_map_round_trips(tmp_path):
     assert repository.save_defect_density(density) is True
 
     assert repository.load_defect_density() == density
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["defect_density.json"]
+    assert sorted(p.name for p in _data_files(tmp_path)) == ["defect_density.json"]
 
 
 def test_a_write_creates_missing_parent_directories(tmp_path):
@@ -250,7 +255,9 @@ def test_a_failed_write_returns_false_logs_and_never_raises(tmp_path, caplog):
 
     errors = _errors(caplog)
     assert len(errors) == 3, errors
-    assert all(message.startswith("Failed to write ") for message in errors), errors
+    # "Did not write": since 6E-3e the lock file is the first thing that cannot
+    # be created there.
+    assert all(message.startswith("Did not write ") for message in errors), errors
     assert (tmp_path / "blocker").read_text(encoding="utf-8") == "a file, not a directory"
 
 
@@ -287,7 +294,7 @@ def test_a_successful_write_leaves_no_temporary_file(tmp_path):
     assert repository.append_webhook_result(_result("AP-1", 10)) is True
     assert repository.save_defect_density({"Auth": {"bug_density": 0.1}}) is True
 
-    assert sorted(p.name for p in tmp_path.iterdir()) == [
+    assert sorted(p.name for p in _data_files(tmp_path)) == [
         "analysis_results.json",
         "defect_density.json",
         "webhook_results.json",
@@ -304,7 +311,7 @@ def test_a_value_json_cannot_serialise_raises_and_leaves_the_file_as_it_was(tmp_
         repository.upsert_result({"bug_key": "AP-9", "value": object()})
 
     assert (tmp_path / "analysis_results.json").read_bytes() == before
-    assert [p.name for p in tmp_path.iterdir()] == ["analysis_results.json"]
+    assert [p.name for p in _data_files(tmp_path)] == ["analysis_results.json"]
     assert repository.load_results() == _OLD
 
 
@@ -321,7 +328,7 @@ def test_a_replace_that_fails_returns_false_and_leaves_the_file_as_it_was(
     assert repository.upsert_result(_result("AP-9", 90)) is False
 
     assert (tmp_path / "analysis_results.json").read_bytes() == before
-    assert [p.name for p in tmp_path.iterdir()] == ["analysis_results.json"]
+    assert [p.name for p in _data_files(tmp_path)] == ["analysis_results.json"]
     assert any(message.startswith("Failed to write ") for message in _errors(caplog))
 
 
@@ -350,7 +357,7 @@ def test_a_file_that_is_not_utf8_is_quarantined_byte_for_byte(
 
     assert read(_repository(tmp_path)) == empty
 
-    files = sorted(p.name for p in tmp_path.iterdir())
+    files = sorted(p.name for p in _data_files(tmp_path))
     assert len(files) == 1
     assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
     assert (tmp_path / files[0]).read_bytes() == _NOT_UTF8
@@ -364,7 +371,7 @@ def test_after_a_not_utf8_file_is_quarantined_the_next_write_starts_a_new_file(t
     assert repository.upsert_result(_result("AP-2", 10)) is True
 
     assert repository.load_results() == [_result("AP-2", 10)]
-    (moved,) = [p for p in tmp_path.iterdir() if ".corrupt-" in p.name]
+    (moved,) = [p for p in _data_files(tmp_path) if ".corrupt-" in p.name]
     assert moved.read_bytes() == _NOT_UTF8
 
 
@@ -433,7 +440,7 @@ def test_a_writer_does_not_replace_a_file_it_could_not_read(
     assert write(repository, _result("NEW-1", 30)) is False
 
     assert (tmp_path / name).read_bytes() == content
-    assert [p.name for p in tmp_path.iterdir()] == [name]
+    assert [p.name for p in _data_files(tmp_path)] == [name]
     errors = _errors(caplog)
     assert errors[-1] == (
         f"Did not write {tmp_path / name}: its current contents could not be read, "
@@ -504,7 +511,7 @@ def test_valid_json_of_the_wrong_shape_is_quarantined_byte_for_byte(
 
     assert read(_repository(tmp_path)) == empty
 
-    files = sorted(p.name for p in tmp_path.iterdir())
+    files = sorted(p.name for p in _data_files(tmp_path))
     assert len(files) == 1, files
     assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
     assert (tmp_path / files[0]).read_bytes() == original
@@ -541,9 +548,9 @@ def test_a_writer_moves_a_wrong_shape_file_aside_and_starts_a_new_one(
 
     assert read(repository) == [_result("NEW-1", 30)]
     moved = _moved_aside(tmp_path, name)
-    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert len(moved) == 1, sorted(p.name for p in _data_files(tmp_path))
     assert moved[0].read_bytes() == original
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([name, moved[0].name])
+    assert sorted(p.name for p in _data_files(tmp_path)) == sorted([name, moved[0].name])
     assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
 
 
@@ -562,7 +569,7 @@ def test_after_a_wrong_shape_density_map_is_moved_aside_the_next_save_starts_a_n
 
     assert repository.load_defect_density() == density
     moved = _moved_aside(tmp_path, "defect_density.json")
-    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert len(moved) == 1, sorted(p.name for p in _data_files(tmp_path))
     assert moved[0].read_bytes() == original
 
 
@@ -606,7 +613,7 @@ _LIST_FILES = [
 
 
 def _assert_moved_aside_alone(directory: Path, name: str, original: bytes) -> None:
-    files = sorted(p.name for p in directory.iterdir())
+    files = sorted(p.name for p in _data_files(directory))
     assert len(files) == 1, files
     assert re.fullmatch(rf"{re.escape(name)}\.corrupt-\d{{8}}-\d{{6}}", files[0]), files
     assert (directory / files[0]).read_bytes() == original
@@ -676,9 +683,9 @@ def test_a_writer_moves_an_array_with_bad_elements_aside_and_starts_a_new_one(
 
     assert read(repository) == [_result("NEW-1", 30)]
     moved = _moved_aside(tmp_path, name)
-    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert len(moved) == 1, sorted(p.name for p in _data_files(tmp_path))
     assert moved[0].read_bytes() == original
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([name, moved[0].name])
+    assert sorted(p.name for p in _data_files(tmp_path)) == sorted([name, moved[0].name])
     assert not [m for m in caplog.messages if _MARKER in m or "NEW-1" in m], caplog.messages
 
 
@@ -695,7 +702,7 @@ def test_after_a_density_map_with_bad_values_is_moved_aside_the_next_save_starts
 
     assert repository.load_defect_density() == density
     moved = _moved_aside(tmp_path, "defect_density.json")
-    assert len(moved) == 1, sorted(p.name for p in tmp_path.iterdir())
+    assert len(moved) == 1, sorted(p.name for p in _data_files(tmp_path))
     assert moved[0].read_bytes() == original
 
 
@@ -723,6 +730,6 @@ def test_files_whose_elements_are_all_objects_are_read_as_they_are(
 
     assert read(_repository(tmp_path)) == content
 
-    assert [p.name for p in tmp_path.iterdir()] == [name]
+    assert [p.name for p in _data_files(tmp_path)] == [name]
     assert (tmp_path / name).read_bytes() == original
     assert not [r for r in caplog.records if r.name == LOGGER], caplog.messages

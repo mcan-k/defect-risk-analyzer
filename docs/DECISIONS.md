@@ -275,6 +275,22 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     kelime listesi değişmez.
 - **6E-3d'nin kalan bulguları v1.1** · 2026-12-24 · KNOWN-DEBT, "6E-4+6E-3d:
   pattern, benzerlik ve serbest sorgu". README'nin pattern anlatımı Faz 7.
+- **6E-3e, ChromaDB dizini (c)** · 2026-12-24 · API ile panel ChromaDB dizinini
+  paylaşmaz: panel `data/chroma_db`'de kalır, API `data/chroma_db_api`'yi
+  kullanır. Gerekçe: iki süreç bug listesini zaten ayrı ayrı belleğine
+  yüklüyor; ortak dizinin tek kazancı gömme süresi.
+  - **Reddedildi (a)** Süreçler arası kilit + öteki süreç yazdıysa istemciyi
+    yeniden açma. Depo dışı denemede bozulmayı kapattı, ama ChromaDB'nin iç bir
+    sınıfına, dakikalar sürebilen bir beklemeye ve kilit alınamadığında
+    `/refresh` yanıtının değişmesine dayanıyor.
+  - **Reddedildi (b)** Yalnız belgelemek: kalıcı bozulma riski sürerdi.
+- **6E-3e, sonuç dosyaları ve büyük yükleme** · 2026-12-24 · İkisi de ölçümle
+  doğrulanınca durmadan düzeltildi. Sonuç dosyaları işletim sisteminin kilidi
+  altında, ayrı bir kilit dosyasıyla; bekleme sınırlı, süre dolarsa bugünkü
+  "kaydedilmedi" yolu. ChromaDB yazmaları istemcinin bildirdiği sınıra göre
+  parçalanır, koda sayı yazılmaz.
+- **6E-3e'nin kalan bulguları v1.1** · 2026-12-24 · KNOWN-DEBT, "6E-3e: ölçek
+  ve eşzamanlılık". README'nin dizin temizliği bölümü Faz 7.
 
 ## Sınıflandırıcı
 

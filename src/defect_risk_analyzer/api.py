@@ -35,6 +35,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from defect_risk_analyzer import __version__, config
+from defect_risk_analyzer.adapters.vector_store import VectorStore
 from defect_risk_analyzer.api_auth import require_api_key
 from defect_risk_analyzer.api_models import (
     AnalyzeRequest,
@@ -70,7 +71,8 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Global State
 # ---------------------------------------------------------------------------
-analyzer = AnalysisService()
+# Its own ChromaDB directory, never the dashboard's: see config.API_CHROMA_DB_DIR.
+analyzer = AnalysisService(vector_store=VectorStore(db_path=config.API_CHROMA_DB_DIR))
 
 # Semaphore: max 1 concurrent LLM request (protects against parallel cost explosion)
 llm_semaphore = asyncio.Semaphore(1)

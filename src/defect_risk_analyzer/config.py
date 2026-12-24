@@ -96,7 +96,14 @@ ANALYSIS_RESULTS_FILE: Path = DATA_DIR / "analysis_results.json"
 DEFECT_DENSITY_FILE: Path = DATA_DIR / "defect_density.json"
 ANON_MAP_FILE: Path = DATA_DIR / "anon_map.json"
 WEBHOOK_RESULTS_FILE: Path = DATA_DIR / "webhook_results.json"
+# One ChromaDB directory per program. The dashboard and the API server are
+# separate processes, and chromadb writes its search index to disk from the
+# memory of whichever process is writing: sharing one directory dropped the
+# other's bugs from similarity search for good (measured in 6E-3e). Each keeps
+# its own bug list in memory, so neither needs the other's index. Not inside
+# chroma_db: tests/tools/chroma_cleanup.py sweeps unknown directories there.
 CHROMA_DB_DIR: Path = DATA_DIR / "chroma_db"
+API_CHROMA_DB_DIR: Path = DATA_DIR / "chroma_db_api"
 
 # Risk score thresholds are NOT here: they are fixed product rules rather than
 # user settings, and live in core/scoring.py next to the formula that uses them.

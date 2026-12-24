@@ -47,8 +47,12 @@ os.environ["DRA_BASE_DIR"] = str(_SANDBOX)
 # above has just pointed config.SAMPLE_BUGS_FILE at the empty sandbox.
 SAMPLE_BUGS = REPO_ROOT / "data" / "sample_bugs.json"
 
-# Repo path that must never be created or modified by a test run.
-REPO_CHROMA_DIR = REPO_ROOT / "data" / "chroma_db"
+# Repo paths that must never be created or modified by a test run: the
+# dashboard's index and the API server's.
+REPO_CHROMA_DIRS = (
+    REPO_ROOT / "data" / "chroma_db",
+    REPO_ROOT / "data" / "chroma_db_api",
+)
 
 import pytest  # noqa: E402  (import order is load-bearing; see above)
 
@@ -153,6 +157,7 @@ def _assert_sandboxed():
         "BASE_DIR",
         "DATA_DIR",
         "CHROMA_DB_DIR",
+        "API_CHROMA_DB_DIR",
         "ENV_FILE",
         "MODULE_MAP_FILE",
         "ANON_MAP_FILE",
@@ -167,28 +172,28 @@ def _assert_sandboxed():
 
 @pytest.fixture(autouse=True, scope="session")
 def _guard_repo_chroma_dir():
-    """Assert the run neither creates nor modifies the repo's ChromaDB dir.
+    """Assert the run neither creates nor modifies the repo's ChromaDB dirs.
 
     USE_MOCK_DATA does NOT disable ChromaDB — it is read only by jira_client and
     selects the data source. VectorStore writes regardless. This check is what
     makes "no test touches the repo's vector store" verifiable instead of
     assumed.
     """
-    existed = REPO_CHROMA_DIR.exists()
-    before = REPO_CHROMA_DIR.stat().st_mtime if existed else None
+    before = {d: d.stat().st_mtime if d.exists() else None for d in REPO_CHROMA_DIRS}
 
     yield
 
-    if not existed:
-        assert not REPO_CHROMA_DIR.exists(), (
-            f"{REPO_CHROMA_DIR} was created during the test run. Something "
-            "constructed a real VectorStore against the repo path."
-        )
-    else:
-        assert REPO_CHROMA_DIR.stat().st_mtime == before, (
-            f"{REPO_CHROMA_DIR} was modified during the test run. Something "
-            "wrote to the repo's vector store."
-        )
+    for directory, modified in before.items():
+        if modified is None:
+            assert not directory.exists(), (
+                f"{directory} was created during the test run. Something "
+                "constructed a real VectorStore against the repo path."
+            )
+        else:
+            assert directory.stat().st_mtime == modified, (
+                f"{directory} was modified during the test run. Something "
+                "wrote to the repo's vector store."
+            )
 
 
 def pytest_sessionfinish(session, exitstatus):

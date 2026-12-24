@@ -318,11 +318,13 @@ class VectorStore:
     def _run(self, operation):
         """Run an operation on the collection, reopening a stale handle once.
 
-        The dashboard and the optional webhook server are separate processes
-        pointing at the same directory, and a full load deletes and recreates
-        the collection. Whoever was not doing the loading is left holding a
-        handle to a collection that no longer exists; every later call then
-        fails forever. Reopening once turns that into a transparent recovery.
+        Written when the dashboard and the optional webhook server shared one
+        directory and a full load deleted and recreated the collection: whoever
+        was not doing the loading was left holding a handle to a collection
+        that no longer existed, and every later call failed forever. Reopening
+        once turns that into a transparent recovery. The two have a directory
+        each since 6E-3e (config.API_CHROMA_DB_DIR); two copies of the same
+        program still share one.
 
         Diff-sync made that far rarer — an ordinary load no longer deletes
         anything wholesale — but reset() still does, so the recovery branch is
@@ -457,20 +459,15 @@ class VectorStore:
 
         # Upserted before deleted so that a crash between the two leaves stale
         # extras rather than a hole. The id sets are disjoint by construction, so
-        # the order is otherwise free.
-        if plan.upsert_ids:
-            self._run(
-                lambda c: c.upsert(
-                    ids=plan.upsert_ids,
-                    documents=plan.upsert_documents,
-                    metadatas=plan.upsert_metadatas,
-                )
-            )
+        # the order is otherwise free. A crash between two batches is the same
+        # case: the next sync reads what is there and writes the rest.
+        for batch in self._batches(len(plan.upsert_ids)):
+            self._upsert(plan, batch)
 
-        # Guarded, not optional: delete(ids=[]) raises rather than no-ops
-        # (contract 2), and "nothing to delete" is the common case.
-        if plan.delete_ids:
-            self._run(lambda c: c.delete(ids=plan.delete_ids))
+        # No batch at all when there is nothing to delete, which is the common
+        # case: delete(ids=[]) raises rather than no-ops (contract 2).
+        for batch in self._batches(len(plan.delete_ids)):
+            self._delete(plan, batch)
 
         logger.info(
             "ChromaDB synced: %d written, %d deleted, %d unchanged.",
@@ -479,6 +476,31 @@ class VectorStore:
             plan.unchanged,
         )
         return plan.desired_count
+
+    def _batches(self, total: int) -> list[slice]:
+        """Slices that cover `total` records, none larger than the client accepts.
+
+        chromadb refuses a write above its batch size — upsert and delete alike,
+        get() is not limited — and the size depends on how SQLite was built, so
+        the client is asked rather than told (5,461 where it was measured; one
+        bug more used to keep the dashboard and the API from starting, 6E-3e).
+        """
+        if total == 0:
+            return []
+        size = self._get_client().get_max_batch_size()
+        return [slice(start, start + size) for start in range(0, total, size)]
+
+    def _upsert(self, plan: SyncPlan, batch: slice) -> None:
+        self._run(
+            lambda c: c.upsert(
+                ids=plan.upsert_ids[batch],
+                documents=plan.upsert_documents[batch],
+                metadatas=plan.upsert_metadatas[batch],
+            )
+        )
+
+    def _delete(self, plan: SyncPlan, batch: slice) -> None:
+        self._run(lambda c: c.delete(ids=plan.delete_ids[batch]))
 
     # ------------------------------------------------------------------
     # Search

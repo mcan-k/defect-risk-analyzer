@@ -35,10 +35,12 @@ dist/
 # data/sample_bugs.json is deliberately kept: mock mode reads it.
 data/bugs.json
 data/chroma_db/
+data/chroma_db_api/
 data/anon_map.json
 data/analysis_results.json
 data/defect_density.json
 data/webhook_results.json
+data/results.lock
 
 # Local-only refactor verification scripts and score snapshots
 baseline/
