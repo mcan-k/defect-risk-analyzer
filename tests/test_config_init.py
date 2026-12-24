@@ -15,7 +15,10 @@ init(). Rather than depend on that, each test reconstructs the pre-init() state
 explicitly in its fixture — so the file passes alone and in a full run alike.
 """
 
+import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -113,6 +116,26 @@ def test_settings_keep_defaults_before_init(uninitialized_config):
 
     for name, default in CONFIG_DEFAULTS.items():
         assert getattr(uninitialized_config, name) == default, name
+
+
+def test_the_module_defaults_are_the_ones_written_in_this_file(tmp_path):
+    """In a fresh interpreter, because the fixture above WRITES these values into
+    config: every other test here passes whatever the module itself says. Found
+    by a Faz 7a mutation — API_HOST back at 0.0.0.0 turned nothing red."""
+    script = (
+        "import json, sys; from defect_risk_analyzer import config; "
+        "print(json.dumps({name: getattr(config, name) for name in sys.argv[1:]}))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, *CONFIG_DEFAULTS],
+        env=os.environ | {
+            "DRA_BASE_DIR": str(tmp_path),
+            "PYTHONPATH": str(Path(config.__file__).resolve().parents[1]),
+        },
+        capture_output=True, text=True, check=True,
+    )
+
+    assert json.loads(result.stdout) == CONFIG_DEFAULTS
 
 
 def test_is_first_run_is_true_before_init_despite_configured_env(uninitialized_config):
