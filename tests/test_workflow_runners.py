@@ -20,7 +20,9 @@ Yorum bunu söyler ama tutmaz. Bu dosya tutar.
     `.github/workflows/` altındaki her `runs-on:` değeri `EXPECTED_RUNNER`.
     Yalnız iki dosyaya değil her workflow'a bakar; sonradan eklenen bir
     workflow da kapsamda — 6D-4d-3'ün haftalık işi `chromadb-1x-watch.yml`
-    kod değişikliği olmadan kapsama girdi.
+    kod değişikliği olmadan kapsama girdi. Tek istisna `install-check.yml`
+    (Faz 7a): sorusu "her işletim sisteminde kuruluyor mu", bu yüzden
+    imajları bir matristen gelir. Onlar da sabit: `MATRIX_RUNNERS`.
   * `test_runner_scan_is_not_vacuous` — birinci testin boşuna geçmediğini
     tutar. Desen hiçbir satırı yakalamazsa birinci test "her değer doğru"
     der, çünkü hiç değer yoktur. 6D-4c'nin imza kontrat testi aynı sebeple
@@ -50,25 +52,45 @@ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 # ve docs/KNOWN-DEBT.md'deki tetikleyiciye bakın.
 EXPECTED_RUNNER = "ubuntu-24.04"
 
+# İmajını matristen alan iş akışları ve matrisin tamamı.
+MATRIX_RUNNERS = {
+    "install-check.yml": ["ubuntu-24.04", "windows-2025", "macos-15"],
+}
+
 # Varlığı bilinen iş akışları. Taramanın boş dönmediğinin kanıtı bunlar.
 # chromadb-1x-watch.yml: Faz 6D-4d-3, haftalık chromadb 1.x izleyicisi.
 # commit-checks.yml: Faz 6D-7a, commit e-posta bekçisi.
+# install-check.yml: Faz 7a, üç işletim sisteminde pipx kurulum denetimi.
 KNOWN_WORKFLOWS = (
     "tests.yml",
     "pr-risk-analysis.yml",
     "chromadb-1x-watch.yml",
     "commit-checks.yml",
+    "install-check.yml",
 )
 
 # `runs-on:` değerini satır içi yorumu ve tırnakları atarak yakalar.
-_RUNS_ON = re.compile(r"^\s*runs-on:\s*['\"]?([^'\"\s#]+)", re.MULTILINE)
+_RUNS_ON = re.compile(r"^\s*runs-on:\s*['\"]?(\$\{\{[^}]*\}\}|[^'\"\s#]+)", re.MULTILINE)
+_MATRIX_OS = re.compile(r"^\s*os:\s*\[([^\]]*)\]", re.MULTILINE)
+
+
+def _runners(text: str) -> list[str]:
+    """`runs-on:` değerleri; `matrix.os` yerine matrisin imajları yazılır."""
+    runners = []
+    for value in _RUNS_ON.findall(text):
+        if value == "${{ matrix.os }}":
+            for images in _MATRIX_OS.findall(text):
+                runners += [image.strip(" '\"") for image in images.split(",")]
+        else:
+            runners.append(value)
+    return runners
 
 
 def _runners_by_workflow() -> dict[str, list[str]]:
     """Her workflow dosyası için bulunan `runs-on:` değerleri, dosya sırasıyla."""
     files = sorted([*WORKFLOWS_DIR.glob("*.yml"), *WORKFLOWS_DIR.glob("*.yaml")])
     return {
-        path.name: _RUNS_ON.findall(path.read_text(encoding="utf-8"))
+        path.name: _runners(path.read_text(encoding="utf-8"))
         for path in files
     }
 
@@ -84,7 +106,7 @@ def test_every_workflow_job_runs_on_the_pinned_runner():
         (name, runner)
         for name, runners in _runners_by_workflow().items()
         for runner in runners
-        if runner != EXPECTED_RUNNER
+        if name not in MATRIX_RUNNERS and runner != EXPECTED_RUNNER
     ]
     assert not wrong, (
         "Bir workflow sabitlenmis runner disinda kosuyor:\n"
@@ -93,6 +115,12 @@ def test_every_workflow_job_runs_on_the_pinned_runner():
         "ayni imajda kosmali; cozunen paket kumesi platforma bagli. 26.04'e "
         "gecis kendi PR'inda yapilir, tetikleyici docs/KNOWN-DEBT.md'de."
     )
+
+
+def test_matrix_workflows_run_on_exactly_the_listed_images():
+    """Matristeki imajlar da sabit; biri `-latest`'e dönerse ya da düşerse kırmızı."""
+    found = _runners_by_workflow()
+    assert {name: found.get(name) for name in MATRIX_RUNNERS} == MATRIX_RUNNERS
 
 
 def test_runner_scan_is_not_vacuous():

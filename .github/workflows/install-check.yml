@@ -1,0 +1,65 @@
+# =============================================================================
+# Install check: does the program open after a pipx install?
+# =============================================================================
+# tests.yml installs from the checkout, with the constraints file, on Linux.
+# A user installs with pipx on their own system. This workflow does that on
+# Windows, macOS and Linux, WITHOUT the constraints file, so a new transitive
+# release that breaks an install shows up here first. What it checks: the
+# docstring of .github/scripts/install_check.py.
+#
+# Not a required check: a red run can come from a package published today and
+# must not block an unrelated pull request.
+# =============================================================================
+
+name: Install check
+
+on:
+  schedule:
+    # Thursday 06:00 UTC: away from Dependabot's Monday and the chromadb
+    # watch's Wednesday.
+    - cron: "0 6 * * 4"
+  workflow_dispatch:
+  # The files that decide what an install contains and how it starts.
+  pull_request:
+    paths:
+      - .github/workflows/install-check.yml
+      - .github/scripts/install_check.py
+      - pyproject.toml
+      - requirements*.txt
+      - src/defect_risk_analyzer/cli.py
+      - src/defect_risk_analyzer/config.py
+      - src/defect_risk_analyzer/sample_data/**
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install check (${{ matrix.os }})
+    strategy:
+      # Each system answers its own question.
+      fail-fast: false
+      matrix:
+        # Pinned images, as everywhere else; tests/test_workflow_runners.py
+        # holds this list.
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # The newest pipx, as a user would get it.
+      - name: Install pipx
+        run: python -m pip install pipx
+
+      - name: Install and run the program
+        run: python .github/scripts/install_check.py
