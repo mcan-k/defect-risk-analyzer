@@ -10,7 +10,7 @@ TARİHÇE. Faz 6D-3a `requirements-dev.txt`'e `anyio==4.14.2` koydu: anyio 4.15.
 tetikleyici ateşlendi ve pin Faz 6D-4d'de kalktı. Pinin literalini tutan
 mutasyon bekçisi onunla birlikte silindi: tutacağı satır kalmadı.
 
-KALAN TEK TEST NEYİ TUTUYOR. Uyarının yokluğunu — artık bir pinle değil,
+İLK TEST NEYİ TUTUYOR. Uyarının yokluğunu — artık bir pinle değil,
 `starlette`'in 1.7.0'ın altına inmemesiyle. `anyio` serbest çözülüyor;
 `starlette` bir gün geri giderse (bir kısıt, bir yanlış pin, bir tavan) uyarı
 geri gelir ve bu test kırmızıya döner.
@@ -35,9 +35,18 @@ değiştirirse test boşuna yeşil geçer. Bunu tutan bir test yok (6D-4d karar�
 filtrenin bugünkü mesajı gördüğü 6D-4d'de bir kez kanıtlandı: starlette 1.6.0
 mutasyonu kırmızıydı.
 
-BU DOSYA BİR YIĞINAK DEĞİL. Adı genel ve 6D-4d'den beri içinde pin yok; buraya
-yeniden eklenen her pin kendi mutasyonunu gerektirir — gerekçesi ölçülmemiş
-bir pin buraya girmez.
+İKİNCİ TEST: `tokenizers==0.23.3` (Faz 7a, 2026-12-24). chromadb 0.6.3
+`tokenizers>=0.13.2` istiyor ama `Tokenizer.enable_truncation` ve
+`enable_padding`'i çağırıyor; 1.0.0 (2026-12-15) onları kaldırdı ve kısıt
+dosyası kullanmayan her taze kurulum ilk bug'ı indekslerken çöktü. CI bunu
+göremezdi (kısıt 0.23.3'te tutuyordu), takım da göremezdi: testler ChromaDB'ye
+dokunmuyor ve 1.0.0 kuruluyken yeşildi. Test, chromadb'nin iki çağrısını aynı
+argüman adlarıyla, bellekte kurulan küçük bir tokenizer üzerinde yapıyor; ağa,
+modele ve ChromaDB'ye dokunmuyor. Pinle birlikte, chromadb 1.x geçişinde
+silinir. Kırmızısı 1.0.0 ile depo dışında gözlendi.
+
+BU DOSYA BİR YIĞINAK DEĞİL. Adı genel; buraya eklenen her pin kendi mutasyonunu
+gerektirir — gerekçesi ölçülmemiş bir pin buraya girmez.
 """
 
 import json
@@ -45,6 +54,8 @@ import subprocess
 import sys
 import textwrap
 from pathlib import Path
+
+from tokenizers import Tokenizer, models, pre_tokenizers
 
 # The repo, not the config sandbox: conftest points every config path at a
 # temporary directory, so the shipped tree is only reachable from here. Same
@@ -156,3 +167,24 @@ def test_starlette_testclient_emits_no_anyio_alias_deprecation():
         "kaldirildi; geri koymadan once starlette'in neden geriledigine bakin "
         "(docs/KNOWN-DEBT.md, anyio bolumu)."
     )
+
+
+def test_the_installed_tokenizers_still_has_what_chromadb_calls():
+    """chromadb 0.6.3'ün gömme yolunun iki çağrısı kurulu sürümde çalışmalı.
+
+    `onnx_mini_lm_l6_v2.py:165-166`: `enable_truncation(max_length=...)` ve
+    `enable_padding(pad_id=..., pad_token=..., length=...)`.
+    """
+    missing = [m for m in ("enable_truncation", "enable_padding") if not hasattr(Tokenizer, m)]
+    assert not missing, (
+        f"kurulu tokenizers'ta {missing} yok; chromadb 0.6.3 ilk bug'i indekslerken coker. "
+        "requirements.txt'teki tokenizers pini bunun icin var ve chromadb 1.x'e gecene "
+        "kadar 1.0.0'in altinda kalir."
+    )
+
+    tokenizer = Tokenizer(models.WordLevel({"[PAD]": 0, "a": 1, "b": 2, "c": 3}, unk_token="[PAD]"))
+    tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+    tokenizer.enable_truncation(max_length=2)
+    tokenizer.enable_padding(pad_id=0, pad_token="[PAD]", length=4)
+
+    assert tokenizer.encode("a b c").ids == [1, 2, 0, 0]
