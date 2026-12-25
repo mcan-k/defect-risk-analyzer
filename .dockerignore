@@ -59,6 +59,7 @@ baseline/
 Thumbs.db
 
 # Docs (not needed in image)
+docs/images/
 LICENSE
 *.md
 
