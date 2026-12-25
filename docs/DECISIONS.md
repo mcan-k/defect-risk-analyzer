@@ -145,6 +145,7 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 
 - **Faz 7:** `dra --version`; risk rengi; issue şablonları;
   `calculate_risk_score`'un kullanılmayan `module_name` parametresi.
+  *2026-12-25:* `dra --version` (`5e9f4d4`) ve parametre (`d8d3c90`) kapandı.
 - **6E:** başarısız sonuç yazımının gösterilmemesi; `calculate_risk_for_query`'nin
   sıfır-skor guard'ı; `_days_since`'in naive saati. *2026-12-24:* üçü de
   kapandı (`c1ddf9a`, `bf798c2`, `fc08d7c`).
@@ -424,10 +425,10 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 - 2026-10-11 · Claude'un LLM sağlayıcısı olarak eklenmesi v1.1.
 - 2026-11-22 · "Could not store … falling back to .env." `WARNING`'i, depo
   yazmayı kabul edip geri okuyamadığında yanıltıcı; Faz 7 (temizlik). K-E9
-  uygulaması, denetleyici.
+  uygulaması, denetleyici. *2026-12-25:* yapıldı (`c095c6d`).
 - 2026-11-22 · Atomik JSON yazımının iki kopyası (`jira_client` ve
   `results_repository`) Faz 7'de birleştirilir (temizlik). K-E9 uygulaması,
-  denetleyici.
+  denetleyici. *2026-12-25:* yapıldı (`9febb16`).
 - **Faz 7'nin başı, dört karar** · 2026-12-24
   - **1a** Faz 7 ikiye bölünür. 7a: program doğru kurulsun ve çalışsın (4 PR).
     7b: README, demo, sürüm (3 PR). "Açık sorular"dan taşındı.
@@ -463,6 +464,18 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     Linux). Mevcut iş akışları ve zorunlu kontroller değişmez.
   - **4** Örnek veri pakete girer; `dra` Streamlit'in e-posta sorusunu kapatır;
     belgelenen kurulum komutları CI'ın kısıt dosyasını kullanır.
+- **Kod temizliği: 7a'nın 3. PR'ı** · 2026-12-25
+  - **1a** `calculate_risk_score`'un `module_name` parametresi silinir. Modül
+    ağırlığı eklenmez; hiçbir skor değişmez.
+  - **2a** `format_pattern_summary` ve yalnız onun kullandığı dil anahtarları
+    silinir. `GET /patterns` yanıtı (`code` ve `params` dahil) aynen kalır.
+  - **3a** Sırların kimlik deposuna taşınması gerçek Windows deposunda, sahte
+    anahtarlarla bir kez denenir ve deneme kendi kayıtlarını siler.
+  - Dependabot'un açık openai PR'ı 7b'deki bağımlılık tazelemesine kalır.
+- **Parola kutusu kusuru aynı PR'da düzeltilir (a)** · 2026-12-25 · Durma
+  kuralının güvenlik maddesi: ekranda "kaydedildi" denirken eski anahtar
+  kullanılmaya devam ediyordu. Ayarlar'ın iki bölümü ve kurulum sihirbazı
+  forma alınır; Enter kaydetmez, sağlayıcı seçimi formun dışında kalır.
 
 ## Açık sorular
 

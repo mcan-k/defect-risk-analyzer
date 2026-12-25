@@ -95,7 +95,12 @@ migrate any existing `./data` contents on first run.
 
 ---
 
-## `calculate_risk_score()`'s unused `module_name` parameter
+## ~~`calculate_risk_score()`'s unused `module_name` parameter~~ — Faz 7a'da kapatıldı
+
+> **Kapandı (Faz 7a, `d8d3c90`, 2026-12-25; kullanıcı kararı 1a).** Parametre
+> ve bütün çağrı yerleri birlikte temizlendi, modül ağırlığı eklenmedi. Örnek
+> verinin iki dilinde ve altın sette bütün modül skorları önce/sonra aynı.
+> Aşağısı kapanmadan önceki kayıt.
 
 **Where:** [`src/defect_risk_analyzer/core/scoring.py`](../src/defect_risk_analyzer/core/scoring.py)
 
@@ -349,10 +354,10 @@ Faz 6A'nın giriş noktası bekçisi bu iki aracı incelemiyor: `chroma_cleanup`
 
 | Borç | İşaret |
 |---|---|
-| `chroma_cleanup` bugün zararsız ama yapısal olarak değil: `vector_store`'dan yalnız iki modül sabiti alıyor ve iki koleksiyonu da koruyor. "Şu anki koleksiyon"u sormaya başlarsa `USE_MOCK_DATA`'yı `init()`'siz okur ve default `False` → `COLLECTION_LIVE` görür. ChromaDB yolu (`CHROMA_DB_DIR`) import sabiti olduğu için yanlış yol riski yok — ölçüldü | ~~**6E**~~ **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı, 2026-10-11: geliştirici araçlarının kusurları), tetikleyici: **`chroma_cleanup` mevcut koleksiyonu sormaya başladığında ya da Faz 7 başladığında** |
-| `make_baseline.py:120` `config.get_risk_level` çağırıyor; `config.py`'de böyle bir fonksiyon yok (`core/scoring.py`'de var). Dosya kendi docstring'inde (20-23) dalın çalışamaz olduğunu yazıyor — belgelenmiş ölü dal, ama yine de mayın | ~~**6E**~~ **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı, 2026-10-11; aşağıdaki satırla tek sahip), tetikleyici: **`make_baseline` bir daha çalıştırıldığında ya da Faz 7 başladığında** |
-| Aynı ölü dalın ikinci kusuru: `make_baseline.py:120` `from defect_risk_analyzer.risk_analyzer import RiskAnalyzer` — modül Faz 2'de silindi (`2a52585`). Dal `_run_mode_a` (:113); dosyanın docstring'i (:30–33) dalın bugünkü ağaçta çalışamayacağını yazıyor ve `_find_scoring_module()` (:91) her zaman `core.scoring`'i bulduğu için dala girilmiyor. Bu kusur 2026-10-11'e kadar depoda değil, yalnız oturum hafızasında kayıtlıydı. Yan not, ölçüldü: üstteki satır 2026-08-26'da (`603ac50`) yazıldığında `config.get_risk_level` :120'deydi ve docstring cümlesi :20–23'teydi; bugün :136 ve :30–33 — hücre tarihli olduğu için düzeltilmedi | **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı, 2026-10-11; üstteki satırla tek sahip), tetikleyici: **`make_baseline` bir daha çalıştırıldığında ya da Faz 7 başladığında** |
-| `tests/tools/` araçlarının testi yok. 6E keşfinin kapsam ölçümünde (2026-11-09, `0d4e3c6`) `chroma_contract_probe.py`, `make_baseline.py` ve `module_map_report.py` %0. Aynı ölçümde `core_boundary_check.py` de %0 göründü, ama o alt süreçte koşuyor; ölçümün kör noktası | **Faz 7'nin temizlik kuyruğu** (denetleyici, 2026-11-11, kullanıcının 2026-10-11 kararının uygulanması: geliştirici araçlarının kusurları Faz 7; depoya 2026-11-22'de yazıldı) |
+| ~~`chroma_cleanup` bugün zararsız ama yapısal olarak değil: `vector_store`'dan yalnız iki modül sabiti alıyor ve iki koleksiyonu da koruyor. "Şu anki koleksiyon"u sormaya başlarsa `USE_MOCK_DATA`'yı `init()`'siz okur ve default `False` → `COLLECTION_LIVE` görür. ChromaDB yolu (`CHROMA_DB_DIR`) import sabiti olduğu için yanlış yol riski yok — ölçüldü~~ | **Kapandı (Faz 7a, `6047cab`, 2026-12-25).** Araç paketten yalnız iki koleksiyon adını alıyor; başka bir şey almaya başlarsa `test_chroma_cleanup_takes_only_the_two_collection_names_from_the_package` kırmızı olur |
+| ~~`make_baseline.py:120` `config.get_risk_level` çağırıyor; `config.py`'de böyle bir fonksiyon yok (`core/scoring.py`'de var). Dosya kendi docstring'inde (20-23) dalın çalışamaz olduğunu yazıyor — belgelenmiş ölü dal, ama yine de mayın~~ | **Kapandı (Faz 7a, `6047cab`, 2026-12-25).** Çalışamayan dal silindi; aracın çıktısı iki saatte de önceki sürümle aynı |
+| ~~Aynı ölü dalın ikinci kusuru: `make_baseline.py:120` `from defect_risk_analyzer.risk_analyzer import RiskAnalyzer` — modül Faz 2'de silindi (`2a52585`). Dal `_run_mode_a` (:113); dosyanın docstring'i (:30–33) dalın bugünkü ağaçta çalışamayacağını yazıyor ve `_find_scoring_module()` (:91) her zaman `core.scoring`'i bulduğu için dala girilmiyor. Bu kusur 2026-10-11'e kadar depoda değil, yalnız oturum hafızasında kayıtlıydı. Yan not, ölçüldü: üstteki satır 2026-08-26'da (`603ac50`) yazıldığında `config.get_risk_level` :120'deydi ve docstring cümlesi :20–23'teydi; bugün :136 ve :30–33 — hücre tarihli olduğu için düzeltilmedi~~ | **Kapandı (Faz 7a, `6047cab`, 2026-12-25)**, üstteki satırla birlikte |
+| ~~`tests/tools/` araçlarının testi yok. 6E keşfinin kapsam ölçümünde (2026-11-09, `0d4e3c6`) `chroma_contract_probe.py`, `make_baseline.py` ve `module_map_report.py` %0. Aynı ölçümde `core_boundary_check.py` de %0 göründü, ama o alt süreçte koşuyor; ölçümün kör noktası~~ | **Kapandı (Faz 7a, `6047cab`, 2026-12-25).** Üçünün de `tests/test_developer_tools.py`'de kısa testi var; `chroma_contract_probe` sahte bir istemciyle koşuyor, gerçek chromadb'ye karşı yine elle çalıştırılır |
 
 ---
 
@@ -839,7 +844,11 @@ kapsıyor.
 
 ---
 
-## `format_pattern_summary`'nin UI'da çağıranı yok
+## ~~`format_pattern_summary`'nin UI'da çağıranı yok~~ — Faz 7a'da kapatıldı
+
+> **Kapandı (Faz 7a, `0822129`, 2026-12-25; kullanıcı kararı 2a).** Fonksiyon
+> ve iki dil anahtarı silindi. `GET /patterns` yanıtı iki dilde de aynı.
+> Aşağısı kapanmadan önceki kayıt; önerisi seçilmedi.
 
 **Where:** [`src/defect_risk_analyzer/ui/messages.py`](../src/defect_risk_analyzer/ui/messages.py)
 
@@ -3050,7 +3059,7 @@ gözlenecek; Linux'taki 134 de 6D-6c'nin CI freeze'inde.
 
 | Borç | İşaret |
 |---|---|
-| streamlit'in `use_container_width` kullanımdan kaldırma uyarısı her render'da düşüyor; mesaj aynen *"`use_container_width` will be removed after 2025-12-31"* diyor ve **o tarih geçti** — parametre streamlit 1.65.0'da hâlâ çalışıyor. Uyarı Python `warnings` değil, bir log kaydı (`streamlit.deprecation_util`), bu yüzden pytest'in uyarı özetinde hiç görünmüyor; 6D-6a'nın denetimi sırasında görüldü. Depoda 19 çağrı yeri, 5 dosyada (`ui/app.py` 8, `ui/pages/ayarlar.py` 6, `ui/pages/buglar.py` 2, `ui/setup_wizard.py` 2, `ui/shell.py` 1); yerine `width="stretch"` | **Faz 7'nin temizlik kuyruğu**, tetikleyici: **streamlit parametreyi kaldırdığında (sayfa testlerinin kırmızısı) ya da Faz 7 başladığında** |
+| ~~streamlit'in `use_container_width` kullanımdan kaldırma uyarısı her render'da düşüyor; mesaj aynen *"`use_container_width` will be removed after 2025-12-31"* diyor ve **o tarih geçti** — parametre streamlit 1.65.0'da hâlâ çalışıyor. Uyarı Python `warnings` değil, bir log kaydı (`streamlit.deprecation_util`), bu yüzden pytest'in uyarı özetinde hiç görünmüyor; 6D-6a'nın denetimi sırasında görüldü. Depoda 19 çağrı yeri, 5 dosyada (`ui/app.py` 8, `ui/pages/ayarlar.py` 6, `ui/pages/buglar.py` 2, `ui/setup_wizard.py` 2, `ui/shell.py` 1); yerine `width="stretch"`~~ | **Kapandı (Faz 7a, `b23ec5c`, 2026-12-25).** 19 yerin hepsi `width="stretch"`; günlükteki uyarı 0. Sayfalar iki dilde ekran görüntüsüyle karşılaştırıldı, görünür fark yok |
 
 ### 6D-6b: Plotly 5.24.1 → 7.1.0 (2026-10-10)
 
@@ -3809,7 +3818,7 @@ maddesi). 6E keşfi 2026-11-09'da onunla ölçüm yaptı.
 
 | Borç | İşaret |
 |---|---|
-| `numpy` doğrudan pinli ama depo onu hiç import etmiyor. Pin, aslında dolaylı olan bir paketin sürümünü elle tutuyor ve Dependabot onu ayrıca güncelliyor (#28, `numpy-2.4.6`). Kaldırılırsa numpy'nin kısıt dosyasına dolaylı paket olarak gireceği bir çıkarım, ölçülmedi; dosya yeniden üretilmeli ve eşitlik kontrolü yeniden ölçülmeli | **Faz 7'nin temizlik kuyruğu** (temizlik; K-E9 kuralı, 2026-11-10), tetikleyici: **Faz 7 başladığında** |
+| ~~`numpy` doğrudan pinli ama depo onu hiç import etmiyor. Pin, aslında dolaylı olan bir paketin sürümünü elle tutuyor ve Dependabot onu ayrıca güncelliyor (#28, `numpy-2.4.6`). Kaldırılırsa numpy'nin kısıt dosyasına dolaylı paket olarak gireceği bir çıkarım, ölçülmedi; dosya yeniden üretilmeli ve eşitlik kontrolü yeniden ölçülmeli~~ | **Kapandı (Faz 7a, `514c756`, 2026-12-25).** Çıkarım doğrulandı: pin kalkınca numpy kısıt dosyasına aynı sürümle (2.4.6) girdi, başka sürüm değişmedi; 133 = 120 kısıt + 13 doğrudan pin |
 
 ---
 
@@ -4104,7 +4113,7 @@ Kalanlar, hepsi **v1.1** (durma kuralı ve kullanıcı kararı, 2026-12-24):
 | Aynı programın iki kopyası (iki panel ya da `uvicorn --workers`) ChromaDB dizinini hâlâ paylaşıyor; dizin kalıcı bozulabilir. Bugünkü kurulumların hiçbiri iki kopya başlatmıyor | **v1.1** |
 | Buglar sayfası her açılışta ve her süzgeç değişikliğinde bütün pattern'leri yeniden hesaplıyor: 1.000 bug'da 26 s (pattern 24 s), 10.000 bug'da dakikalar (tablo `ROADMAP-v2.md`'de) | **v1.1** |
 | İlk yükleme bütün bug'ları gömüyor: 1.000 bug'da 32 s, 10.000 bug'da 5,9 dk. API kendi dizinini ayrıca kurar; `docker-compose.yml`'in 180 saniyelik `start_period`'ını yaklaşık 5.000 bug'da aşar (çıkarım) ve servis dizin bitene dek "unhealthy" görünür | **v1.1** |
-| `bugs.json` yazımı Windows'ta dosyayı o anda okuyan bir süreç yüzünden `PermissionError` verebiliyor; eski dosya yerinde kalıyor, senkron hata gösteriyor | **v1.1** |
+| `bugs.json` yazımı Windows'ta dosyayı o anda okuyan bir süreç yüzünden `PermissionError` verebiliyor; eski dosya yerinde kalıyor, senkron hata gösteriyor. *2026-12-25 (`9febb16`):* yazım artık en çok 0,38 s boyunca yeniden deniyor. 1.000 kayıtla ölçüldü: dosyayı hiç durmadan okuyan ikinci süreçte 271 yazımın 257'si düşüyordu, şimdi 34'te 22; 20 ms arayla okuyanda 277'de 67'ydi, şimdi 260'ta 0; 200 ms arayla okuyanda 277'de 16'ydı, şimdi 269'da 0. Okuyan süreç dosyayı değiştirme anında açamazsa boş liste görüyor (sürekli okumada yaklaşık 2.100 okumada 12–14; önce de öyleydi) | **v1.1** |
 | `.env`'de `MAX_DAILY_REQUESTS` 500'ün üstündeyse Ayarlar sayfası `StreamlitValueAboveMaxError` ile düşüyor; sayfanın kendi alanı 500'ü geçirmiyor, yalnız elle yazılan değerle oluyor. 30'un üstündeki `GROQ_SLEEP` de aynı hatayı veriyor (`GROQ_SLEEP=60` ile ölçüldü, 2026-12-24) | **v1.1** |
 
 ---
@@ -4254,11 +4263,11 @@ kendi girdisini geri veriyor.
 
 | Borç | İşaret |
 |---|---|
-| `jira_client.py`'nin tavan `WARNING` satırı hâlâ "Narrow the JQL." diyor; arayüz metni 6E-2 PR5 EK-1'de (B(a), 2026-11-13) JQL tavsiyesinden arındırıldı, çünkü JQL kullanıcıya açık değil | **Faz 7** (temizlik) |
-| `ui/shell.py` `sidebar.sync.truncated`'a `count=` geçiriyor; metinde yer tutucu yok, değer kullanılmıyor | **Faz 7** (temizlik) |
-| `sidebar.sync.truncated` metninde öteki kenar çubuğu uyarılarındaki "⚠️ " öneki yok (ör. `sidebar.no_bugs`, `sidebar.jira.unconfigured`) | **Faz 7** (temizlik) |
-| `config.py`'nin `save_settings`'i (`ensure_api_key` de `save_secret` üzerinden bu yoldan kaydediyor) depo yazmayı kabul edip değeri geri okuyamadığında "Could not store %s in the credential store; falling back to .env." `WARNING`'ini yazıyor (`config.py:593–599`; `%s` anahtar adı). Bu durumda depo yazmayı reddetmedi; metin nedeni yanlış söylüyor. API key için Ayarlar'daki düz metin uyarısı 6E-2 PR11'de eklendi; bu satır yalnız günlük metni | **Faz 7** (temizlik; kullanıcı kararı, 2026-11-22; K-E9 emsali yukarıdaki "Narrow the JQL." satırı) |
-| Atomik JSON yazımı iki kopya: `jira_client._write_json_atomically` (6E-2 PR5) ve `ResultsRepository._write_json` (6E-2 PR13). Ortak yardımcıya taşınmadı, çünkü PR12'nin yarıda-kalan-yazım testi `results_repository.open`'ı modül düzeyinde yamalıyor ve `jira_client.py`'ye dokunmamak PR5'in testlerini kendiliğinden koruyordu. Birleştirmede iki modülün testleri yamayı yeni yere taşımalı | **Faz 7** (temizlik; K-E9 uygulaması, denetleyici, 2026-11-22) |
+| ~~`jira_client.py`'nin tavan `WARNING` satırı hâlâ "Narrow the JQL." diyor; arayüz metni 6E-2 PR5 EK-1'de (B(a), 2026-11-13) JQL tavsiyesinden arındırıldı, çünkü JQL kullanıcıya açık değil~~ | **Kapandı (Faz 7a, `49ddd7f`, 2026-12-25).** Tavsiye kalktı, sayılar duruyor |
+| ~~`ui/shell.py` `sidebar.sync.truncated`'a `count=` geçiriyor; metinde yer tutucu yok, değer kullanılmıyor~~ | **Kapandı (Faz 7a, `1cd6ceb`, 2026-12-25).** Her `t()` çağrısının mesajdaki yer tutucuları tam olarak geçirdiği testle tutuluyor |
+| ~~`sidebar.sync.truncated` metninde öteki kenar çubuğu uyarılarındaki "⚠️ " öneki yok (ör. `sidebar.no_bugs`, `sidebar.jira.unconfigured`)~~ | **Kapandı (Faz 7a, `b64953c`, 2026-12-25; testi `06f6ff7`)** |
+| ~~`config.py`'nin `save_settings`'i (`ensure_api_key` de `save_secret` üzerinden bu yoldan kaydediyor) depo yazmayı kabul edip değeri geri okuyamadığında "Could not store %s in the credential store; falling back to .env." `WARNING`'ini yazıyor (`config.py:593–599`; `%s` anahtar adı). Bu durumda depo yazmayı reddetmedi; metin nedeni yanlış söylüyor. API key için Ayarlar'daki düz metin uyarısı 6E-2 PR11'de eklendi; bu satır yalnız günlük metni~~ | **Kapandı (Faz 7a, `c095c6d`, 2026-12-25).** Reddedilen yazma ile geri okunamayan yazmanın ayrı cümlesi var; ikisi de yalnız anahtarın adını yazıyor |
+| ~~Atomik JSON yazımı iki kopya: `jira_client._write_json_atomically` (6E-2 PR5) ve `ResultsRepository._write_json` (6E-2 PR13). Ortak yardımcıya taşınmadı, çünkü PR12'nin yarıda-kalan-yazım testi `results_repository.open`'ı modül düzeyinde yamalıyor ve `jira_client.py`'ye dokunmamak PR5'in testlerini kendiliğinden koruyordu. Birleştirmede iki modülün testleri yamayı yeni yere taşımalı~~ | **Kapandı (Faz 7a, `9febb16`, 2026-12-25).** Tek yardımcı `adapters/json_file.py`; sonuç dosyalarının kilidi ve sınırlı yeniden denemesi duruyor, `bugs.json` de yeniden denemeyi kazandı |
 
 ---
 
@@ -4302,6 +4311,23 @@ süreler birbiriyle karşılaştırılmaz.
 - Ölçülmedi: Docker imajı (motor kapalı), Python 3.12 ve 3.13, macOS ve Linux
   (ilk koşu `install-check.yml`).
 
+*2026-12-25, 7a'nın 3. PR'ı.* Kod temizliği ve iki doğrulama:
+
+- **Kurulum denetimi** (`install-check.yml`, PR #109'daki koşu 51669363790) üç
+  işletim sisteminde yeşil. pipx kurulumu, iki dilde demo ve panelin açılışı
+  birlikte: Ubuntu 24.04'te 40 s, macOS 15'te 73 s, Windows 2025'te 119 s. Yavaş
+  bir ağda yalnız indirme 5 dakikayı aşabiliyor (yukarıdaki tablo).
+- **Sır izi.** Panel ve API, sahte sırlar ve kişisel metinle, sahte Jira ve LLM'e
+  karşı koştu; bağlantıların reddedildiği yol da denendi. Sırlar `.env` dışında
+  hiçbir dosyada yok (günlükler, JSON'lar, ChromaDB). Bug metni `bugs.json`,
+  sonuç dosyaları ve ChromaDB'de; `INFO` günlüğünde yok. `anon_map.json`
+  yazılmadı.
+- **Kimlik deposu.** `desktop` ekiyle, gerçek Windows deposunda, üç sahte
+  değerle: üçü de taşındı, `.env`'deki satırlar kaldı ve boşaldı, panel yeniden
+  başlatılınca değerleri depodan okudu. Kayıtlar programın kendi yoluyla
+  silindi, deponun kayıt listesi önceki haline döndü. macOS ve Linux depoları
+  denenmedi.
+
 | Borç | İşaret |
 |---|---|
 | ~~**Panel ağa açıktı.** `dra`, `BASLAT.bat` ve README'nin `streamlit run` komutu adres vermiyordu, Streamlit bütün arayüzleri dinliyordu ve panelde giriş yok. Ayarlar sayfası kayıtlı anahtarları tarayıcıya gönderdiği için aynı ağdan sayfayı açabilen biri onları okuyabilirdi. `docker-compose.yml` de portu bütün arayüzlerde yayınlıyordu~~ — **Kapandı (Faz 7a, `3e8c204`, 2026-12-24):** varsayılan `127.0.0.1`; dinlenen adres üç başlatma yolunda işletim sisteminden doğrulandı. Docker'da yalnız `docker compose config` çıktısı ölçüldü, konteyner çalıştırılmadı. Bilinen sınır: depo kökündeki `.streamlit/config.toml`, kullanıcının ev klasöründeki Streamlit ayarını ezer; ağa açmanın yolu `STREAMLIT_SERVER_ADDRESS` | ~~durma kuralı: güvenlik, normal kullanım~~ |
@@ -4312,3 +4338,6 @@ süreler birbiriyle karşılaştırılmaz.
 | `BASLAT.bat`'ın ilk paket kurulumu yarıda kalırsa `.venv` geride kalıyor ve sonraki açılış paket kurulumunu atlıyor. Ölçüldü (ağ zaman aşımı): ilk açılış `[HATA] Bagimliliklar yuklenemedi.` deyip duruyor, ikincisi Streamlit kurulu olmadığı hâlde "Uygulama hazir!" diyor ve panel açılmıyor. Çözümü `.venv` klasörünü silip yeniden çalıştırmak | **v1.1** (durma kuralı) |
 | Kısıtlı pipx komutu Intel Mac'te ve macOS 13'te kurulmuyor: `onnxruntime` 1.31.0'ın macOS paketi yalnız Apple işlemci ve macOS 14+ için (uv ile çözüldü, Mac'te denenmedi). Kısıtsız kurulum orada 1.23.2'ye çözülüyor; README söylüyor | **v1.1** (durma kuralı) |
 | `constraints_check.py --help` Türkçe Windows'ta çıktısı dosyaya ya da boruya verilince `UnicodeEncodeError` veriyor (docstring'deki `∪`). CI'ı etkilemiyor | **v1.1** (durma kuralı) |
+| ~~**Parola kutusundan Tab ile çıkınca yazılan kayboluyordu.** Streamlit 1.68, Tab'da odağı kutunun kendi "göster" düğmesine taşıyor ve yazılanı sunucuya göndermiyor. Ayarlar'da Jira token'ı, Groq ve OpenAI anahtarı için: eski değer kaydedilip "kaydedildi" deniyordu, silinen anahtar kullanılmaya devam ediyordu, "Test Et" eski anahtarı sınıyordu. Sihirbazda yazılan anahtar "girilmedi" sayılıyor, girilip sonra silinen anahtar kaydediliyordu~~ — **Kapandı (Faz 7a, `baca319`, 2026-12-25):** alanlar ve düğmeleri aynı formda. Gerçek tarayıcıda (Edge 159) ölçüldü: Ayarlar'ın üç kutusu yedi yolda, hem `.env` hem sahte bir depoyla; sihirbazın üç kutusu altı yolda. "Kaydedildi" görünen her durumda yeni değer diskte | ~~durma kuralı: güvenlik, normal kullanım~~ |
+| Parola kutularının formda olması Streamlit 1.68.0'ın yukarıdaki davranışı için. Sayfa testleri tarayıcı kullanmadığından davranış değişse de görmez; `test_every_password_field_is_in_a_form_that_enter_does_not_submit` yalnız formu tutar | Tetikleyici: **streamlit yükseltildiğinde** — form hâlâ gerekli mi, gerçek tarayıcıda bak |
+| `BASLAT.bat` paneli `2>&1 > data\dashboard.log` ile başlatıyor. Bu sırayla hata çıkışı dosyaya değil pencereye gider (aynı sıra küçük bir komutla ölçüldü), Python'un uyarı ve hataları da oraya yazılır; ekrandaki "ayrıntı uygulama günlüğünde" diyen mesajların karşılığı `dashboard.log`'da bulunmaz. Doğru sıra `> dosya 2>&1` | **v1.1** (durma kuralı) |
