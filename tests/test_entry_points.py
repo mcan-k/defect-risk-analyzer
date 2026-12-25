@@ -45,6 +45,8 @@ mistakes a green run for a proof:
     today; see docs/KNOWN-DEBT.md for the measurement and the trigger.
   * A conditional `init()` passes. The guard sees the call, not the path, so a
     module that calls `init()` only inside one branch is accepted.
+  * The files in demo/ are not scanned. They only run pages that are in the
+    list below; tests/test_demo_folder.py covers them.
   * Dynamic dispatch (`getattr`, a registry, a plugin hook) is invisible.
   * A module run with `python -m` but without a `__main__` block is not matched
     by pattern 1.
