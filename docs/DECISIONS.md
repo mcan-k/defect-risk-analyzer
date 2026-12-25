@@ -471,7 +471,8 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     silinir. `GET /patterns` yanıtı (`code` ve `params` dahil) aynen kalır.
   - **3a** Sırların kimlik deposuna taşınması gerçek Windows deposunda, sahte
     anahtarlarla bir kez denenir ve deneme kendi kayıtlarını siler.
-  - Dependabot'un açık openai PR'ı 7b'deki bağımlılık tazelemesine kalır.
+  - Dependabot'un açık openai PR'ı (#110) 7b'deki bağımlılık tazelemesine
+    kalır. Aynı PR streamlit'i de 1.69.0'a yükseltiyor.
 - **Parola kutusu kusuru aynı PR'da düzeltilir (a)** · 2026-12-25 · Durma
   kuralının güvenlik maddesi: ekranda "kaydedildi" denirken eski anahtar
   kullanılmaya devam ediyordu. Ayarlar'ın iki bölümü ve kurulum sihirbazı
