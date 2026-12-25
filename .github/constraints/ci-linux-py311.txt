@@ -3,7 +3,8 @@
 # =============================================================================
 # Ureten: python .github/scripts/constraints_generate.py --uv <uv>
 # uv 0.12.19, hedef x86_64-manylinux_2_39, --python-version 3.11
-# Tarih (UTC): 2026-12-24
+# Tarih (UTC): 2026-12-25
+# Yayim siniri (UTC): 2026-12-22 (bu gun dahil)
 # Komut:
 #   uv pip compile requirements-dev.txt
 #     --python-platform x86_64-manylinux_2_39
