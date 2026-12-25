@@ -309,7 +309,11 @@ def test_the_analysis_page_explains_and_links_to_the_install(demo):
 
 
 @pytest.mark.slow
-def test_the_bugs_page_shows_the_patterns(demo):
+def test_the_bugs_page_shows_the_patterns_without_chromadb(demo, monkeypatch):
+    """Streamlit Cloud does not install it; here it is, so a use would not show."""
+    from defect_risk_analyzer.services import analysis_service
+
+    monkeypatch.setattr(analysis_service, "VectorStore", None)
     at = _open("pages/buglar.py")
 
     assert len(at.expander) == 6
