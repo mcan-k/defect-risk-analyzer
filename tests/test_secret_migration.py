@@ -327,6 +327,32 @@ def test_save_secret_falls_back_rather_than_losing_the_value(migration):
     assert LLM_KEY in _text(env_file)
 
 
+@pytest.mark.parametrize("failure, said, not_said", [
+    ("refuse", "did not accept GROQ_API_KEY", "read back"),
+    ("lose", "GROQ_API_KEY was written to the credential store but did not read back",
+     "did not accept"),
+    ("unreadable", "GROQ_API_KEY was written to the credential store but did not read back",
+     "did not accept"),
+])
+def test_the_fallback_warning_names_what_went_wrong(
+    migration, caplog, failure, said, not_said
+):
+    """A store that refuses and one that loses the value are different faults;
+    both used to be logged as "could not store". Never a value, only the name."""
+    migration(FakeStore(**{failure: {"GROQ_API_KEY"}}), "GROQ_API_KEY=\n")
+    caplog.clear()
+
+    with caplog.at_level("WARNING", logger="defect_risk_analyzer.config"):
+        assert config.save_secret("GROQ_API_KEY", LLM_KEY) == "env"
+
+    [line] = [r.getMessage() for r in caplog.records
+              if r.name == "defect_risk_analyzer.config"
+              and "falling back to .env" in r.getMessage()]
+    assert said in line
+    assert not_said not in line
+    assert LLM_KEY not in caplog.text
+
+
 def test_emptying_a_stored_secret_empties_it(migration):
     """6E-2 PR6 measured this red (K-E3, the xfail(strict) step); 6E-2 PR8
     fixed it (user decision 2a, 2026-11-17) and this is an ordinary test now.

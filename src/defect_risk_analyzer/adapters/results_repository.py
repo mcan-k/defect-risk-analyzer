@@ -21,11 +21,8 @@ webhook history) refuse to write when the read failed: a file that could not be
 opened, or a corrupt one that could not be moved aside, is left exactly as it
 was and the write returns False. (Faz 6E-2, PR 13.)
 
-Every write is atomic: the JSON goes to a temporary file next to the target and
-replaces it in one step, so a write that fails part way — disk full, a value
-json cannot serialise — leaves the previous file byte for byte. The same
-pattern as `jira_client._write_json_atomically`; it is copied here rather than
-shared (KNOWN-DEBT, Faz 7 cleanup).
+Every write is atomic (adapters/json_file.py): one that fails part way leaves
+the previous file byte for byte.
 
 The dashboard and the API server use these files at the same time, so every
 access holds one lock, `results.lock` next to the results file (Faz 6E-3e).
@@ -35,7 +32,7 @@ too: on Windows a file that is open for reading cannot be replaced, and one
 that is being replaced cannot be opened, so an unlocked reader made writes fail
 and now and then showed an empty history. Retrying the replace instead would
 only have covered the first half, and only while the reader pauses; a short
-retry is there for programs that are not ours (`_replace`).
+retry is there for programs that are not ours (json_file.py).
 
 The lock is a separate file because os.replace swaps the target itself. A
 writer that cannot get it in LOCK_TIMEOUT_SECONDS does not write and returns
@@ -45,9 +42,6 @@ False; a reader then reads anyway, as it always did.
 import contextlib
 import json
 import logging
-import os
-import time
-import uuid
 from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
@@ -55,6 +49,7 @@ from typing import Any
 
 from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.file_lock import exclusive_lock
+from defect_risk_analyzer.adapters.json_file import write_json_atomically
 
 logger = logging.getLogger(__name__)
 
@@ -62,9 +57,6 @@ logger = logging.getLogger(__name__)
 #: a second even with 10,000 saved results (docs/ROADMAP-v2.md, question j), so
 #: reaching this means the holder is stuck, not busy.
 LOCK_TIMEOUT_SECONDS = 10.0
-
-#: Seconds to wait after each refused replace, before the last try (see _replace).
-_REPLACE_PAUSES = (0.01, 0.02, 0.05, 0.1, 0.2)
 
 
 def json_type(value: Any) -> str:
@@ -306,45 +298,15 @@ class ResultsRepository:
             return False
 
     @staticmethod
-    def _replace(source: Path, target: Path) -> None:
-        """os.replace, tried again for a moment when the target is in use.
-
-        The lock keeps our own processes apart, not a virus scanner or an
-        indexer that opens the file just after a write: on Windows that made
-        about 1 in 3,000 writes fail with a single process running (6E-3e).
-        """
-        for pause in _REPLACE_PAUSES:
-            try:
-                os.replace(source, target)
-                return
-            except PermissionError:
-                time.sleep(pause)
-        os.replace(source, target)
-
-    @staticmethod
     def _write_json(path: Path, data: Any) -> bool:
         """Write data to a JSON file atomically. Returns False if the write failed.
 
-        The JSON goes to a temporary file next to `path` and replaces it in one
-        step (os.replace), so a write that fails part way leaves the previous
-        file exactly as it was, and the temporary file is removed. An OSError is
-        logged and returns False; a value json cannot serialise (TypeError,
-        ValueError) still raises — it is a bug, not a disk problem — but it too
-        leaves the previous file untouched.
+        An OSError is logged and returns False; a value json cannot serialise
+        (TypeError, ValueError) still raises: it is a bug, not a disk problem.
+        Either way the previous file stays exactly as it was.
         """
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-            try:
-                with open(tmp, "x", encoding="utf-8") as f:
-                    json.dump(data, f, ensure_ascii=False, indent=2)
-                    f.flush()
-                    os.fsync(f.fileno())
-                ResultsRepository._replace(tmp, path)
-            except BaseException:
-                with contextlib.suppress(OSError):
-                    tmp.unlink(missing_ok=True)
-                raise
+            write_json_atomically(path, data)
             return True
         except OSError as e:
             logger.error("Failed to write %s: %s", path, e)

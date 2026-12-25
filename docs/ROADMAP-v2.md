@@ -83,13 +83,14 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
 
 - [x] Tüm modülleri `src/defect_risk_analyzer/` altına taşı, `__init__.py` ekle —
       `2c5c86c`: 14 modül taşındı, `src/defect_risk_analyzer/__init__.py` eklendi
-- [ ] Tek `__version__` kaynağı; `api.py` ve CLI oradan okusun
+- [x] Tek `__version__` kaynağı; `api.py` ve CLI oradan okusun
       *(6E taraması, 2026-11-10: açık. Tek kaynak var — `__init__.py:10`;
       `api.py` onu okuyor, `pyproject.toml:35` `attr` ile okuyor. Ama
       `cli.py` hiçbir sürüm göstermiyor, yani "CLI oradan okusun" yarısının
       kanıtı yok. ~~Kapatılması ya da `dra --version` olarak sahiplenmesi
       kullanıcı kararı bekliyor.~~ *Karar (kullanıcı, 2026-11-10):*
-      `dra --version` **Faz 7**'de eklenir; kutu o zaman kapanır.)*
+      `dra --version` **Faz 7**'de eklenir; kutu o zaman kapanır. *2026-12-25:*
+      eklendi, `__version__`'ı okuyor (`5e9f4d4`).)*
 - [x] `pyproject.toml` (PEP 621): `requires-python = ">=3.11"`, bağımlılıklar requirements.txt'ten —
       `2c5c86c`: `requires-python = ">=3.11"`, `dependencies = { file = ["requirements.txt"] }`
 - [x] `[project.scripts]` ile `dra` konsol giriş noktası —
@@ -835,7 +836,7 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
             - **numpy:** `src/` ve `tests/` altında import eden dosya 0
               (2026-11-10). Kaydı yeni açıldı: `KNOWN-DEBT.md`, "Doğrudan
               `numpy` pini — 6E-1 taraması" bölümü. Sahibi **Faz 7**
-              (temizlik).
+              (temizlik). *2026-12-25:* pin kalktı (`514c756`).
             - **pytest-cov:** kullanılmıyor değil, bilerek elle kullanılıyor.
               Yukarıdaki Faz 3 bölümünde "Kapsam rozeti reddedildi, `pytest-cov`
               kurulu, isteyen elle çalıştırır" kararı var. 6E keşfi 2026-11-09'da
@@ -1333,7 +1334,12 @@ kalan 42 madde. Kararlar `DECISIONS.md`'de, ölçümler KD, "Faz 7a: kurulum ve
 açılış ölçümü"nde. 5 ve 8, `install-check.yml` PR'da üç işletim sisteminde yeşil
 olunca kapanır.
 
-**Güvenlik ve doğru çalışma** (5 açık)
+*2026-12-25, 7a'nın 3. PR'ı (kod temizliği):* 5, 6, 8, 13, 24, 27, 32–35,
+38–44 ve 48 kapandı; kalan 24 madde. Listede olmayan bir kusur da kapandı:
+parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
+"kaydedildi" diyordu (`baca319`).
+
+**Güvenlik ve doğru çalışma** (1 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1341,20 +1347,20 @@ olunca kapanır.
 | 2 | ~~Sayı olmayan `GROQ_SLEEP` ayar yenilemeyi yarıda bırakıyor; sunucu da açılmıyor~~ — **kapandı** (`2408b56`, 2026-12-24) | KD, aynı bölüm |
 | 3 | ~~Proje klasörü olmayan kurulumda veri dizini, programın o an çalıştığı klasöre düşüyor~~ — **kapandı** (`4d2946b`, 2026-12-24) | KD, "`_resolve_base_dir()` cwd fallback" |
 | 4 | ~~Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor~~ — **kapandı** (karar ve `32dbcc3`, 2026-12-24) | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
-| 5 | Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
-| 6 | `desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
+| 5 | ~~Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür~~ — **kapandı** (`install-check.yml`, PR #109: kurulum, demo ve panel birlikte en çok 119 s; yavaş ağda indirme uzar, 2026-12-25) | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
+| 6 | ~~`desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu~~ — **kapandı** (gerçek Windows deposunda sahte değerlerle; üçü de taşındı, 2026-12-25) | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
 | 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları ölçülmedi, 2026-12-25) | Faz 1, açık kutu |
-| 8 | Windows, macOS ve Linux'ta çalıştığı | Kalite kontrol listesi |
+| 8 | ~~Windows, macOS ve Linux'ta çalıştığı~~ — **kapandı** (`install-check.yml` üç işletim sisteminde yeşil, PR #109, 2026-12-25) | Kalite kontrol listesi |
 | 9 | ~~Hiçbir `.bat` dosyasına bağımlı olmadığı~~ — **kapandı** (pipx kurulumu `.bat`'sız çalıştı, 2026-12-24) | Kalite kontrol listesi |
 | 10 | ~~README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
 | 11 | ~~`requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
 | 12 | OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
-| 13 | Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı | Kalite kontrol listesi |
+| 13 | ~~Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı~~ — **kapandı** (sahte sırlarla ölçüldü: `.env` dışında yok, 2026-12-25) | Kalite kontrol listesi |
 | 16 | ~~İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor~~ — **kapandı** (`fc0958c`, 2026-12-24) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
 | 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
 | 60 | ~~`dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor~~ — **kapandı** (`b6f2c71`, 2026-12-24) | KD, aynı bölüm |
 
-**Vitrin** (10)
+**Vitrin** (9 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1365,33 +1371,33 @@ olunca kapanır.
 | 21 | `README.tr.md` | Aşağıda, kutu |
 | 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç | Aşağıda, kutu |
 | 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
-| 24 | Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
+| 24 | ~~Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor~~ — **kapandı** (karar 2a, `0822129`, 2026-12-25) | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
 | 25 | Renk yalnız risk seviyesini kodlasın | Faz 5, açık kutu |
 | 26 | Issue şablonları | Faz 6, açık kutu |
 
-**Temizlik** (19)
+**Temizlik** (6 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
-| 27 | `dra --version`; tek sürüm kaynağı | Faz 1, açık kutu |
+| 27 | ~~`dra --version`; tek sürüm kaynağı~~ — **kapandı** (`5e9f4d4`, 2026-12-25) | Faz 1, açık kutu |
 | 28 | `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat` | Aşağıda, kutu |
 | 29 | Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor | Aşağıda, kutu |
 | 30 | Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor | Aşağıda, kutu |
 | 31 | Gömülü CSS'in `.streamlit/config.toml` temasına taşınması | Faz 5, `[~]` kutu; KD, "Faz 6D-6 eki", 6D-6b tablosu |
-| 32 | `calculate_risk_score`'un kullanılmayan `module_name` parametresi: sil ya da modül ağırlığı ekle | KD, aynı adlı bölüm |
-| 33 | `chroma_cleanup` ayarları `init()`'siz okuyabilir | KD, "`tests/tools/` araçlarının bıraktıkları" |
-| 34 | `make_baseline.py`'nin çalışamayan dalı (iki satır) | KD, aynı bölüm |
-| 35 | `tests/tools/` araçlarının testi yok | KD, aynı bölüm |
+| 32 | ~~`calculate_risk_score`'un kullanılmayan `module_name` parametresi: sil ya da modül ağırlığı ekle~~ — **kapandı** (karar 1a, `d8d3c90`, 2026-12-25) | KD, aynı adlı bölüm |
+| 33 | ~~`chroma_cleanup` ayarları `init()`'siz okuyabilir~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, "`tests/tools/` araçlarının bıraktıkları" |
+| 34 | ~~`make_baseline.py`'nin çalışamayan dalı (iki satır)~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
+| 35 | ~~`tests/tools/` araçlarının testi yok~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
 | 36 | Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları | KD, "`ruff check .` 70 hatayla düşüyordu" |
 | 37 | `.gitattributes` yok; satır sonu her klonun kendi ayarında | KD, "Satır sonu normalizasyonu…" |
-| 38 | streamlit'in kaldıracağı `use_container_width` parametresi | KD, "Faz 6D-6 eki" |
-| 39 | Hiç kullanılmayan doğrudan `numpy` pini | KD, "Doğrudan `numpy` pini" |
-| 40 | Günlükteki "Narrow the JQL." tavsiyesi | KD, "Temizlik — Faz 7" |
-| 41 | `sidebar.sync.truncated`'a geçirilen, kullanılmayan `count=` | KD, "Temizlik — Faz 7" |
-| 42 | Aynı metinde eksik "⚠️ " öneki | KD, "Temizlik — Faz 7" |
-| 43 | "Could not store…" uyarısı, depo yazıp geri okuyamadığında nedeni yanlış söylüyor | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
-| 44 | Atomik JSON yazımının iki kopyası | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
-| 48 | `core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı | Kalite kontrol listesi |
+| 38 | ~~streamlit'in kaldıracağı `use_container_width` parametresi~~ — **kapandı** (`b23ec5c`, 2026-12-25) | KD, "Faz 6D-6 eki" |
+| 39 | ~~Hiç kullanılmayan doğrudan `numpy` pini~~ — **kapandı** (`514c756`, 2026-12-25) | KD, "Doğrudan `numpy` pini" |
+| 40 | ~~Günlükteki "Narrow the JQL." tavsiyesi~~ — **kapandı** (`49ddd7f`, 2026-12-25) | KD, "Temizlik — Faz 7" |
+| 41 | ~~`sidebar.sync.truncated`'a geçirilen, kullanılmayan `count=`~~ — **kapandı** (`1cd6ceb`, 2026-12-25) | KD, "Temizlik — Faz 7" |
+| 42 | ~~Aynı metinde eksik "⚠️ " öneki~~ — **kapandı** (`b64953c`, 2026-12-25) | KD, "Temizlik — Faz 7" |
+| 43 | ~~"Could not store…" uyarısı, depo yazıp geri okuyamadığında nedeni yanlış söylüyor~~ — **kapandı** (`c095c6d`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
+| 44 | ~~Atomik JSON yazımının iki kopyası~~ — **kapandı** (`9febb16`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
+| 48 | ~~`core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı~~ — **kapandı** (bekçi testi genişletildi, `626f0e6`, 2026-12-25) | Kalite kontrol listesi |
 
 **Sürüm** (8 açık)
 
@@ -1449,12 +1455,15 @@ olunca kapanır.
 - [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
 - [ ] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
       bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
+- [ ] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
+      silmiş olan, Ayarlar'da değeri kontrol etsin; Tab'dan sonra kaydedilen
+      değişiklik kaybolmuş olabilir (Faz 7a, 2026-12-25).
 - [ ] v1.0 sürüm notlarında chromadb 0.6.3'ün düzeltmesiz üç açığı
       (CVE-2026-45830, CVE-2026-45833, CVE-2026-45831) ve her birinin bu
       depoda neden erişilemez olduğu — 6D-5 v1.1'e taşındığı için (karar
       2026-10-10). Gerekçeler: `KNOWN-DEBT.md`, chromadb bölümü.
 - [ ] Streamlit Cloud demo — sadece mock data, kimlik bilgisi girişi kapalı
-- [ ] **`desktop` extra'sını bu makineye kur ve 6B'nin taşımasını canlıda
+- [x] **`desktop` extra'sını bu makineye kur ve 6B'nin taşımasını canlıda
       doğrula.** PR #17 extra'nın beyan edildiğini ve geçici bir venv'de
       kurulduğunu kanıtladı — `keyring` geliyor, backend çözülüyor. Taşımanın
       kendisi bugüne kadar hiç koşmadı: `keyring` kurulamadığı sürece
@@ -1480,7 +1489,10 @@ olunca kapanır.
       üzerinden bir extra'nın nasıl kurulacağı bugün ölçülmedi. Hangisinin —
       ya da ikisinin de — deneneceği o zaman kararlaşır; aşağıdaki taşıma
       gözlemleri seçilen yola bağlı değil. *2026-12-24:* ana yol pipx
-      oldu; ekin oraya nasıl kurulacağı yine ölçülmedi.
+      oldu; ekin oraya nasıl kurulacağı yine ölçülmedi. *2026-12-25:* dört
+      gözlem de doğrulandı. Birinci, ikinci ve dördüncü, `desktop` ekli ayrı bir
+      ortamda ve gerçek Windows deposunda; üçüncü sahte bir depoyla. pipx'e ekin
+      nasıl kurulacağı README denemesine kalıyor (envanter 18).
 
       **Sıra sözleşmedir**: store'a yaz → geri oku ve doğrula → `.env`'i
       boşalt. Bu yüzden ikinci gözlem birincisi olmadan hiçbir şey söylemez —
@@ -1519,8 +1531,13 @@ olunca kapanır.
 
 ## Kalite kontrol listesi (bitişte)
 
-- [ ] Temiz bir makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard
-- [ ] Windows, macOS, Linux üçünde de çalışıyor
+- [x] Temiz bir makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard
+      *(2026-12-25: GitHub'ın boş makinelerinde kurulum, demo ve panel birlikte
+      40–119 s. Süre indirme hızına bağlı: yavaş bir ev ağında README'nin pipx
+      komutu 609 s sürdü.)*
+- [x] Windows, macOS, Linux üçünde de çalışıyor
+      *(2026-12-25: `install-check.yml`, PR #109; Ubuntu 24.04, macOS 15,
+      Windows 2025. Intel Mac'te kısıtlı komut kurulmuyor, README söylüyor.)*
 - [x] Hiçbir `.bat` dosyasına bağımlılık yok
       *(2026-12-24: pipx, elle kurulum ve Docker yolu hiçbir `.bat` dosyası
       çağırmıyor; `.bat` adları yalnız belgelerde, yorumlarda ve kendi
@@ -1528,13 +1545,22 @@ olunca kapanır.
       baştan sona koştu.)*
 - [ ] README'deki her komut gerçekten çalışıyor
 - [ ] Her rozetin arkasında gerçek bir CI çalışması var
-- [ ] Yapılandırılmış kimlik bilgileri masaüstü kurulumunda keyring'de; keyring
+- [x] Yapılandırılmış kimlik bilgileri masaüstü kurulumunda keyring'de; keyring
       backend'i çözülemediğinde `.env`'e düşülüyor ve kullanıcıya hangisinin
       kullanıldığı söyleniyor. Docker ve CI `env_file`/ortam değişkeni yolunu
       kullanır — bu yollarda taahhüt geçerli değil.
-- [ ] Çalışma zamanı artıklarında sır tutulmuyor: `anon_map.json` yazılmıyor,
+      *(2026-12-25: gerçek Windows deposunda ölçüldü; macOS ve Linux depoları
+      denenmedi.)*
+- [x] Çalışma zamanı artıklarında sır tutulmuyor: `anon_map.json` yazılmıyor,
       loglar ve `analysis_results.json` ham kullanıcı metni saklamıyor.
-- [ ] `core/` içindeki hiçbir dosya dış dünyayı import etmiyor
+      *(2026-12-25: sahte sırlarla ölçüldü; `.env` dışında sır yok,
+      `anon_map.json` yazılmıyor, `INFO` günlüğünde bug metni yok. Maddenin son
+      yarısı sonuç dosyaları için doğru değil: analiz sonucu ve gerekçesi bug'ın
+      kendi metninden parçalar taşır, `bugs.json` ve ChromaDB gibi. `DEBUG`
+      günlüğü LLM'e giden maskelenmiş metni yazar.)*
+- [x] `core/` içindeki hiçbir dosya dış dünyayı import etmiyor
+      *(2026-12-25: `test_core_imports_only_the_standard_library_and_itself`,
+      `626f0e6`.)*
 
 ---
 

@@ -62,7 +62,7 @@ SIMILAR = [{"key": "Search-1", "component": "Search"}]
 )
 def test_the_score_is_the_named_module_s_or_the_similar_bugs_(query, module, asks_the_store):
     svc, store = make_service(bugs=BUGS, similar=SIMILAR)
-    expected = svc.calculate_risk_score(module, svc.calculate_module_stats()[module])
+    expected = svc.calculate_risk_score(svc.calculate_module_stats()[module])
 
     score, _, found = svc.calculate_risk_for_query(query)
 

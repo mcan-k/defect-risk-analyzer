@@ -18,7 +18,7 @@ one roof:
   i18n.py        the message catalogs and t(); imports no streamlit
   language.py    the streamlit binding: session state, .env, the picker
   locales/       tr.json and en.json, flat dotted keys, identical key sets
-  messages.py    findings and pattern themes, rendered from the catalogs
+  messages.py    findings and credential layers, rendered from the catalogs
 
 Nothing outside this package imports from it except cli.py, which only needs
 the path of app.py to hand to `streamlit run`.

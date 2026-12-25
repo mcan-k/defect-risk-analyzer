@@ -59,6 +59,7 @@ from test_analysis_service_breaker import (  # sibling module, not a package
 )
 
 from defect_risk_analyzer import api, config
+from defect_risk_analyzer.adapters import json_file
 from defect_risk_analyzer.adapters import results_repository as results_repository_module
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
 from defect_risk_analyzer.api_auth import require_api_key
@@ -198,12 +199,12 @@ def test_a_write_that_fails_part_way_keeps_the_history_it_replaces(tmp_path, mon
     def filling_open(file, mode="r", *args, **kwargs):
         handle = real_open(file, mode, *args, **kwargs)
         # Any mode that writes: PR13's atomic write creates its temporary
-        # file with "x", as jira_client does.
+        # file with "x".
         return _FillsUp(handle) if set(mode) & set("wxa") else handle
 
-    # Module-level `open` shadows the builtin for results_repository only.
+    # Module-level `open` shadows the builtin for json_file only.
     with monkeypatch.context() as patch:
-        patch.setattr(results_repository_module, "open", filling_open, raising=False)
+        patch.setattr(json_file, "open", filling_open, raising=False)
         assert repository.upsert_result({"bug_key": "NEW-1", "risk_score": 30}) is False
 
     assert repository.load_results() == old, (

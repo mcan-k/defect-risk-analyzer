@@ -6,18 +6,15 @@ Parses Atlassian Document Format (ADF) descriptions to plain text.
 Supports mock data mode for demo/evaluation without Jira credentials.
 """
 
-import contextlib
 import json
 import logging
-import os
-import uuid
 from datetime import datetime
-from pathlib import Path
 from typing import Any, NamedTuple
 
 import requests
 
 from defect_risk_analyzer import config
+from defect_risk_analyzer.adapters.json_file import write_json_atomically
 
 logger = logging.getLogger(__name__)
 
@@ -44,29 +41,6 @@ class FetchResult(NamedTuple):
 
     bugs: list[dict[str, Any]]
     truncated: bool = False
-
-
-def _write_json_atomically(path: Path, data: Any) -> None:
-    """Write `data` as JSON to `path` so a failed write never damages the old file.
-
-    The JSON goes to a temporary file next to `path` and replaces it in one step
-    (os.replace). A write that fails part way — disk full, a killed process —
-    leaves the previous file exactly as it was, and the temporary file is
-    removed. The temporary name is unique, so two writers cannot share one, and
-    plain open() gives the new file the same permissions a direct write did.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        with open(tmp, "x", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            tmp.unlink(missing_ok=True)
-        raise
 
 
 # =============================================================================
@@ -292,7 +266,7 @@ class JiraClient:
             truncated = True
             logger.warning(
                 "Jira page cap reached: %d pages of %d issues; %d bugs fetched and older "
-                "issues left out. Narrow the JQL.",
+                "issues left out.",
                 self.MAX_PAGES, max_results, len(all_bugs),
             )
 
@@ -315,7 +289,7 @@ class JiraClient:
             OSError: bugs.json could not be written; the previous file is intact.
         """
         result = self.fetch_bugs()
-        _write_json_atomically(config.BUGS_FILE, result.bugs)
+        write_json_atomically(config.BUGS_FILE, result.bugs)
         logger.info("Saved %d bugs to %s.", len(result.bugs), config.BUGS_FILE)
         return result
 

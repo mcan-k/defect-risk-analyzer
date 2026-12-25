@@ -49,7 +49,7 @@ def render_setup_wizard():
     # whole branch by accident.
     if mode == demo_label:
         st.info(t("wizard.demo.info"))
-        if st.button(t("wizard.demo.button"), type="primary", use_container_width=True):
+        if st.button(t("wizard.demo.button"), type="primary", width="stretch"):
             # Through call(), like every save: an unwritable .env is reported
             # here instead of as a traceback, and only a real save reruns.
             if call(save_multiple_env, {"USE_MOCK_DATA": "True"}):
@@ -63,10 +63,14 @@ def render_setup_wizard():
     st.subheader(t("wizard.step2.title"))
     st.markdown(t("wizard.step2.intro"))
 
-    col1, col2 = st.columns([1, 3])
+    # Outside the form below, because the key field has to follow it at once.
+    col1, _ = st.columns([1, 3])
     with col1:
         llm_provider = st.selectbox(t("common.provider"), ["groq", "openai"], index=0)
-    with col2:
+
+    # One form around every field, for the reason written above the Jira form in
+    # pages/ayarlar.py: a password field left with Tab loses what was typed.
+    with st.form("setup_wizard", enter_to_submit=False, border=False):
         if llm_provider == "groq":
             llm_key = st.text_input(
                 t("common.groq_api_key"),
@@ -82,39 +86,41 @@ def render_setup_wizard():
                 help=t("wizard.openai.help"),
             )
 
-    # Step 3: Jira Connection
-    st.markdown("---")
-    st.subheader(t("wizard.step3.title"))
-    st.markdown(t("wizard.step3.intro"))
+        # Step 3: Jira Connection
+        st.markdown("---")
+        st.subheader(t("wizard.step3.title"))
+        st.markdown(t("wizard.step3.intro"))
 
-    col1, col2 = st.columns(2)
-    with col1:
-        jira_url = st.text_input(
-            t("common.jira_url"),
-            placeholder="https://yourcompany.atlassian.net",
-            help=t("wizard.jira_url.help"),
-        )
-        jira_email = st.text_input(
-            t("common.jira_email"),
-            placeholder="you@company.com",
-            help=t("wizard.jira_email.help"),
-        )
-    with col2:
-        jira_token = st.text_input(
-            t("common.jira_token"),
-            type="password",
-            placeholder="ATATT3x...",
-            help=t("wizard.jira_token.help"),
-        )
-        jira_project = st.text_input(
-            t("common.jira_project"),
-            placeholder="AP",
-            help=t("common.jira_project.help"),
-        )
+        col1, col2 = st.columns(2)
+        with col1:
+            jira_url = st.text_input(
+                t("common.jira_url"),
+                placeholder="https://yourcompany.atlassian.net",
+                help=t("wizard.jira_url.help"),
+            )
+            jira_email = st.text_input(
+                t("common.jira_email"),
+                placeholder="you@company.com",
+                help=t("wizard.jira_email.help"),
+            )
+        with col2:
+            jira_token = st.text_input(
+                t("common.jira_token"),
+                type="password",
+                placeholder="ATATT3x...",
+                help=t("wizard.jira_token.help"),
+            )
+            jira_project = st.text_input(
+                t("common.jira_project"),
+                placeholder="AP",
+                help=t("common.jira_project.help"),
+            )
 
-    # Save and start
-    st.markdown("---")
-    if st.button(t("wizard.save"), type="primary", use_container_width=True):
+        # Save and start
+        st.markdown("---")
+        save = st.form_submit_button(t("wizard.save"), type="primary", width="stretch")
+
+    if save:
         # Validate minimum requirements
         if not llm_key:
             st.error(t("wizard.error.no_llm_key"))

@@ -30,5 +30,4 @@ requests==2.34.2
 python-dotenv==1.2.4
 
 # --- Data Processing ---
-numpy==2.4.6
 pandas==3.1.2

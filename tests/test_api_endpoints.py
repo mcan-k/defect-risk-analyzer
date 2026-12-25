@@ -393,7 +393,7 @@ def test_a_groq_sleep_nobody_can_use_does_not_stop_the_reload(
 def test_analyze_by_key_answers_the_full_result(service_with, client, request_body):
     """With both given, the key wins and the query is not used."""
     service = service_with()
-    score = service.calculate_risk_score("Payment", service.calculate_module_stats()["Payment"])
+    score = service.calculate_risk_score(service.calculate_module_stats()["Payment"])
 
     response = client.post("/analyze", json=request_body)
 

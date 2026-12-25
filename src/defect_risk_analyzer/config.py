@@ -652,13 +652,18 @@ def save_settings(values: dict[str, str]) -> dict[str, str]:
     for key, value in values.items():
         if key in STORED_SECRET_KEYS and store is not None and value:
             previous[key] = _read_stored(store, key)[0]
-            if store.set(key, value) and _read_stored(store, key)[0] == value:
+            if not store.set(key, value):
+                reason = "The credential store did not accept %s; falling back to .env."
+            elif _read_stored(store, key)[0] != value:
+                reason = (
+                    "%s was written to the credential store but did not read back; "
+                    "falling back to .env."
+                )
+            else:
                 file_values[key] = ""
                 layers[key] = "store"
                 continue
-            logger.warning(
-                "Could not store %s in the credential store; falling back to .env.", key
-            )
+            logger.warning(reason, key)
         elif key in STORED_SECRET_KEYS and store is not None:
             stored, readable = _read_stored(store, key)
             if not readable:

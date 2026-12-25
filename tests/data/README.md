@@ -64,9 +64,10 @@ doing so to re-bless a diff is the exact mistake this file exists to prevent.
 python tests/tools/make_baseline.py 2026-08-11T12:00:00
 ```
 
-It snapshots **whatever scoring module is importable at the time**, so today it always
-emits `"_mode": "B"`, `"_scoring_module": "defect_risk_analyzer.core.scoring"`. It
-cannot reproduce the mode-A files above — that is the point of committing them.
+It snapshots **`core/scoring.py` as it is at the time** and always emits `"_mode": "B"`,
+`"_scoring_module": "defect_risk_analyzer.core.scoring"`. It has no mode A: that branch
+drove the deleted `RiskAnalyzer` and was removed in Faz 7a. It cannot reproduce the
+mode-A files above — that is the point of committing them.
 
 Its use is to capture a before/after pair around a *new* refactor, the same way this
 pair was captured around Faz 2. Output goes to the current working directory by

@@ -6,8 +6,8 @@ Extracts common keywords from each cluster to suggest root causes.
 No LLM needed — pure similarity + keyword extraction.
 
 Emits structural data only. Each pattern carries {"code", "params"} instead of
-a ready-made sentence, the same shape Faz 5A gave blind_spot_detector, so the
-wording can live in ui/locales/{tr,en}.json. Nothing in this module is text a
+a ready-made sentence, the same shape Faz 5A gave blind_spot_detector; clients of
+GET /patterns word it themselves. Nothing in this module is text a
 user reads — the Turkish that remains is STOP_WORDS, which is matched against
 bug text and belongs to the corpus rather than to the interface.
 """
@@ -215,17 +215,14 @@ def detect_patterns(
             "common_keywords": keywords[:8],
             "common_component": common_component,
             "common_priority": common_priority,
-            # Structural, not a sentence. This module used to build
-            # "3 bug — ortak tema: timeout" here, which put user-facing Turkish
-            # in business logic — the same rule-3 violation Faz 5A fixed in
-            # blind_spot_detector. The wording lives in ui/locales now and
-            # ui/messages.py::format_pattern_summary renders it.
+            # Structural, not a sentence: a sentence built here could not be
+            # translated. No page words these two; they are part of the
+            # GET /patterns response (user decision, 2026-12-25).
             "code": "pattern_theme",
             "params": {
                 "bug_count": len(cluster_bugs),
-                # Five, not the eight in common_keywords: the sentence has
-                # always named fewer than the tag list. params is
-                # self-contained, so the renderer never reads the rest.
+                # Five, not the eight in common_keywords: a theme names fewer
+                # words than the tag list.
                 "keywords": keywords[:5],
             },
             "severity": severity,

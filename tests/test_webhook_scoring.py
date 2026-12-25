@@ -92,7 +92,7 @@ def test_a_bug_that_is_already_loaded_is_not_counted_twice(service_with, sample)
     """An "updated" event with unchanged content leaves every module as it was."""
     service = service_with(sample)
     now = {
-        module: service.calculate_risk_score(module, stats)
+        module: service.calculate_risk_score(stats)
         for module, stats in service.calculate_module_stats().items()
     }
     for bug in sample:

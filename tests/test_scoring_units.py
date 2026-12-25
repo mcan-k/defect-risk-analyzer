@@ -66,15 +66,15 @@ def make_stats(
 )
 def test_volume_factor_steps(total_bugs: int, expected: int):
     """Small modules are damped: you need 4+ bugs for full confidence."""
-    assert scoring.calculate_risk_score("M", make_stats(total_bugs=total_bugs)) == expected
+    assert scoring.calculate_risk_score(make_stats(total_bugs=total_bugs)) == expected
 
 
 def test_two_bugs_can_still_reach_critical():
     """60 * 1.5 * 1.3 * 0.70 = 81.9 -> 82, even when the module is a vanishing
     share of all bugs. README said until 6E-3a that this could not happen."""
     stats = make_stats(total_bugs=2, open_ratio=1.0, trend="increasing")
-    assert scoring.get_risk_level(scoring.calculate_risk_score("M", stats)) == "CRITICAL"
-    assert scoring.calculate_risk_score("M", stats) == 82
+    assert scoring.get_risk_level(scoring.calculate_risk_score(stats)) == "CRITICAL"
+    assert scoring.calculate_risk_score(stats) == 82
 
 
 # ===========================================================================
@@ -91,7 +91,7 @@ def test_two_bugs_can_still_reach_critical():
     ],
 )
 def test_trend_multiplier(trend: str, expected: int):
-    assert scoring.calculate_risk_score("M", make_stats(trend=trend)) == expected
+    assert scoring.calculate_risk_score(make_stats(trend=trend)) == expected
 
 
 # ===========================================================================
@@ -107,7 +107,7 @@ def test_trend_multiplier(trend: str, expected: int):
     ],
 )
 def test_open_ratio_factor(open_ratio: float, expected: int):
-    assert scoring.calculate_risk_score("M", make_stats(open_ratio=open_ratio)) == expected
+    assert scoring.calculate_risk_score(make_stats(open_ratio=open_ratio)) == expected
 
 
 # ===========================================================================
@@ -220,11 +220,11 @@ def test_empty_bug_list_returns_empty_dict():
 
 
 def test_zero_total_bugs_scores_zero():
-    assert scoring.calculate_risk_score("M", {"total_bugs": 0}) == 0
+    assert scoring.calculate_risk_score({"total_bugs": 0}) == 0
 
 
 def test_empty_stats_scores_zero():
-    assert scoring.calculate_risk_score("M", {}) == 0
+    assert scoring.calculate_risk_score({}) == 0
 
 
 # ===========================================================================
@@ -240,7 +240,7 @@ def test_score_clamps_at_100():
     stats = make_stats(
         total_bugs=4, weighted=20.0, bug_density=1.0, open_ratio=1.0, trend="increasing"
     )
-    assert scoring.calculate_risk_score("M", stats) == 100
+    assert scoring.calculate_risk_score(stats) == 100
 
 
 def test_score_clamps_at_0():
@@ -250,4 +250,4 @@ def test_score_clamps_at_0():
     priority_factor negative. Covers the max(0, ...) guard.
     """
     stats = make_stats(total_bugs=4, weighted=-100.0)
-    assert scoring.calculate_risk_score("M", stats) == 0
+    assert scoring.calculate_risk_score(stats) == 0

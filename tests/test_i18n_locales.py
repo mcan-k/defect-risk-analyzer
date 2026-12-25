@@ -16,16 +16,13 @@ same, and that is what these compare.
 import ast
 import json
 import re
+import string
 from pathlib import Path
 
 import pytest
 
 from defect_risk_analyzer.ui import i18n, theme
-from defect_risk_analyzer.ui.messages import (
-    TEMPLATES,
-    UnknownFindingCode,
-    format_pattern_summary,
-)
+from defect_risk_analyzer.ui.messages import TEMPLATES
 
 UI_DIR = Path(i18n.__file__).resolve().parent
 
@@ -121,21 +118,6 @@ def test_the_turkish_finding_templates_are_unchanged(key, sentence, catalogs):
     assert catalogs[i18n.SOURCE_LANGUAGE][key] == sentence
 
 
-#: pattern_detector.py's two wordings, as they read before Faz 5C converted it
-#: to code/params. They arrived here from tests/test_pattern_detector.py in the
-#: same commit that removed them from the detector — the same movement, and the
-#: same evidence, as the four sentences above.
-PATTERN_SENTENCES_TR = {
-    "pattern.theme": "{bug_count} bug — ortak tema: {keywords}",
-    "pattern.theme.no_keywords": "benzer içerik",
-}
-
-
-@pytest.mark.parametrize("key,sentence", sorted(PATTERN_SENTENCES_TR.items()))
-def test_the_turkish_pattern_templates_are_unchanged(key, sentence, catalogs):
-    assert catalogs[i18n.SOURCE_LANGUAGE][key] == sentence
-
-
 @pytest.mark.parametrize("key", ["patterns.caption", "patterns.duplicate.caption"])
 def test_both_sections_say_that_only_one_module_is_compared(key, catalogs):
     """6E-3d, decision 2a: a cause shared by two modules is not looked for, and
@@ -144,44 +126,27 @@ def test_both_sections_say_that_only_one_module_is_compared(key, catalogs):
     assert "Only bugs in the same module are compared." in catalogs["en"][key]
 
 
-def test_the_rendered_pattern_summary_reads_as_it_did(catalogs):
-    """The whole sentence, end to end, through the new path.
+def test_both_languages_start_a_message_with_the_same_symbol(catalogs):
+    """The leading "⚠️ " or "✅ " becomes the message box's icon, so a translation
+    without it draws a different box."""
+    def symbol(text: str) -> str:
+        first = text.split(" ", 1)[0]
+        return first if first and all(ord(char) > 0x2000 for char in first) else ""
 
-    The template above could match while the renderer joined the keywords with
-    the wrong separator or dropped the fallback, and the page would still look
-    plausible. This asserts the finished string.
-    """
-    previous = i18n.get_language()
-    try:
-        i18n.set_language("tr")
-        assert format_pattern_summary({
-            "code": "pattern_theme",
-            "params": {"bug_count": 3, "keywords": ["bağlantı", "checkout", "ödeme"]},
-        }) == "3 bug — ortak tema: bağlantı, checkout, ödeme"
+    symbols = {
+        key: {language: symbol(catalog[key]) for language, catalog in catalogs.items()}
+        for key in catalogs[i18n.SOURCE_LANGUAGE]
+    }
 
-        assert format_pattern_summary({
-            "code": "pattern_theme",
-            "params": {"bug_count": 2, "keywords": []},
-        }) == "2 bug — ortak tema: benzer içerik"
-    finally:
-        i18n.set_language(previous)
+    assert symbols["sidebar.sync.truncated"] == dict.fromkeys(i18n.LANGUAGES, "⚠️")
+    assert not {key: s for key, s in symbols.items() if len(set(s.values())) > 1}
 
 
-def test_an_unknown_pattern_code_raises():
-    """Same policy as format_finding — silence is how a missing sentence hides."""
-    with pytest.raises(UnknownFindingCode):
-        format_pattern_summary({"code": "no_such_code", "params": {}})
-
-
-def test_pattern_wording_stays_out_of_the_finding_namespace(catalogs):
-    """TEMPLATES must keep meaning "the blind spot codes", nothing more.
-
-    tests/test_ui_messages.py asserts TEMPLATES equals exactly what
-    blind_spot_detector emits. Putting the pattern sentence under `finding.`
-    would have widened that equality silently, so it lives under `pattern.`
-    instead and this pins the separation.
-    """
-    assert not any(key.startswith("finding.pattern") for key in catalogs["tr"])
+def test_the_unused_pattern_sentence_is_gone(catalogs):
+    """No page ever showed it (user decision, 2026-12-25). GET /patterns keeps its
+    code and params: tests/test_pattern_contract.py and test_api_endpoints.py."""
+    for catalog in catalogs.values():
+        assert not [key for key in catalog if key.startswith("pattern.")]
     assert "pattern_theme" not in TEMPLATES
 
 
@@ -418,6 +383,33 @@ def test_every_message_is_actually_used(catalogs):
     assert not unused, f"messages nothing renders: {unused}"
 
 
+def test_every_t_call_passes_exactly_the_values_its_message_names(catalogs):
+    """A missing value raises, but only on the path that renders the message; an
+    unused one is never seen: the page-cap warning was handed a count it did not
+    show. Calls that unpack a dict (`**params`) are left to the renderer's tests."""
+    problems = []
+    for path in _ui_sources():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call) or not node.args:
+                continue
+            func, first = node.func, node.args[0]
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+            if name != "t" or not isinstance(first, ast.Constant):
+                continue
+            passed = {keyword.arg for keyword in node.keywords}
+            named = {
+                field.partition(":")[0]
+                for _, field, _, _ in string.Formatter().parse(
+                    catalogs[i18n.SOURCE_LANGUAGE][first.value]
+                )
+                if field
+            }
+            if None not in passed and passed != named:
+                problems.append(f"{path.name}:{node.lineno} {first.value}: {passed} != {named}")
+
+    assert not problems, "; ".join(problems)
+
+
 def test_dynamic_t_calls_are_all_declared():
     """One call site per declared prefix, and no undeclared ones."""
     _, dynamic = _collect_t_calls()
@@ -462,7 +454,7 @@ _VISIBLE_KW = frozenset({"label", "help", "placeholder", "text", "body", "captio
 
 #: Keyword arguments that never do — values, flags, geometry, widget keys.
 _INVISIBLE_KW = frozenset({
-    "key", "language", "type", "index", "value", "use_container_width",
+    "key", "language", "type", "index", "value", "width",
     "hide_index", "horizontal", "label_visibility", "min_value", "max_value",
     "step", "default", "options", "column_config", "unsafe_allow_html",
     "on_change", "format_func",

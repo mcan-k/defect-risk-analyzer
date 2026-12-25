@@ -136,7 +136,7 @@ def test_the_highest_scoring_module_wins_when_several_are_named():
 
     auth_stats = svc.calculate_module_stats()["Authentication"]
     assert module == "Authentication"
-    assert score == svc.calculate_risk_score("Authentication", auth_stats)
+    assert score == svc.calculate_risk_score(auth_stats)
 
 
 # =============================================================================
@@ -159,7 +159,7 @@ SIMILAR_AUTH = [{"key": "AP-1", "component": "Authentication"}]
 def test_an_unnamed_query_gets_the_module_the_classifier_reads(query):
     svc, store = make_service(similar=SIMILAR_AUTH)
     stats = svc.calculate_module_stats()["Payment"]
-    expected = svc.calculate_risk_score("Payment", stats)
+    expected = svc.calculate_risk_score(stats)
 
     score, _, module = svc.calculate_risk_for_query(query)
 
@@ -255,7 +255,7 @@ def test_no_module_built_from_real_bugs_can_score_zero():
     stats = svc.calculate_module_stats()
     assert stats, "sanity: the fixture produced stats"
     for name, module_stats in stats.items():
-        assert svc.calculate_risk_score(name, module_stats) > 0, name
+        assert svc.calculate_risk_score(module_stats) > 0, name
 
 
 ZERO_SCORING = {
