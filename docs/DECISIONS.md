@@ -510,6 +510,14 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     3. PR'ında eklenir.
   - `v1.0.0` etiketinden önce, yeni paketlerle macOS'ta en az bir yeşil "Install
     check" görülür.
+  - *2026-12-26, #114'e ek:* `.gitleaks.toml`'daki README istisnası yalnız
+    `README.tr.md`'yi de kapsar; kural, değerin biçimi ve `AND` aynı, başka
+    istisna eklenmez.
+  - *2026-12-26, #114'e ek:* grafikte kesilen skor etiketi v1.1'den bu pakete
+    alındı: kullanıcı yanlış skor okuyor, durma kuralına girer.
+  - *2026-12-26, #114'e ek:* README'nin ölçüm bölümü, etiketleri onaylayan QA
+    uzmanının projenin sahibi olduğunu ve kayıtların yapay zekâ yardımıyla
+    yazıldığını söyler.
 
 ## Açık sorular
 

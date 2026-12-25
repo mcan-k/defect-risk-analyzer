@@ -3760,6 +3760,8 @@ dosyayla **2**, varsayılan yapılandırmayla **2**. Geçmişte (`main`, bu dal 
 yapılandırmasız **3** — keşfin bulduğu aynı üç (`generic-api-key` iki test
 dosyasında, `curl-auth-header` README'de). `tests/test_gitleaks_config.py`
 `AND`'i ve yalnız `paths` taşıyan bir listenin yokluğunu tutuyor.
+*2026-12-26:* `curl-auth-header` listesinin yolu `README.tr.md`'yi de kapsıyor;
+ayrıntı "Faz 7b-2"de.
 
 **Neden `-v` ve SARIF yok.** Keşif, gitleaks'in `-v` çıktısının ve SARIF
 raporunun yazar e-postasını bastığını ölçtü; geçmişteki commit'lerin bir
@@ -4509,10 +4511,33 @@ kopya). Örnek bug'lar değişip dosya değişmezse `test_demo_mode.py` kırmız
 Ölçülmedi: gerçek Streamlit Cloud; macOS'ta pipx dışındaki yollar; Intel Mac;
 gerçek Jira ve LLM çağrısı; şirket ağı satırı (7b-1'de sahte kökle ölçüldü).
 
+**Kesilen skor etiketi** (2026-12-26, `8a3448c`). Modül Risk Haritası'nda etiket
+çizim alanında kırpılıyor, yandaki gösterge de üstüne biniyordu. Gösterge grafiğin
+üstüne çıktı, kırpma kapandı, sağda 48 piksel boş; skor hesabı değişmedi. Gerçek
+tarayıcıda 1024, 1280, 1440 ve 1920 piksel ile 0-100 arası yedi skor kümesi:
+
+| | Ölçüm | Etiket | Kesik ya da göstergeyle çakışan |
+|---|---|---|---|
+| Önce (EN) | 28 | 176 | 77 sorun, 19 ölçümde |
+| Sonra (TR, EN, demo) | 84 | 528 | 0 |
+
+Öteki çubuk grafiği (açık/kapalı) çubuklara değer yazmıyor. Bir grafik değer
+yazmaya başlarsa `test_a_score_written_past_a_bar_has_room` kırmızı.
+
+**Yerel sır taraması bir bulguyu kaçırdı** (2026-12-26). #114'te "Secret scan"
+kırmızıydı: `curl-auth-header`, `README.tr.md:191`; değer `YOUR_API_KEY` yer
+tutucusu, gerçek sır yok. Push'tan önceki yerel tarama gitleaks'in kendisi değil,
+kurallarını Python'a çeviren bir betikti. Bu kuralın düzenli ifadesini çevirememiş
+ve bunu yazmıştı, ama dalın sonucu "0" diye okundu. Artık yerelde de gerçek ikili
+koşuyor: 8.30.1, SHA-256'sı sürümün `checksums.txt`'iyle doğrulanmış. Aynı aralıkta
+CI'ın bulgusunu birebir verdi. İzin listesi yalnız `README.tr.md`'ye genişledi
+(`1aaf8fa`); depo dışı geçici depoda yer tutucu başka dosyalarda yakalanıyor,
+`README.tr.md`'ye konan 20 rastgele değerin 20'si de.
+
 | Borç | İşaret |
 |---|---|
 | Panel ilk kez yüklenirken görünen "Analiz servisi hazırlanıyor..." İngilizce kullanıcıya da Türkçe; metin artık dil dosyasında, ama dil henüz belli değilken seçiliyor | **v1.1** |
-| 1280 piksel genişlikte Genel Bakış'ın risk grafiğinde en uzun çubuğun etiketi göstergenin altında kesiliyor: 79 yerine "7" okunuyor. Skor doğru; aynı sayfadaki tablo 79 yazıyor. 1500 pikselde görünüyor | **v1.1** |
+| ~~1280 piksel genişlikte Genel Bakış'ın risk grafiğinde en uzun çubuğun etiketi göstergenin altında kesiliyor: 79 yerine "7" okunuyor. Skor doğru; aynı sayfadaki tablo 79 yazıyor. 1500 pikselde görünüyor~~ — **Kapandı (Faz 7b-2, `8a3448c`, 2026-12-26)** | ~~**v1.1**~~ |
 | Sihirbazın Jira alanı "Cloud or Server" diyor; program Jira'nın 3. sürüm API'sini kullanıyor, Server ve Data Center hiç denenmedi. README bunu söylüyor | **v1.1** |
 | PR raporu Jira'dan veri almıyor: örnek veriyi ya da elde bulunan bir `bugs.json`'ı okuyor. Kendi projesinde kullanacak kişi dosyayı kendisi sağlamalı. README bunu söylüyor | **v1.1** |
 
