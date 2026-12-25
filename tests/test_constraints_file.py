@@ -12,8 +12,9 @@ Beş test, beş ayrı kırılma biçimi:
     121) — boş bir dosya ya da `-e`/URL satırı kırmızı;
   * doğrudan pin yok — tek doğruluk kaynakları `requirements*.txt`;
   * pip, setuptools, wheel yok — CI onları bilerek yükseltiyor;
-  * Linux imzası: `uvloop` var, `colorama` ve `tzdata` yok (6D-3b-1'de ölçülen
-    Windows/Linux farkı). Windows'ta üretilmiş bir dosya kırmızı.
+  * Linux imzası: `uvloop` var, `colorama` yok (Windows/Linux farkı).
+    Windows'ta üretilmiş bir dosya kırmızı. `tzdata` artık iki sistemde de
+    kuruluyor: python-dateutil 4 onu her yerde istiyor (Faz 7b, 2026-12-25).
 
 BEYAN EDİLMİŞ KÖR NOKTA. Bu dosya sürümleri doğrulamaz: bir satırı başka bir
 geçerli sürüme çevirmek burada yeşil kalır. Kurulan kümenin dosyaya eşit
@@ -94,9 +95,8 @@ def test_installer_trio_is_left_out():
 def test_file_was_generated_for_linux():
     pins = _pins()
     assert "uvloop" in pins, "uvloop yok: dosya Linux icin uretilmemis olabilir"
-    windows_only = sorted({"colorama", "tzdata"} & set(pins))
-    assert not windows_only, (
-        f"{windows_only} yalniz Windows'ta kuruluyor (6D-3b-1'de olculdu): dosya "
+    assert "colorama" not in pins, (
+        "colorama yalniz Windows'ta kuruluyor (6D-3b-1'de olculdu): dosya "
         "Windows hedefiyle uretilmis gorunuyor. Uretec --python-platform "
         "x86_64-manylinux_2_39 ile kosmali."
     )
