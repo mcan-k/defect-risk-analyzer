@@ -53,7 +53,14 @@ def apply() -> str:
     a hand-edited .env saying DRA_LANGUAGE=de leaves i18n on the source
     language, and writing the result back keeps session_state agreeing with it
     so the selector below can still find its own value in the options list.
+
+    The public demo has one language for everybody. Its visitors share this
+    process, and so the global `t()` reads: a second language there would switch
+    the page of whoever else is looking (docs/KNOWN-DEBT.md).
     """
+    if config.DEMO:
+        return i18n.set_language(config.LANGUAGE)
+
     requested = st.session_state.get(SESSION_KEY, config.LANGUAGE)
     active = i18n.set_language(requested)
     st.session_state[SESSION_KEY] = active

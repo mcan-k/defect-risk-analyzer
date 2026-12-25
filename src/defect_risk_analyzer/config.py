@@ -24,6 +24,7 @@ import logging
 import os
 import secrets
 import stat
+import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -46,6 +47,19 @@ _ENV_ENCODING = "utf-8"
 _DUPLICATE_MARKER = "# [duplicate removed by set_env_value]"
 
 # ---------------------------------------------------------------------------
+# Public demo
+# ---------------------------------------------------------------------------
+
+# DRA_DEMO=1 turns the dashboard into something strangers may open: the English
+# sample bugs, no Settings page, no wizard, no sync, no LLM, no Jira. `.env`, the
+# credential store and the data folder are not read, nothing is written, and
+# credentials in the environment are ignored (`_load_demo_settings`).
+#
+# Read once, at import, from the real environment. A DRA_DEMO line in `.env` must
+# not switch a running dashboard over: that file is only read once it is on.
+DEMO: bool = os.getenv("DRA_DEMO", "").strip().lower() in ("true", "1", "yes")
+
+# ---------------------------------------------------------------------------
 # Paths (these never change)
 # ---------------------------------------------------------------------------
 
@@ -61,6 +75,8 @@ def _resolve_base_dir() -> Path:
     `Path(__file__).parent` would point at the package directory, not the
     project root — silently relocating data/ and .env. Resolution order:
 
+      0. In the public demo, a folder that nothing creates: whatever is in the
+         real one is out of reach, whichever rule below would have found it.
       1. DRA_BASE_DIR environment variable (explicit override).
       2. The nearest ancestor directory containing pyproject.toml
          (source checkout, editable install, and the Docker image).
@@ -69,6 +85,9 @@ def _resolve_base_dir() -> Path:
          the working directory, so `dra` started from two folders kept two
          separate sets of settings and data.
     """
+    if DEMO:
+        return Path(tempfile.gettempdir()).resolve() / "defect-risk-analyzer-demo"
+
     override = os.getenv("DRA_BASE_DIR", "").strip()
     if override:
         return Path(override).resolve()
@@ -164,6 +183,9 @@ def secret_store() -> tuple[object | None, str, dict]:
     """
     global _secret_store, _secret_store_code, _secret_store_params
     global _secret_store_resolved
+
+    if DEMO:
+        return None, "no_keyring", {}
 
     if not _secret_store_resolved:
         from defect_risk_analyzer.adapters import secrets
@@ -437,6 +459,9 @@ def set_env_values(values: dict[str, str]) -> None:
     """
     if not values:
         return
+    if DEMO:
+        # An OSError, so every caller reports it the way it reports a read-only file.
+        raise PermissionError("The public demo does not save settings.")
 
     lines: list[str] = []
     if ENV_FILE.exists():
@@ -963,6 +988,10 @@ def reload() -> None:
     global LANGUAGE
     global API_HOST, API_PORT, STREAMLIT_PORT, LOG_LEVEL
 
+    if DEMO:
+        _load_demo_settings()
+        return
+
     # Re-read .env (override=True forces refresh)
     load_dotenv(ENV_FILE, override=True)
 
@@ -998,6 +1027,24 @@ def reload() -> None:
     API_PORT = _get_env_int("API_PORT", 8000)
     STREAMLIT_PORT = _get_env_int("STREAMLIT_PORT", 8501)
     LOG_LEVEL = _get_env("LOG_LEVEL", "INFO").upper()
+
+
+def _load_demo_settings() -> None:
+    """The settings of the public demo. Reads neither `.env` nor a credential.
+
+    Every credential is set to "" rather than left alone: a key that happens to
+    be in the environment must not make an LLM or Jira call possible. The rest
+    keep the defaults above; only the port is the operator's to choose.
+    """
+    global JIRA_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT_KEY
+    global GROQ_API_KEY, OPENAI_API_KEY, API_KEY
+    global USE_MOCK_DATA, LANGUAGE, STREAMLIT_PORT
+
+    JIRA_URL = JIRA_EMAIL = JIRA_API_TOKEN = JIRA_PROJECT_KEY = ""
+    GROQ_API_KEY = OPENAI_API_KEY = API_KEY = ""
+    USE_MOCK_DATA = True
+    LANGUAGE = "en"
+    STREAMLIT_PORT = _get_env_int("STREAMLIT_PORT", 8501)
 
 
 # ---------------------------------------------------------------------------
@@ -1189,6 +1236,12 @@ def init(*, generate_api_key: bool = False, warn_about_cwd: bool = True) -> None
             second process: that one gives the warning.
     """
     global _initialized
+
+    if DEMO:
+        # No data folder to create, and nothing in one to clean up.
+        reload()
+        _initialized = True
+        return
 
     if not _initialized:
         if BASE_DIR.name == _USER_DIR_NAME:

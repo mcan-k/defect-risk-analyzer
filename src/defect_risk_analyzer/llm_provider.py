@@ -344,8 +344,12 @@ def create_llm_provider(
         Configured LLMProvider instance.
 
     Raises:
-        LLMError: If the provider name is unknown or initialization fails.
+        LLMError: If the provider name is unknown or initialization fails, and
+            always in the public demo, whatever key is passed or configured.
     """
+    if config.DEMO:
+        raise LLMError("The public demo makes no LLM calls.")
+
     name = (provider_name or config.LLM_PROVIDER).lower().strip()
 
     provider_class = _PROVIDERS.get(name)

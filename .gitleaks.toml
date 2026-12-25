@@ -4,7 +4,9 @@
 # gitleaks' default rules, plus two narrow allowlists for the three false
 # alarms the 6D-7 discovery found in the history (2026-10-16, user decision
 # K7, 2026-10-18): two hand-made fake keys in tests and one upper-case
-# placeholder in the README. The README and the tests are not touched.
+# placeholder in the README. The README and the tests are not touched. The
+# README's Turkish translation carries the same example, so the second path
+# covers both files and no other (user decision, 2026-12-26).
 #
 # Each allowlist names one rule, one path and the shape of the value, and all
 # three must hold: condition = "AND". gitleaks' default is "OR", under which
@@ -31,9 +33,9 @@ regexTarget = "secret"
 regexes = ['''^[a-z]{9}-(api|groq)-key-[a-z0-9]{4}$''']
 
 [[allowlists]]
-description = "upper-case placeholder in the README's curl example"
+description = "upper-case placeholder in the curl example of the two READMEs"
 targetRules = ["curl-auth-header"]
 condition = "AND"
-paths = ['''(^|/)README\.md$''']
+paths = ['''(^|/)README(\.tr)?\.md$''']
 regexTarget = "line"
 regexes = ['''X-API-Key: [A-Z_]+"''']

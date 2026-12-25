@@ -1,0 +1,5 @@
+# Read only when the entry script is demo/app.py, on top of the repository's own
+# .streamlit/config.toml. That one keeps the dashboard on this machine, because
+# it shows stored keys; the demo has none to show and has to be reachable.
+[server]
+address = "0.0.0.0"

@@ -496,11 +496,32 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - **2a** Düzeltmesi olmayan açıklar sürüm notuna yazılır, v1.0 onları beklemez.
   - **3a** OpenAI ve Groq bağlantılarının sertifika farkı ölçülür ve belgelenir,
     kod değişmez.
+- **Vitrin: 7b'nin 2. PR'ı** · 2026-12-25
+  - **1a** `LICENSE` ve `pyproject.toml`'daki ad "Mustafa Can" kalır. "Açık
+    sorular"dan taşındı.
+  - **2a** Üniversite/akademi bağlamı README'de yazılmaz; altın setin yöntemi ve
+    sonuçları anlatılır. "Açık sorular"dan taşındı.
+  - **3a** Streamlit Cloud demosu (envanter 22 ve 23): yalnız örnek veri, dil
+    İngilizce'ye sabit; dil seçici, Ayarlar, sihirbaz, Jira ve LLM kapalı.
+  - (17) README'de örnek veriden üç sabit ekran görüntüsü; GIF yok.
+  - (21) `README.tr.md` tam çeviridir, özet değil.
+  - (26) Hata ve öneri için iki kısa İngilizce issue şablonu.
+  - Demo yayınlanmadan README'ye bağlantı ya da yer tutucu konmaz; adres 7b'nin
+    3. PR'ında eklenir.
+  - `v1.0.0` etiketinden önce, yeni paketlerle macOS'ta en az bir yeşil "Install
+    check" görülür.
+  - *2026-12-26, #114'e ek:* `.gitleaks.toml`'daki README istisnası yalnız
+    `README.tr.md`'yi de kapsar; kural, değerin biçimi ve `AND` aynı, başka
+    istisna eklenmez.
+  - *2026-12-26, #114'e ek:* grafikte kesilen skor etiketi v1.1'den bu pakete
+    alındı: kullanıcı yanlış skor okuyor, durma kuralına girer.
+  - *2026-12-26, #114'e ek:* README'nin ölçüm bölümü, etiketleri onaylayan QA
+    uzmanının projenin sahibi olduğunu ve kayıtların yapay zekâ yardımıyla
+    yazıldığını söyler.
 
 ## Açık sorular
 
 Karar bekliyor. Kullanıcı karar verince madde yukarıdaki ilgili başlığa
 taşınır.
 
-- **Proje sonu** · `LICENSE` ve `pyproject.toml`'daki ad.
-- **Faz 7** · Üniversite/akademi kullanım bağlamı. *2026-12-24'te eklendi.*
+Bugün açık soru yok (2026-12-25).

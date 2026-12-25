@@ -1,7 +1,7 @@
 # =============================================================================
 # Predictive Defect Analysis Engine — Packaging (PEP 621)
 # =============================================================================
-# How to install: README.md, "Quick Start" and "Development".
+# How to install: README.md, "Install" and "Other ways to install".
 #
 # Runtime dependencies are NOT duplicated here — they are read dynamically
 # from requirements.txt, which stays the single source of truth. The optional
@@ -15,7 +15,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "defect-risk-analyzer"
-description = "AI-powered Jira defect risk prediction using RAG and ISTQB principles."
+description = "Shows which modules of a Jira project carry the most risk, from its bug history."
 readme = "README.md"
 # Only 3.11 in v1.0 (user decision, 2026-12-24). chromadb 0.6.3 pins
 # chroma-hnswlib 0.7.6, whose newest prebuilt wheel is cp311 on Windows and

@@ -458,6 +458,30 @@ def test_risk_map_bars(rendered):
 
 
 @pytest.mark.slow
+def test_a_score_written_past_a_bar_has_room(rendered):
+    """79 was drawn as "7" at 1280 px: the axis cut it and the legend covered it.
+
+    The room is a margin in pixels, so it holds at every width. A browser
+    measured the result (docs/KNOWN-DEBT.md, "Faz 7b-2"); this holds the three
+    settings, for every bar chart that writes its values past the bars.
+    """
+    labelled = [
+        spec
+        for spec in _specs(_page(rendered, "app.py"))
+        if any(t["type"] == "bar" and t.get("textposition") == "outside" for t in spec["data"])
+    ]
+    assert [_kind(spec) for spec in labelled] == ["risk_map"]
+
+    for spec in labelled:
+        layout = spec["layout"]
+        assert all(t["cliponaxis"] is False for t in spec["data"])
+        assert layout["margin"]["r"] >= 40
+        legend = layout["legend"]
+        assert (legend["orientation"], legend["yanchor"]) == ("h", "bottom")
+        assert legend["y"] >= 1
+
+
+@pytest.mark.slow
 def test_only_the_risk_chart_uses_the_risk_colours(rendered):
     """A module or an open bug drawn in the risk scale would read as a risk level."""
     scale = {"#DC2626", "#F97316", "#EAB308", "#22C55E"}

@@ -1,0 +1,12 @@
+# What Streamlit Community Cloud installs for the public demo (demo/app.py).
+# Only what the demo imports: no ChromaDB, and no LLM library to call with.
+# No versions here. They come from the two files below, the same ones the tests
+# run on; -c limits a version and installs nothing by itself.
+-c ../requirements.txt
+-c ../.github/constraints/ci-linux-py311.txt
+
+streamlit
+plotly
+pandas
+python-dotenv
+requests

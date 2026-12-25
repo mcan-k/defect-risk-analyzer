@@ -18,7 +18,7 @@ from defect_risk_analyzer import config
 from defect_risk_analyzer.ui.i18n import t
 from defect_risk_analyzer.ui.results import display_analysis_result
 from defect_risk_analyzer.ui.service import call, get_service
-from defect_risk_analyzer.ui.shell import bootstrap
+from defect_risk_analyzer.ui.shell import INSTALL_URL, bootstrap
 from defect_risk_analyzer.ui.theme import risk_level_label
 
 bootstrap()
@@ -172,6 +172,10 @@ def render_webhook_results():
 
 
 st.title(t("nav.analysis"))
+
+if config.DEMO:
+    st.info(t("demo.no_llm", url=INSTALL_URL))
+    st.stop()
 
 llm_ready = config.is_llm_configured()
 if not llm_ready:

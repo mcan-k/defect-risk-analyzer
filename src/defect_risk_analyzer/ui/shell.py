@@ -19,6 +19,9 @@ from defect_risk_analyzer.ui.service import call, get_service, get_status
 from defect_risk_analyzer.ui.setup_wizard import render_setup_wizard
 from defect_risk_analyzer.ui.theme import inject_css
 
+#: Where the public demo sends a visitor who wants the real thing.
+INSTALL_URL = "https://github.com/mcan-k/defect-risk-analyzer#install"
+
 
 def bootstrap() -> None:
     """Prepare the page. Call once, as the first statement of a page script."""
@@ -38,6 +41,12 @@ def bootstrap() -> None:
     # persisted default. The wizard is on the far side of the gate below and
     # renders in this language too.
     language.apply()
+
+    if config.DEMO:
+        # No wizard, no status, no sync: a visitor can set nothing up.
+        render_nav()
+        st.info(t("demo.note"))
+        return
 
     # After language.apply() so the notice is translated, and BEFORE the
     # first-run gate so a fresh install still sees it — the gate ends the
@@ -155,6 +164,8 @@ def render_nav() -> None:
     st.sidebar.page_link("app.py", label=t("nav.overview"))
     st.sidebar.page_link("pages/buglar.py", label=t("nav.bugs"))
     st.sidebar.page_link("pages/analiz.py", label=t("nav.analysis"))
+    if config.DEMO:
+        return
     st.sidebar.page_link("pages/ayarlar.py", label=t("nav.settings"))
 
     # Under the links rather than above them: the four pages are what the

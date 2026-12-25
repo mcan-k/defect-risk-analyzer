@@ -12,6 +12,7 @@ import logging
 import streamlit as st
 
 from defect_risk_analyzer import config
+from defect_risk_analyzer.adapters.demo_index import DemoIndex
 from defect_risk_analyzer.jira_client import JiraFetchError, load_bugs_from_file
 from defect_risk_analyzer.llm_provider import (
     LLMError,
@@ -23,7 +24,7 @@ from defect_risk_analyzer.services.analysis_service import (
     AnalysisService,
     BugNotFoundError,
 )
-from defect_risk_analyzer.ui.i18n import t
+from defect_risk_analyzer.ui.i18n import SOURCE_LANGUAGE, t, translate
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,11 @@ def save_multiple_env(values: dict[str, str]) -> bool:
     get_service().reset_llm()
     return True
 
-@st.cache_resource(show_spinner="Analiz servisi hazırlanıyor...")
+# The text is fixed when the module loads, before any session has a language.
+_LOADING = translate("service.loading", "en" if config.DEMO else SOURCE_LANGUAGE)
+
+
+@st.cache_resource(show_spinner=_LOADING)
 def get_service() -> AnalysisService:
     """
     Return the process-wide analysis service, loading bug data on first use.
@@ -69,7 +74,7 @@ def get_service() -> AnalysisService:
     rerun would start with an empty bug list. Nothing would raise — every page
     would just quietly report "no data".
     """
-    service = AnalysisService()
+    service = AnalysisService(vector_store=DemoIndex()) if config.DEMO else AnalysisService()
 
     bugs = load_bugs_from_file()
     if bugs:

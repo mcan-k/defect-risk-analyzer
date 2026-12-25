@@ -18,7 +18,11 @@ susturulur (kullanıcı kararı K7, 2026-10-18). "Dar"ın üç parçası da tutu
     `paths` taşıyan bir izin listesi — bir dizini sessizce kör eden biçim —
     kırmızı.
 
-Regex'lerin kendisi burada test edilmiyor; onların üç yanlış alarmı tam
+  * `test_the_placeholder_is_allowed_in_the_two_readmes_only` — curl örneğinin
+    izni `README.md` ile `README.tr.md`'yi kapsar, başka hiçbir dosyayı (kullanıcı
+    kararı, 2026-12-26); değerin biçimi yalnız büyük harfli yer tutucu.
+
+Öteki regex'ler burada test edilmiyor; onların üç yanlış alarmı tam
 susturduğunu ve başka bir şeyi susturmadığını gitleaks'in kendisiyle yapılan
 yerel ölçüm gösteriyor (PR gövdesi). Bu dosya, ölçülen biçimin bir düzenlemeyle
 sessizce gevşemesini tutar.
@@ -26,6 +30,7 @@ sessizce gevşemesini tutar.
 Ağsız, alt süreçsiz; yalnız `tomllib` (standart kütüphane) ile okur.
 """
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -75,3 +80,21 @@ def test_every_allowlist_needs_rule_path_and_shape():
         assert item.get("regexTarget") in {"secret", "line"}, (
             f"{number}. izin listesinin `regexTarget`'i tanimsiz: {item.get('regexTarget')!r}"
         )
+
+
+def test_the_placeholder_is_allowed_in_the_two_readmes_only():
+    [item] = [a for a in _config()["allowlists"] if a["targetRules"] == ["curl-auth-header"]]
+    [path], [shape] = item["paths"], item["regexes"]
+
+    others = [
+        "CONTRIBUTING.md", "SECURITY.md", "docs/KNOWN-DEBT.md", "README.de.md", "README.tr.md.bak",
+        "README-tr.md", "READMEXtr.md", "MYREADME.md", "README.txt", "demo/app.py",
+    ]
+    allowed = [f for f in ["README.md", "README.tr.md", *others] if re.search(path, f)]
+    assert allowed == ["README.md", "README.tr.md"], (
+        f"curl orneginin izni yalniz iki README icin: {allowed}"
+    )
+    assert item["regexTarget"] == "line"
+    assert re.search(shape, '-H "X-API-Key: YOUR_API_KEY" \\')
+    assert not re.search(shape, '-H "X-API-Key: YOUR_API_KEY1" \\')
+    assert not re.search(shape, '-H "X-API-Key: aBcDeFgH" \\')

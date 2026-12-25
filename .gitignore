@@ -53,3 +53,6 @@ Thumbs.db
 *.log
 
 .claude/
+
+# Streamlit secrets (local try-outs of the public demo)
+**/.streamlit/secrets.toml

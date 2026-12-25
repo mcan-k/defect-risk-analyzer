@@ -734,7 +734,7 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
   ("Lint & Test", "Commit e-mail check", "Secret scan"), silme ve
   force-push kapalı. İlk gerçek kullanım #68. Ayrıntı: `KNOWN-DEBT.md`,
   "Faz 6D-7 eki — K6".
-- [ ] `CONTRIBUTING.md`, issue şablonları
+- [x] `CONTRIBUTING.md`, issue şablonları *(şablonlar Faz 7b-2'de yazıldı, `67bf163`, 2026-12-25)*
       *(6E taraması, 2026-11-10: açık. `CONTRIBUTING.md` yarısı yapıldı —
       #19, `354c12d` (2026-09-02). Issue şablonları bilerek yazılmadı; aynı
       commit'in gövdesi: "ISSUE SABLONU YOK: sifir issue acilmis, 18 ogenin
@@ -1351,7 +1351,16 @@ makinesi yoktu ("not acquired by Runner"). Kırmızı değil, koşulmamış say�
 Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 
 *2026-12-25, 7b'nin 1. PR'ı (bağımlılıklar):* 12, 49, 50, 52, 53 ve 54 kapandı;
-kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
+kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde. #113
+birleşti (`d461840`), `main`'in CI'ı yeşil; Dependabot'un #110'u birleştirilmeden
+kapandı. #113'te Windows ve Ubuntu kurulum denetimi yeşildi, macOS'unki hiç
+başlamadı: "The job was not acquired by Runner of type hosted even after multiple
+attempts", yanında GitHub'ın macOS kapasite uyarısı. Yeni paketler macOS'ta henüz
+denenmedi (madde 62).
+
+*2026-12-25, 7b'nin 2. PR'ı (vitrin):* 17–23 ve 26 kapandı; 61, 62 ve 63 eklendi,
+kalan 6 madde. İki açık soru karara bağlandı. Ölçümler KD, "Faz 7b-2: herkese
+açık demo ve README"de.
 
 **Güvenlik ve doğru çalışma** (0 açık)
 
@@ -1374,20 +1383,20 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
 | 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
 | 60 | ~~`dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor~~ — **kapandı** (`b6f2c71`, 2026-12-24) | KD, aynı bölüm |
 
-**Vitrin** (8 açık)
+**Vitrin** (0 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
-| 17 | README sıfırdan: tanım, ekran görüntüsü, tek satır kurulum; her rozetin arkasında gerçek bir CI koşusu. Bir cümle de şirket ağı için (madde 12): ağ kendi kök sertifikasını kullanıyorsa `SSL_CERT_FILE` (OpenAI ve Groq) ve `REQUESTS_CA_BUNDLE` (Jira) o kökü de içeren tam bir sertifika dosyasını göstermeli | Aşağıda, kutu; Kalite kontrol listesi |
-| 18 | README'deki her komutun çalıştığı | Kalite kontrol listesi |
-| 19 | README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye anlatır | Aşağıda, kutu |
-| 20 | README'nin dizin temizliği `data/chroma_db_api`'yi de anlatır | Aşağıda, kutu |
-| 21 | `README.tr.md` | Aşağıda, kutu |
-| 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç | Aşağıda, kutu |
-| 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
+| 17 | ~~README sıfırdan: tanım, ekran görüntüsü, tek satır kurulum; her rozetin arkasında gerçek bir CI koşusu. Bir cümle de şirket ağı için (madde 12): ağ kendi kök sertifikasını kullanıyorsa `SSL_CERT_FILE` (OpenAI ve Groq) ve `REQUESTS_CA_BUNDLE` (Jira) o kökü de içeren tam bir sertifika dosyasını göstermeli~~ — **kapandı** (`a006d4d`, görüntüler `0e7b9dd`, 2026-12-25) | Aşağıda, kutu; Kalite kontrol listesi |
+| 18 | ~~README'deki her komutun çalıştığı~~ — **kapandı** (geçici ortamlarda çalıştırıldı; tablo KD, "Faz 7b-2", 2026-12-25) | Kalite kontrol listesi |
+| 19 | ~~README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye anlatır~~ — **kapandı** (`a006d4d`, 2026-12-25) | Aşağıda, kutu |
+| 20 | ~~README'nin dizin temizliği `data/chroma_db_api`'yi de anlatır~~ — **kapandı** (`a006d4d`, 2026-12-25) | Aşağıda, kutu |
+| 21 | ~~`README.tr.md`~~ — **kapandı** (`a006d4d`, 2026-12-25) | Aşağıda, kutu |
+| 22 | ~~Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç~~ — **kapandı** (`6b68f72`, `2232bb5`; yayını 61. madde, 2026-12-25) | Aşağıda, kutu |
+| 23 | ~~Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor~~ — **kapandı** (demoda dil sabit, `6b68f72`, 2026-12-25) | KD, "Aktif dil bir modül global'i" |
 | 24 | ~~Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor~~ — **kapandı** (karar 2a, `0822129`, 2026-12-25) | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
 | 25 | ~~Renk yalnız risk seviyesini kodlasın~~ — **kapandı** (`e1cbaf5`, karar 1a, 2026-12-25) | Faz 5, açık kutu |
-| 26 | Issue şablonları | Faz 6, açık kutu |
+| 26 | ~~Issue şablonları~~ — **kapandı** (`67bf163`, 2026-12-25) | Faz 6, açık kutu |
 
 **Temizlik** (0 açık)
 
@@ -1412,7 +1421,7 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
 | 44 | ~~Atomik JSON yazımının iki kopyası~~ — **kapandı** (`9febb16`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
 | 48 | ~~`core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı~~ — **kapandı** (bekçi testi genişletildi, `626f0e6`, 2026-12-25) | Kalite kontrol listesi |
 
-**Sürüm** (3 açık)
+**Sürüm** (6 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1425,20 +1434,21 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
 | 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık | Aşağıda, kutu |
 | 57 | Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak | KD, "Faz 6D-7a eki" |
 | 58 | Bağımsız proje sonu denetimi | Aşağıda, son kutu |
+| 61 | Demo yayınlanır (kullanıcı, Streamlit Cloud'da) ve adresi iki README'ye eklenir | KD, "Faz 7b-2: herkese açık demo ve README" |
+| 62 | `v1.0.0` etiketinden önce, 7b-1'in paketleriyle macOS'ta en az bir yeşil "Install check" | Yukarıda, 7b'nin 1. PR'ı |
+| 63 | GitHub'da "Private vulnerability reporting" açılır (kullanıcı): `SECURITY.md` ve issue şablonları oraya yönlendiriyor, 2026-12-25'te kapalıydı | `SECURITY.md`, "Reporting a vulnerability" |
 
-**Karar bekliyor** (kullanıcı; `DECISIONS.md`, "Açık sorular"):
-
-- `LICENSE` ve `pyproject.toml`'daki gerçek ad.
-- Üniversite/akademi kullanım bağlamı.
+**Karar bekleyen yok.** Ad ve akademi bağlamı 2026-12-25'te karara bağlandı
+(`DECISIONS.md`, "Vitrin: 7b'nin 2. PR'ı").
 
 #### Kutular
 
-- [ ] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
-- [ ] README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye
+- [x] README sıfırdan: tek cümlelik tanım, GIF/ekran görüntüsü, tek satır kurulum, gerçek rozetler
+- [x] README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye
       anlatsın (6E-3d'nin tablosu, 2026-12-24).
-- [ ] README'nin dizin temizliği bölümü API'nin dizinini de anlatsın:
+- [x] README'nin dizin temizliği bölümü API'nin dizinini de anlatsın:
       `data/chroma_db_api` (6E-3e, 2026-12-24).
-- [ ] `README.tr.md`
+- [x] `README.tr.md`
 - [x] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
       öncelik, README'yle birlikte (kullanıcı kararı, 2026-10-11):
       `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`. Yalnız dosya
@@ -1495,7 +1505,8 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
       >   dashboard draws its charts with Python's own JSON module.
       > - pillow 13.0.0 — CVE-2026-137940, in `PIL.ImageMath`. Installed because
       >   Streamlit requires it; the dashboard never loads that module.
-- [ ] Streamlit Cloud demo — sadece mock data, kimlik bilgisi girişi kapalı
+- [x] Streamlit Cloud demo — sadece mock data, kimlik bilgisi girişi kapalı.
+      Kodu hazır (2026-12-25); yayını ve adresi 61. madde.
 - [x] **`desktop` extra'sını bu makineye kur ve 6B'nin taşımasını canlıda
       doğrula.** PR #17 extra'nın beyan edildiğini ve geçici bir venv'de
       kurulduğunu kanıtladı — `keyring` geliyor, backend çözülüyor. Taşımanın
@@ -1525,7 +1536,8 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
   oldu; ekin oraya nasıl kurulacağı yine ölçülmedi. *2026-12-25:* dört
   gözlem de doğrulandı. Birinci, ikinci ve dördüncü, `desktop` ekli ayrı bir
   ortamda ve gerçek Windows deposunda; üçüncü sahte bir depoyla. pipx'e ekin
-  nasıl kurulacağı README denemesine kalıyor (envanter 18).
+  nasıl kurulacağı README denemesine kalıyor (envanter 18). *Aynı gün:* ölçüldü,
+  `pipx inject defect-risk-analyzer keyring`; README'de.
 
   **Sıra sözleşmedir**: store'a yaz → geri oku ve doğrula → `.env`'i
   boşalt. Bu yüzden ikinci gözlem birincisi olmadan hiçbir şey söylemez —
@@ -1576,8 +1588,12 @@ kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
       çağırmıyor; `.bat` adları yalnız belgelerde, yorumlarda ve kendi
       testlerinde geçiyor. pipx yolu `.github/scripts/install_check.py` ile
       baştan sona koştu.)*
-- [ ] README'deki her komut gerçekten çalışıyor
-- [ ] Her rozetin arkasında gerçek bir CI çalışması var
+- [x] README'deki her komut gerçekten çalışıyor
+      *(2026-12-25: Windows'ta ve temiz bir Linux konteynerinde; macOS'ta yalnız
+      pipx yolu, `install-check.yml` ile. Tablo KD, "Faz 7b-2".)*
+- [x] Her rozetin arkasında gerçek bir CI çalışması var
+      *(2026-12-25: Tests rozeti `main`'in koşusunu gösterir; Python 3.11 ve
+      lisans rozetlerini `tests/test_readme.py` `pyproject.toml` ile tutar.)*
 - [x] Yapılandırılmış kimlik bilgileri masaüstü kurulumunda keyring'de; keyring
       backend'i çözülemediğinde `.env`'e düşülüyor ve kullanıcıya hangisinin
       kullanıldığı söyleniyor. Docker ve CI `env_file`/ortam değişkeni yolunu
@@ -1623,6 +1639,9 @@ her maddenin gerekçesi bağlandığı kayıtta.
 - [ ] (46) `/buglar` yenilenince konsolda iki 404 (KD, aynı tablo).
 - [ ] (47) Form alanlarının erişilebilirlik uyarıları (KD, aynı tablo).
 - [ ] (51) Kısıt dosyasında hash kilidi (KD, "Faz 6D-3b eki").
+- [ ] Eski README'nin "Roadmap" listesinden kalan, hiç karara bağlanmamış
+      fikirler: PDF rapor, sprint bazlı risk özeti, bug tahmin modeli, Ollama ve
+      Azure OpenAI sağlayıcıları (yeni README'ye alınmadı, 2026-12-25).
 
 Sahibi doğrudan **v1.1** olan `KNOWN-DEBT.md` satırları (ör. dış kaynak
 isteklerini durduracak ikinci katman, tetikleyici "dağıtım yoluna bir ters
