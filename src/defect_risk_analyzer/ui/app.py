@@ -109,8 +109,16 @@ def render_risk_overview():
                 "risk_level_label": t("col.risk_level"),
             },
         )
-        fig.update_traces(textposition="outside")
+        # The score of the longest bar is written past the end of the axis. The
+        # legend goes above the chart and the right margin is kept free for it:
+        # beside the chart, the legend covered the label in a narrow window and
+        # 79 read as 7. A margin in pixels holds at every width.
+        fig.update_traces(textposition="outside", cliponaxis=False)
         apply_chart_theme(fig, height=400)
+        fig.update_layout(
+            legend=dict(orientation="h", x=0, yanchor="bottom", y=1.02),
+            margin_r=48,
+        )
         st.plotly_chart(fig, width="stretch")
 
     with col_right:
