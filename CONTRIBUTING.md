@@ -10,9 +10,103 @@ hiçbir yerde yazılı değildi.
 ## Kurulum ve komutlar
 
 [`README.md` → Development](README.md#development). Burada tekrarlanmıyor;
-tekrarlanan bir komut ikisinden biri güncellendiğinde yanlış olur.
+tekrarlanan bir komut ikisinden biri güncellendiğinde yanlış olur. README iki
+dilde: birinde değişen başlık, komut ya da sayı ötekinde de değişir
+(`tests/test_readme.py`).
 
 Streamlit sayfa yürüyüşü paketin yavaş kısmı: `pytest -m "not slow"` onu atlar.
+
+**README'nin ekran görüntüleri** `docs/images/` altında; arayüz görünür biçimde
+değişince `python tests/tools/screenshots.py <paneli çalıştıran python>` ile yeniden
+alınır. Playwright bağımlılık değildir, atılacak bir venv'e kurulur; adımlar betiğin başında.
+
+---
+
+## Yapı
+
+```
+src/defect_risk_analyzer/
+├── cli.py                  # `dra` komutu
+├── config.py               # Ayarlar, yollar, DRA_DEMO (import'ta yan etki yok)
+├── core/scoring.py         # Risk skoru ve modül istatistikleri; dış dünya yok
+├── services/
+│   └── analysis_service.py # İş akışı ve LLM kilidi; tek giriş noktası
+├── adapters/               # Ağ, disk, vektör veritabanı, kimlik deposu
+├── ui/                     # Panel: app.py = Genel Bakış, pages/ = öteki üç sayfa
+│   ├── shell.py            # bootstrap(): sayfa ayarı, ilk açılış, menü
+│   ├── setup_wizard.py     # İlk açılış ekranı
+│   └── locales/            # tr.json, en.json: görünen bütün metinler
+├── sample_data/            # 20 örnek bug, iki dilde; demonun uzaklık dosyası
+├── jira_client.py          # Jira REST API v3, ADF çözümleme
+├── anonymizer.py           # LLM'den önce maskeleme
+├── llm_provider.py         # Groq ve OpenAI
+├── prompt_templates.py
+├── pattern_detector.py     # Pattern ve kopya (LLM yok)
+├── blind_spot_detector.py  # Kör noktalar (LLM yok)
+├── component_classifier.py # Bileşeni boş bug'a kelimeden modül
+├── ci_analyzer.py          # PR raporu
+└── api.py, api_models.py, api_auth.py  # İsteğe bağlı webhook servisi
+demo/                       # Herkese açık demonun giriş dosyası
+tests/tools/                # Elle çalıştırılan araçlar
+```
+
+Bağımlılık tek yönlü: `ui` / `api` / `ci_analyzer` → `services/` → `core/` +
+`adapters/`. `core/` streamlit, fastapi, chromadb ya da requests import etmez.
+
+```
+Jira → jira_client → bugs.json → ChromaDB (yerel) → benzer bug'lar ─┐
+                         └→ core/scoring → skor, istatistik ────────┤
+                                                                    ↓
+                  sonuç dosyası ← LLM'in yorumu ← LLM ← maskeleme ← prompt
+```
+
+**Skoru Python hesaplar, LLM değil.** LLM hazır skoru yorumlar; senaryo ve öneri yazar.
+
+**Veri nerede durur.** `data/` ve `.env`, `config.py`'nin bulduğu kökte: önce
+`DRA_BASE_DIR`, sonra `pyproject.toml` taşıyan en yakın üst klasör, sonra kullanıcı
+klasöründeki `.defect-risk-analyzer` (pipx kurulumu). Örnek ve gerçek bug'lar ayrı
+ChromaDB koleksiyonlarında (`defect_history_mock`, `defect_history_live`): kip
+değiştirmek dizinleri karıştırmaz. Yüklemede yalnız metni ya da üst verisi değişen
+bug yeniden gömülür; kaynaktan çıkan bug dizinden de çıkar.
+
+---
+
+## Herkese açık demo
+
+`DRA_DEMO=1` programı yalnız İngilizce örnek veriyle açar: `.env`, kimlik deposu ve
+Jira okunmaz, LLM çağrısı yapılamaz, diske bir şey yazılmaz, Ayarlar ve dil seçici
+yoktur. Gerçek bir **ortam değişkenidir**: `.env` okunmadan önce bakılır, `.env`'e
+yazılırsa etkisi olmaz. Kapatan kod `config.DEMO`'ya bakan yerler, bekçisi
+`tests/test_demo_mode.py`.
+
+Streamlit Community Cloud `demo/app.py`'yi başlatır ve yalnız `demo/requirements.txt`'i
+kurar; paketin kendisi kurulmaz, `src/` yola eklenir. Yerelde:
+
+```bash
+DRA_DEMO=1 streamlit run demo/app.py --server.address=127.0.0.1
+```
+
+Demoda ChromaDB yok; pattern ve kopya uzaklıkları
+`sample_data/demo_neighbours_en.json`'dan gelir. İngilizce örnek veri, ChromaDB ya da
+`pattern_detector`'ın sorguları değişince `python tests/tools/demo_neighbours.py --write`
+ile yeniden üretilir; `--write`'sız karşılaştırır.
+
+---
+
+## Arama dizininin temizliği
+
+Bir koleksiyonu silmek, HNSW klasörünü ve satırlarını geride bırakabiliyor
+(`docs/KNOWN-DEBT.md`); dizinde kimsenin okumadığı klasörler birikiyor. Bakmak için:
+
+```bash
+python tests/tools/chroma_cleanup.py
+python tests/tools/chroma_cleanup.py data/chroma_db_api
+```
+
+İlki panelin dizinine (`data/chroma_db`), ikincisi webhook servisininkine bakar. İkisi
+de yalnız ölçer ve yazar. `--apply` listelenenleri siler, önce klasör sayısını yazmanızı
+ister. Tanıdığı bir koleksiyon bulamazsa silmez: araç yanlış yere bakıyor da olabilir,
+henüz senkron yapılmamış da. Dizin git'te değil ve bir sonraki yüklemede yeniden kurulur.
 
 ---
 

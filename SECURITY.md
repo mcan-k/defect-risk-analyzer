@@ -142,9 +142,12 @@ disk in plain text.
 
 The runtime files under `data/` — including `analysis_results.json` — are
 excluded from git and from the Docker build context by name. Under Docker they
-live in the `app-data` volume, which both services share. The two files under
+live in the `app-data` volume, which both services share. The files under
 `src/defect_risk_analyzer/sample_data/` are deliberately committed; they are demo
 data about a fictional product.
+
+The public demo (`DRA_DEMO=1`) writes none of these files. It reads no `.env` and
+no stored key, makes no Jira or LLM call, and does not log what a visitor types.
 
 ### Logging
 

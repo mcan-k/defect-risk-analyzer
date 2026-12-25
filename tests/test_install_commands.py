@@ -14,7 +14,8 @@ RAW_URL = "https://raw.githubusercontent.com/mcan-k/defect-risk-analyzer/main/"
 _RESOLVES = re.compile(r"pip3? install\b[^`\n]*(?:-r |\[)")
 
 EXPECTED_COMMANDS = {
-    "README.md": 3,
+    "README.md": 4,
+    "README.tr.md": 4,
     "SECURITY.md": 1,
     "Dockerfile": 2,
     "START.bat": 2,
@@ -42,10 +43,11 @@ def test_every_install_command_is_constrained(name):
     assert (REPO_ROOT / CONSTRAINTS).is_file()
 
 
-def test_the_pipx_command_names_a_file_of_this_repository():
-    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize("name", ["README.md", "README.tr.md"])
+def test_the_pipx_command_names_a_file_of_this_repository(name):
+    text = (REPO_ROOT / name).read_text(encoding="utf-8")
     commands = [line for line in text.splitlines() if line.startswith("pipx install")]
-    assert len(commands) == 1, "README gives one pipx command, the measured one"
+    assert len(commands) == 1, f"{name} gives one pipx command, the measured one"
 
     assert "--python 3.11 " in commands[0]
     assert f'--pip-args="-c {RAW_URL}{CONSTRAINTS}"' in commands[0]
