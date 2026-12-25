@@ -126,6 +126,22 @@ def test_both_sections_say_that_only_one_module_is_compared(key, catalogs):
     assert "Only bugs in the same module are compared." in catalogs["en"][key]
 
 
+def test_both_languages_start_a_message_with_the_same_symbol(catalogs):
+    """The leading "⚠️ " or "✅ " becomes the message box's icon, so a translation
+    without it draws a different box."""
+    def symbol(text: str) -> str:
+        first = text.split(" ", 1)[0]
+        return first if first and all(ord(char) > 0x2000 for char in first) else ""
+
+    symbols = {
+        key: {language: symbol(catalog[key]) for language, catalog in catalogs.items()}
+        for key in catalogs[i18n.SOURCE_LANGUAGE]
+    }
+
+    assert symbols["sidebar.sync.truncated"] == dict.fromkeys(i18n.LANGUAGES, "⚠️")
+    assert not {key: s for key, s in symbols.items() if len(set(s.values())) > 1}
+
+
 def test_the_unused_pattern_sentence_is_gone(catalogs):
     """No page ever showed it (user decision, 2026-12-25). GET /patterns keeps its
     code and params: tests/test_pattern_contract.py and test_api_endpoints.py."""

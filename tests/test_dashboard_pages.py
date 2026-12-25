@@ -525,8 +525,9 @@ def test_a_sync_cut_by_the_page_cap_warns_after_the_rerun(monkeypatch):
 
     assert not at.exception, [f"{e.value}" for e in at.exception]
     assert fetched and fetched[0] > 0
-    expected = _on_screen("sidebar.sync.truncated")
-    assert expected in [w.value for w in at.sidebar.warning]
+    # The icon is the catalog's own "⚠️ ": _on_screen() alone would not miss it.
+    expected = ("⚠️", _on_screen("sidebar.sync.truncated"))
+    assert expected in [(w.icon, w.value) for w in at.sidebar.warning]
 
 
 def test_a_successful_sync_shows_its_success_line_after_the_rerun(monkeypatch):
