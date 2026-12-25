@@ -173,6 +173,9 @@ def test_an_unreadable_config_is_not_reported_as_a_blind_scanner(tmp_path):
     assert not reads(tmp_path), "Eksik dosya fark edilmedi."
     (tmp_path / CONFIG).write_text("[extend\nuseDefault = true\n", encoding="utf-8")
     assert not reads(tmp_path), "Bozuk dosya fark edilmedi."
+    # Yanlis bir dosyayi okuyan komut depoda yesil kalirdi: burada yalniz bu var.
+    (tmp_path / CONFIG).write_bytes((REPO_ROOT / CONFIG).read_bytes())
+    assert reads(tmp_path), "Komut .gitleaks.toml'u okumuyor."
 
 
 def test_scan_job_reads_full_history_with_the_config():
