@@ -506,7 +506,8 @@ def test_a_failed_replace_keeps_the_previous_file_and_raises(previous_file, monk
 def test_a_bugs_file_that_is_briefly_open_elsewhere_is_replaced_after_all(
     previous_file, monkeypatch
 ):
-    """The other program reads bugs.json at that moment: the write is tried again."""
+    """The other program reads bugs.json at that moment: the write is tried again.
+    With the real pauses (30 ms for two), so emptying them turns this red."""
     real_replace, calls = os.replace, []
 
     def busy_twice(src, dst):
@@ -516,7 +517,6 @@ def test_a_bugs_file_that_is_briefly_open_elsewhere_is_replaced_after_all(
         real_replace(src, dst)
 
     monkeypatch.setattr(json_file.os, "replace", busy_twice)
-    monkeypatch.setattr(json_file, "_REPLACE_PAUSES", (0.001, 0.001))
     make_client(FakeSession(posts=[page("AP-1", is_last=True)])).fetch_and_save()
 
     assert len(calls) == 3

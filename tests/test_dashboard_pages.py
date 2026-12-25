@@ -2454,3 +2454,65 @@ def test_the_password_guard_flags_every_way_out():
         "line 6: Enter submits this field's form",
         "line 9: Enter submits this field's form",
     ]
+
+
+@pytest.mark.parametrize("section", ["jira", "llm"])
+def test_a_connection_test_tries_what_is_typed_and_saves_nothing(
+    restorable_env, monkeypatch, section
+):
+    """The buttons sit in the save button's form now; they still only test."""
+    from defect_risk_analyzer import jira_client, llm_provider
+
+    tried = []
+
+    class _Connection:
+        def test_connection(self):
+            return True
+
+    def jira(url, email, token, project):
+        tried.append(token)
+        return _Connection()
+
+    def llm(provider, api_key=None):
+        tried.append(api_key)
+        return _Connection()
+
+    monkeypatch.setattr(jira_client, "JiraClient", jira)
+    monkeypatch.setattr(llm_provider, "create_llm_provider", llm)
+    before = config.ENV_FILE.read_bytes()
+    at = _open("pages/ayarlar.py")
+    for label, value in (
+        ("common.jira_url", "https://example.atlassian.net"),
+        ("common.jira_email", "tests@example.com"),
+        ("common.jira_token", "typed-jira"),
+        ("common.groq_api_key", "typed-llm"),
+    ):
+        _type(at, _TR[label], value)
+
+    _button(at, _TR[f"settings.{section}.test"]).click().run()
+
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+    assert tried == [f"typed-{section}"]
+    assert config.ENV_FILE.read_bytes() == before
+
+
+@pytest.mark.parametrize("field,message", [
+    ("common.groq_api_key", "wizard.error.no_llm_key"),
+    ("common.jira_token", "wizard.error.jira_incomplete"),
+    ("common.jira_project", "wizard.error.jira_incomplete"),
+])
+def test_the_wizard_names_a_missing_field_and_saves_nothing(
+    unconfigured, monkeypatch, field, message
+):
+    calls = _stub_connection_tests(monkeypatch)
+    before = config.ENV_FILE.read_bytes()
+    at = _open()
+    _fill_live_wizard(at)
+    _type(at, _TR[field], "")
+
+    _button(at, _TR["wizard.save"]).click().run()
+
+    assert not at.exception, [f"{e.value}" for e in at.exception]
+    assert [e.value for e in at.error] == [_TR[message]]
+    assert config.ENV_FILE.read_bytes() == before
+    assert calls == []
