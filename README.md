@@ -68,7 +68,7 @@ Levels: CRITICAL from 80, HIGH from 60, MEDIUM from 35, LOW below.
 
 ## How well it works
 
-The scores follow the formula exactly; that is tested. How good the *other* parts are was measured on 2026-12-24 with 80 made-up bug reports and 20 free-text questions, in English and Turkish. A QA specialist checked and approved the expected answers. The limits were written down before measuring and were not changed afterwards.
+The scores follow the formula exactly; that is tested. How good the *other* parts are was measured on 2026-12-24 with 80 made-up bug reports and 20 free-text questions, in English and Turkish. The bug reports were written with the help of AI. The expected answers were checked and approved by a QA specialist, who is the owner of this project, so this is not an independent evaluation. The limits were written down before measuring and were not changed afterwards.
 
 These are the results for the 38 bug reports kept aside for testing, and for all 20 questions. The brackets are 95% confidence intervals: with so few cases, they are wide.
 

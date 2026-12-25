@@ -68,7 +68,7 @@ Seviyeler: 80'den itibaren KRİTİK, 60'tan itibaren YÜKSEK, 35'ten itibaren OR
 
 ## Ne kadar iyi çalışır
 
-Skorlar formüle birebir uyar; bu testlerle denetleniyor. *Öteki* bölümlerin ne kadar iyi olduğu 2026-12-24'te, Türkçe ve İngilizce 80 uydurma bug kaydı ve 20 serbest soruyla ölçüldü. Beklenen cevapları bir QA uzmanı okuyup onayladı. Sınırlar ölçümden önce yazıldı ve sonra değiştirilmedi.
+Skorlar formüle birebir uyar; bu testlerle denetleniyor. *Öteki* bölümlerin ne kadar iyi olduğu 2026-12-24'te, Türkçe ve İngilizce 80 uydurma bug kaydı ve 20 serbest soruyla ölçüldü. Kayıtlar yapay zekâ yardımıyla yazıldı. Beklenen cevapları bir QA uzmanı okuyup onayladı; bu kişi projenin sahibi, yani ölçüm bağımsız bir değerlendirme değil. Sınırlar ölçümden önce yazıldı ve sonra değiştirilmedi.
 
 Sonuçlar, test için ayrılan 38 kayda ve 20 sorunun tamamına ait. Köşeli parantezler %95 güven aralığıdır: örnek bu kadar küçükken aralıklar geniştir.
 
