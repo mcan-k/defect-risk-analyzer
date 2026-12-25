@@ -1,0 +1,8 @@
+# Line endings. Every text file is LF in the repository; a checkout may turn
+# them into the system's own.
+* text=auto
+
+# cmd.exe can miss a label in a batch file with LF line endings, and GitHub's
+# ZIP hands out the file as `git archive` writes it: this rule makes it CRLF
+# there too.
+*.bat text eol=crlf
