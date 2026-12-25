@@ -20,6 +20,10 @@ dördü de tek satırlık bir düzenlemeyle sessizce bozulabilir:
     zorunda (kullanıcı kararı K8, 2026-10-16); kontrol adımı taramadan önce
     gelir ve bulamazsa kırmızı verir. Dosyada anahtar biçimli bir literal
     yok: token yalnız koşu anında, geçici bir depoda var.
+  * `test_an_unreadable_config_is_not_reported_as_a_blind_scanner` —
+    `.gitleaks.toml` yoksa ya da bozuksa kontrol adımı tarayıcıyı hiç
+    çalıştırmadan, yapılandırmayı söyleyen ayrı bir mesajla kırmızı verir
+    (Faz 7a, 2026-12-25). Mesajdaki komut burada gerçekten çalıştırılır.
   * `test_scan_job_reads_full_history_with_the_config` — checkout
     `fetch-depth: 0` (aralığın tabanı klonda olmalı), izin yalnız
     `contents: read`, iki çağrı da `.gitleaks.toml`'u açıkça alır ve dosya
@@ -30,11 +34,13 @@ dördü de tek satırlık bir düzenlemeyle sessizce bozulabilir:
     adımları adla bulur, ve tekrarlanan bir ad e-posta job'unun adımını
     sessizce bu job'unkiyle değiştirirdi.
 
-Ağsız, alt süreçsiz; yalnız metin okur. YAML ayrıştırıcısı kullanılmıyor —
-`tests/test_workflow_runners.py`'deki gerekçe.
+Ağsız; yapılandırma testinin Python süreci dışında yalnız metin okur. YAML
+ayrıştırıcısı kullanılmıyor — `tests/test_workflow_runners.py`'deki gerekçe.
 """
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 # The repo, not the config sandbox — same reason as tests/test_workflow_runners.py.
@@ -140,6 +146,33 @@ def test_positive_control_runs_before_the_scan():
     assert not re.search(r"gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{22,}", _text()), (
         "Is akisinda anahtar bicimli bir literal var."
     )
+
+
+def test_an_unreadable_config_is_not_reported_as_a_blind_scanner(tmp_path):
+    control = _steps(_job("Secret scan"))["Positive control"]
+    check = re.search(
+        r"^          python -c '([^'\n]+)' \|\| \{\n"
+        r'\s+echo "::error title=secret scan::yapilandirma okunamadi: [^"\n]+"\n'
+        r"\s+exit 1\n\s+\}\n",
+        control, re.M,
+    )
+    assert check, "Kontrol, yapilandirmayi ayri bir mesajla denetlemiyor."
+    assert check.start() < control.index('"$dir/gitleaks" git'), (
+        "Yapilandirma, tarayici calistiktan sonra denetleniyor."
+    )
+    assert (
+        "::tarayici kor: calisma aninda uretilen sahte token bulunamadi (rc $rc); "
+        'tarama sonucu gecersiz"\n'
+    ) in control, "Kor tarayici mesaji degismis ya da kaybolmus."
+
+    def reads(directory: Path) -> bool:
+        command = [sys.executable, "-c", check.group(1)]
+        return subprocess.run(command, cwd=directory, capture_output=True).returncode == 0
+
+    assert reads(REPO_ROOT)
+    assert not reads(tmp_path), "Eksik dosya fark edilmedi."
+    (tmp_path / CONFIG).write_text("[extend\nuseDefault = true\n", encoding="utf-8")
+    assert not reads(tmp_path), "Bozuk dosya fark edilmedi."
 
 
 def test_scan_job_reads_full_history_with_the_config():
