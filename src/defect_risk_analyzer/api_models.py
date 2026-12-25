@@ -17,7 +17,10 @@ class AnalyzeRequest(BaseModel):
     """Single bug or area risk analysis request."""
     bug_key: str | None = Field(
         None,
-        description="Jira bug key (e.g., 'AP-101'). If provided, fetches bug details from loaded data.",
+        description=(
+            "Jira bug key (e.g., 'AP-101'). "
+            "If provided, fetches bug details from loaded data."
+        ),
         examples=["AP-101"],
     )
     query: str | None = Field(
@@ -74,9 +77,15 @@ class BugRiskResult(BaseModel):
     risk_score: int = Field(..., ge=0, le=100, description="Deterministic risk score (0-100).")
     risk_level: str = Field(..., description="CRITICAL / HIGH / MEDIUM / LOW.")
     reasoning: str = Field(default="", description="LLM-generated risk reasoning.")
-    affected_modules: list[str] = Field(default_factory=list, description="Modules affected by this risk.")
-    test_scenarios: list[str] = Field(default_factory=list, description="Recommended test scenarios.")
-    recommended_actions: list[str] = Field(default_factory=list, description="Actionable recommendations.")
+    affected_modules: list[str] = Field(
+        default_factory=list, description="Modules affected by this risk."
+    )
+    test_scenarios: list[str] = Field(
+        default_factory=list, description="Recommended test scenarios."
+    )
+    recommended_actions: list[str] = Field(
+        default_factory=list, description="Actionable recommendations."
+    )
     analyzed_at: str = Field(
         default_factory=lambda: datetime.now().isoformat(),
         description="ISO timestamp of analysis.",

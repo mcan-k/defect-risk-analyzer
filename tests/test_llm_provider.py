@@ -16,6 +16,7 @@ these tests do need the installed SDKs and their HTTP libraries.
 """
 
 import json
+import sys
 from types import SimpleNamespace
 
 import groq
@@ -23,7 +24,6 @@ import httpx
 import httpx2
 import openai
 import pytest
-import sys
 
 from defect_risk_analyzer import config
 from defect_risk_analyzer.llm_provider import (
