@@ -3,7 +3,7 @@
 
 İDDİA (Faz 6D-3b-2a). Dosya CI'ın Linux kümesinin DOLAYLI paketlerini tutar,
 `.github/scripts/constraints_generate.py` ile üretilir ve elle düzenlenmez.
-Beş test, beş ayrı kırılma biçimi:
+Altı test, altı ayrı kırılma biçimi:
 
   * başlık üreticinin bugün yazacağı başlıkla aynı — elle düzenlenmiş bir
     başlık, ya da bir doğrudan pin eklenip/silinip yeniden üretilmemiş bir
@@ -14,7 +14,10 @@ Beş test, beş ayrı kırılma biçimi:
   * pip, setuptools, wheel yok — CI onları bilerek yükseltiyor;
   * Linux imzası: `uvloop` var, `colorama` yok (Windows/Linux farkı).
     Windows'ta üretilmiş bir dosya kırmızı. `tzdata` artık iki sistemde de
-    kuruluyor: python-dateutil 4 onu her yerde istiyor (Faz 7b, 2026-12-25).
+    kuruluyor: python-dateutil 4 onu her yerde istiyor (Faz 7b, 2026-12-25);
+  * bilerek eski sürümde tutulan paket (`HELD_BACK`) yükselmemiş. `--upgrade`
+    onu sessizce geri getirirdi, ve belirtisi CI'da görünmez: yalnız Windows'ta
+    yavaşlık.
 
 BEYAN EDİLMİŞ KÖR NOKTA. Bu dosya sürümleri doğrulamaz: bir satırı başka bir
 geçerli sürüme çevirmek burada yeşil kalır. Kurulan kümenin dosyaya eşit
@@ -39,6 +42,10 @@ CONSTRAINTS = REPO_ROOT / generate.OUTPUT
 _LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9._+!-]+)$")
 _DATE = re.compile(r"^# Tarih \(UTC\): (\d{4}-\d{2}-\d{2})$")
 _CUTOFF = re.compile(r"^# Yayim siniri \(UTC\): (\d{4}-\d{2}-\d{2}) ")
+
+# Package -> the version it is held at. Remove an entry only after measuring a newer
+# release; the reason and the way to measure are in docs/KNOWN-DEBT.md, "Faz 7b-1".
+HELD_BACK = {"watchdog": "6.0.0"}
 
 
 def _lines() -> list[str]:
@@ -99,4 +106,14 @@ def test_file_was_generated_for_linux():
         "colorama yalniz Windows'ta kuruluyor (6D-3b-1'de olculdu): dosya "
         "Windows hedefiyle uretilmis gorunuyor. Uretec --python-platform "
         "x86_64-manylinux_2_39 ile kosmali."
+    )
+
+
+def test_held_back_packages_were_not_upgraded():
+    pins = _pins()
+    moved = {name: pins.get(name) for name in HELD_BACK if pins.get(name) != HELD_BACK[name]}
+    assert not moved, (
+        f"bilerek eski surumde tutulan paket degismis: {moved}, beklenen {HELD_BACK}. "
+        "Tam tazelemeye --upgrade-package watchdog==6.0.0 da verilir; neden ve olcum "
+        "yolu: docs/KNOWN-DEBT.md, 'Faz 7b-1'."
     )
