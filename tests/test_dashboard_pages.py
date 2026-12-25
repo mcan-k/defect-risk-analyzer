@@ -1781,14 +1781,19 @@ class _UnreadableStore(_RecordingStore):
 def _warning_under(at: AppTest, key: str) -> bool:
     """True when the element right after the `key` text field is the
     unreadable-store warning — under that field, not merely on the page."""
-    children = list(at.main.children.values())
-    for index, element in enumerate(children[:-1]):
-        if getattr(element, "type", None) == "text_input" and element.label == _TR[key]:
-            following = children[index + 1]
-            return (
-                getattr(following, "type", None) == "warning"
-                and following.value == _on_screen("settings.secret_unreadable")
-            )
+    # The credential fields are in forms, and a form is a container of its own:
+    # every container is searched, "right after" stays within one.
+    containers = [at.main]
+    while containers:
+        children = list(containers.pop().children.values())
+        for index, element in enumerate(children):
+            if getattr(element, "type", None) == "text_input" and element.label == _TR[key]:
+                following = children[index + 1]
+                return (
+                    getattr(following, "type", None) == "warning"
+                    and following.value == _on_screen("settings.secret_unreadable")
+                )
+        containers += [child for child in children if hasattr(child, "children")]
     raise AssertionError(f"no {key!r} field on the page")
 
 
@@ -2355,3 +2360,96 @@ def test_the_wizard_names_the_cause_of_a_failed_llm_test(
 
     assert not at.exception, [f"{e.value}" for e in at.exception]
     assert _TR[key or "wizard.llm.failed"].format(**params) in warnings
+
+
+# ---------------------------------------------------------------------------
+# Faz 7a — a password field left with Tab
+# ---------------------------------------------------------------------------
+# Streamlit 1.68 drops what was typed into a password field when Tab is
+# pressed, unless the field is in a form: the page saved the OLD credential and
+# said "saved". AppTest sets a field's value without a browser, so no page test
+# can see it; it was measured in a real one. What can be held here is the form.
+
+#: Password fields per file. Pinned, so the guard cannot pass by finding none.
+PASSWORD_FIELDS = {"ui/pages/ayarlar.py": 3, "ui/setup_wizard.py": 3}
+
+
+def _called(node: ast.AST, name: str) -> bool:
+    return isinstance(node, ast.Call) and _is_named(node.func, name)
+
+
+def _keyword(call: ast.Call, name: str):
+    """The keyword's literal value; None when it is absent or not a literal."""
+    for keyword in call.keywords:
+        if keyword.arg == name and isinstance(keyword.value, ast.Constant):
+            return keyword.value.value
+    return None
+
+
+def _password_fields(tree: ast.AST) -> tuple[int, list[str]]:
+    """(password fields, what is wrong with them or with their form)."""
+    fields = 0
+    problems: list[str] = []
+
+    def walk(node: ast.AST, form: ast.Call | None) -> None:
+        nonlocal fields
+        if isinstance(node, ast.With):
+            opened = [i.context_expr for i in node.items if _called(i.context_expr, "form")]
+            form = opened[0] if opened else form
+        if _called(node, "text_input") and _keyword(node, "type") == "password":
+            fields += 1
+            if form is None:
+                problems.append(f"line {node.lineno}: a password field outside a form")
+            elif _keyword(form, "enter_to_submit") is not False:
+                problems.append(f"line {node.lineno}: Enter submits this field's form")
+        if _called(node, "selectbox") and form is not None:
+            # The provider decides which key field is drawn. In a form it would
+            # report nothing until a button is pressed.
+            problems.append(f"line {node.lineno}: a selectbox inside a form")
+        for child in ast.iter_child_nodes(node):
+            walk(child, form)
+
+    walk(tree, None)
+    return fields, problems
+
+
+def test_every_password_field_is_in_a_form_that_enter_does_not_submit():
+    package_root = Path(config.__file__).resolve().parent
+
+    found = {}
+    problems = {}
+    for path in sorted(package_root.rglob("*.py")):
+        fields, wrong = _password_fields(ast.parse(path.read_text(encoding="utf-8")))
+        relative = path.relative_to(package_root).as_posix()
+        if fields:
+            found[relative] = fields
+        if wrong:
+            problems[relative] = wrong
+
+    assert not problems, f"password fields that can lose what was typed: {problems}"
+    assert found == PASSWORD_FIELDS
+
+
+def test_the_password_guard_flags_every_way_out():
+    source = (
+        "with st.form('a', enter_to_submit=False):\n"
+        "    st.text_input('ok', type='password')\n"
+        "    col.selectbox('provider', [])\n"
+        "st.text_input('bare', type='password')\n"
+        "with st.form('b'):\n"
+        "    st.text_input('enter', type='password')\n"
+        "with st.form('c', enter_to_submit=True):\n"
+        "    with st.columns(2)[0]:\n"
+        "        col.text_input('enter', type='password')\n"
+        "st.text_input('plain')\n"
+    )
+
+    fields, problems = _password_fields(ast.parse(source))
+
+    assert fields == 4
+    assert problems == [
+        "line 3: a selectbox inside a form",
+        "line 4: a password field outside a form",
+        "line 6: Enter submits this field's form",
+        "line 9: Enter submits this field's form",
+    ]

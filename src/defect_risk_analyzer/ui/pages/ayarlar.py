@@ -80,22 +80,32 @@ def render_settings():
     # --- Jira Connection ---
     st.subheader(t("settings.jira.title"))
 
-    jira_url = st.text_input(t("common.jira_url"), value=config.JIRA_URL,
-                             placeholder="https://yourcompany.atlassian.net")
-    jira_email = st.text_input(
-        t("common.jira_email"), value=config.JIRA_EMAIL, placeholder="you@company.com"
-    )
-    jira_token = st.text_input(t("common.jira_token"), value=config.JIRA_API_TOKEN,
-                               type="password", help=t("settings.jira_token.help"))
-    _warn_if_unreadable("JIRA_API_TOKEN")
-    jira_project = st.text_input(t("common.jira_project"), value=config.JIRA_PROJECT_KEY,
-                                 placeholder="AP", help=t("common.jira_project.help"))
+    # The fields and the buttons that use them share a form. Without one,
+    # Streamlit 1.68 drops what was typed into a password field when Tab is
+    # pressed: the focus moves to the field's own "show" button and the value
+    # never leaves the browser. The page then saved the OLD credential and said
+    # "saved" (measured in a real browser, Faz 7a). A form sends every field
+    # with its button. Enter saved nothing before, so it must not start to.
+    with st.form("settings_jira", enter_to_submit=False, border=False):
+        jira_url = st.text_input(t("common.jira_url"), value=config.JIRA_URL,
+                                 placeholder="https://yourcompany.atlassian.net")
+        jira_email = st.text_input(
+            t("common.jira_email"), value=config.JIRA_EMAIL, placeholder="you@company.com"
+        )
+        jira_token = st.text_input(t("common.jira_token"), value=config.JIRA_API_TOKEN,
+                                   type="password", help=t("settings.jira_token.help"))
+        _warn_if_unreadable("JIRA_API_TOKEN")
+        jira_project = st.text_input(t("common.jira_project"), value=config.JIRA_PROJECT_KEY,
+                                     placeholder="AP", help=t("common.jira_project.help"))
 
-    col1, col2 = st.columns(2)
+        col1, col2 = st.columns(2)
+        save_jira = col1.form_submit_button(t("settings.jira.save"), width="stretch")
+        test_jira = col2.form_submit_button(t("settings.jira.test"), width="stretch")
+
     # Every save goes through call(): a .env that cannot be written is reported
     # on the page, and the success line and rerun come only after a real save
     # (a rerun right after the error would wipe it off the screen).
-    if col1.button(t("settings.jira.save"), width="stretch"):
+    if save_jira:
         jira_values = {"JIRA_URL": jira_url.rstrip("/"), "JIRA_EMAIL": jira_email}
         _add_credential(jira_values, "JIRA_API_TOKEN", jira_token)
         jira_values["JIRA_PROJECT_KEY"] = jira_project
@@ -105,7 +115,7 @@ def render_settings():
     if saved == "jira":
         st.success(t("settings.jira.saved"))
 
-    if col2.button(t("settings.jira.test"), width="stretch"):
+    if test_jira:
         if all([jira_url, jira_email, jira_token]):
             with st.spinner(t("settings.jira.testing")):
                 try:
@@ -125,6 +135,8 @@ def render_settings():
     # --- LLM Provider ---
     st.subheader(t("settings.llm.title"))
 
+    # Outside the form: a widget inside one reports nothing until a button is
+    # pressed, and the key field below has to follow the provider at once.
     provider = st.selectbox(
         t("common.provider"),
         ["groq", "openai"],
@@ -132,24 +144,28 @@ def render_settings():
     )
 
     llm_key_name = "GROQ_API_KEY" if provider == "groq" else "OPENAI_API_KEY"
-    if provider == "groq":
-        llm_key = st.text_input(
-            t("common.groq_api_key"),
-            value=config.GROQ_API_KEY,
-            type="password",
-            help=t("settings.groq.help"),
-        )
-    else:
-        llm_key = st.text_input(
-            t("common.openai_api_key"),
-            value=config.OPENAI_API_KEY,
-            type="password",
-            help=t("settings.openai.help"),
-        )
-    _warn_if_unreadable(llm_key_name)
+    with st.form("settings_llm", enter_to_submit=False, border=False):
+        if provider == "groq":
+            llm_key = st.text_input(
+                t("common.groq_api_key"),
+                value=config.GROQ_API_KEY,
+                type="password",
+                help=t("settings.groq.help"),
+            )
+        else:
+            llm_key = st.text_input(
+                t("common.openai_api_key"),
+                value=config.OPENAI_API_KEY,
+                type="password",
+                help=t("settings.openai.help"),
+            )
+        _warn_if_unreadable(llm_key_name)
 
-    col1, col2 = st.columns(2)
-    if col1.button(t("settings.llm.save"), width="stretch"):
+        col1, col2 = st.columns(2)
+        save_llm = col1.form_submit_button(t("settings.llm.save"), width="stretch")
+        test_llm = col2.form_submit_button(t("settings.llm.test"), width="stretch")
+
+    if save_llm:
         env_values = {"LLM_PROVIDER": provider}
         _add_credential(env_values, llm_key_name, llm_key)
         if call(save_multiple_env, env_values):
@@ -158,7 +174,7 @@ def render_settings():
     if saved == "llm":
         st.success(t("settings.llm.saved"))
 
-    if col2.button(t("settings.llm.test"), width="stretch"):
+    if test_llm:
         if llm_key:
             from defect_risk_analyzer.llm_provider import (
                 LLMKeyError,
