@@ -37,6 +37,7 @@ _spec.loader.exec_module(generate)
 CONSTRAINTS = REPO_ROOT / generate.OUTPUT
 _LINE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9._+!-]+)$")
 _DATE = re.compile(r"^# Tarih \(UTC\): (\d{4}-\d{2}-\d{2})$")
+_CUTOFF = re.compile(r"^# Yayim siniri \(UTC\): (\d{4}-\d{2}-\d{2}) ")
 
 
 def _lines() -> list[str]:
@@ -57,7 +58,9 @@ def test_header_is_what_the_generator_writes_today():
     lines = _lines()
     dates = [m.group(1) for m in map(_DATE.match, lines) if m]
     assert len(dates) == 1, "baslikta tek bir 'Tarih (UTC)' satiri olmali"
-    expected = generate.render_header(dates[0], generate.direct_pins(REPO_ROOT))
+    cutoffs = [m.group(1) for m in map(_CUTOFF.match, lines) if m]
+    assert len(cutoffs) <= 1, "baslikta en cok bir 'Yayim siniri' satiri olmali"
+    expected = generate.render_header(dates[0], generate.direct_pins(REPO_ROOT), *cutoffs)
     assert lines[: len(expected)] == expected, (
         "Kisit dosyasinin basligi uretecinin bugun yazacagi basliktan farkli. Dosya "
         "elle duzenlenmez: python .github/scripts/constraints_generate.py --uv <uv>"

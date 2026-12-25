@@ -83,6 +83,28 @@ def test_header_carries_the_recipe_and_the_not_editable_mark():
     assert text.isascii(), "baslik ASCII olmali (modul docstring'i: cp1254)"
 
 
+def test_the_cutoff_day_is_included_and_does_not_depend_on_the_time_zone():
+    directs = generate.direct_pins(REPO_ROOT)
+    command = generate.build_command("uv", directs, upgrade=True, cutoff="2026-12-31")
+    assert command[command.index("--exclude-newer") + 1] == "2027-01-01T00:00:00Z"
+    assert "--exclude-newer" not in generate.build_command("uv", directs)
+
+
+@pytest.mark.parametrize("text", ["2026-12-32", "20261222", "22.12.2026", "2026-12-22T10:00Z", ""])
+def test_a_cutoff_that_is_not_a_date_is_refused(text):
+    with pytest.raises(SystemExit):
+        generate.parse_args(["--exclude-newer", text])
+
+
+def test_header_names_the_cutoff_only_when_there_is_one():
+    directs = generate.direct_pins(REPO_ROOT)
+    plain = generate.render_header("2026-12-25", directs)
+    limited = generate.render_header("2026-12-25", directs, "2026-12-22")
+    added = [line for line in limited if line not in plain]
+    assert added == ["# Yayim siniri (UTC): 2026-12-22 (bu gun dahil)"]
+    assert [line for line in limited if line != added[0]] == plain
+
+
 def test_header_points_to_a_contributing_section_that_exists():
     header = generate.render_header("2026-10-13", generate.direct_pins(REPO_ROOT))
     text = "\n".join(header)
