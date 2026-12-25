@@ -82,10 +82,11 @@ kırıyorsa biri gereksizdir; hiçbirini kırmıyorsa test iddiasını taşımı
 bu depoda "unutulmuş" demek olmuştur. Kaynak: `docs/KNOWN-DEBT.md` başlığı —
 *"Each entry names the phase that will address it."*
 
-**Karantina girdileri silinmek için konur, büyütülmek için değil.**
-`pyproject.toml`'daki `per-file-ignores` girdilerinin her birinin üstünde hangi
-fazda kalkacağı yazılı. Yeni bir ihlali susturmak için girdi genişletmek, o
-girdinin gerekçesini ortadan kaldırır.
+**Lint istisnası yok.** `pyproject.toml`'daki `per-file-ignores` girdileri Faz
+7a'da kalktı (2026-12-25). Yeni bir ihlal istisnayla susturulmaz, düzeltilir.
+
+**Satır sonları depoda LF.** Kural `.gitattributes`'ta; `.bat` dosyaları çalışma
+kopyasında ve GitHub'ın ZIP'inde CRLF.
 
 **Gömülü varsayılan yok: görünmeyen bir kural düzeltilemeyen bir kuraldır.**
 `module-map.json` kapsamı da eşlemeyi de dosyaya taşıdı ve arkasında yerleşik

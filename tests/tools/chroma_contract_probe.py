@@ -187,8 +187,8 @@ def probe(collection: Any, ef: CountingEmbeddingFunction) -> list[Finding]:
 def paste_block(findings: list[Finding]) -> list[str]:
     """The findings as comment lines that fit the repo's 100-column ruff limit.
 
-    Wrapped here rather than left to whoever pastes it: `vector_store.py` is NOT
-    in `E501`'s per-file quarantine, so a long line pasted into the contract
+    Wrapped here rather than left to whoever pastes it: no file has
+    an `E501` exception, so a long line pasted into the contract
     block would turn `ruff check .` red and raise the isolated lint balance.
     Measured -- the unwrapped form ran to 150+ columns.
     """

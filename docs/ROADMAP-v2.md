@@ -101,7 +101,7 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
       listeyi tutarsız bırakırdı.* Kanıt (6E taraması, 2026-11-10): pytest,
       pytest-cov ve ruff `2c5c86c`'de; pip-audit #48'de (`8b21c79`,
       2026-10-07).
-- [ ] `BASLAT.bat` ve Dockerfile'ın hâlâ çalıştığını doğrula
+- [x] `BASLAT.bat` ve Dockerfile'ın hâlâ çalıştığını doğrula
       *(6E taraması, 2026-11-10: açık. Dockerfile yarısının kanıtı var —
       `a0d7109` ve `66b270e` (Faz 2, 2026-08-12): `docker build` tam çalıştı,
       container'da dashboard yolu ve API uçları ölçüldü. `BASLAT.bat`'ın
@@ -111,7 +111,7 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
       *2026-12-25 (Faz 7a):* `BASLAT.bat` baştan sona çalıştırıldı (KD, "Faz 7a:
       kurulum ve açılış ölçümü"). Kutu açık kaldı: aynı PR Dockerfile'ın
       kurulum satırlarını değiştirdi ve Docker motoru kapalı olduğu için imaj
-      yeniden kurulmadı.
+      yeniden kurulmadı. 4. PR'da kuruldu ve konteynerde denendi, aynı gün.
 
 ### Faz 2 — Servis katmanı (1-2 gün)
 Projenin en kritik adımı. `ui/` ile `server/` arasındaki HTTP bağımlılığı burada ölür.
@@ -454,7 +454,7 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
   yükseltmesi de gerektirebilir. ~~Sahipli bir faza bağlanmadı.~~
   **Sahibi (2026-10-10, 6D-6b): Faz 7'nin temizlik kuyruğu**, tetikleyici
   "Faz 7 başladığında" — `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6b borç
-  tablosundaki gömülü CSS satırı.
+  tablosundaki gömülü CSS satırı. **2026-12-25: v1.1** (karar 2a).
 - [x] **Faz 5C** — `locales/{tr,en}.json`, `t()`, sidebar'da dil seçici
 
   Ölçüm 5B öncesine aitti ve yenilendi: `ui/` altındaki sekiz dosyada
@@ -506,10 +506,11 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
   mesajında ve `KNOWN-DEBT.md`'de.
 
   363 → 440 test.
-- [ ] Renk sadece risk seviyesini kodlasın → 5B kapsamına alınmadı
+- [x] Renk sadece risk seviyesini kodlasın → 5B kapsamına alınmadı
       *(6E taraması, 2026-11-10: açık. Yapıldığına dair kanıt yok ~~ve sahibi
       yok; Faz 7 mi, v1.1 mi, kullanıcı kararı bekliyor~~. Sahibi **Faz 7**
-      (kullanıcı kararı, 2026-11-10).)*
+      (kullanıcı kararı, 2026-11-10). Kapandı: Faz 7a, `e1cbaf5`,
+      2026-12-25.)*
 - [x] `data/sample_bugs_en.json` (İngilizce demo için)
 
   Brifing "demo veri tamamen İngilizce" diyordu; ölçüm tersini gösterdi —
@@ -1339,6 +1340,16 @@ olunca kapanır.
 parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 "kaydedildi" diyordu (`baca319`).
 
+*2026-12-25, 7a'nın 4. PR'ı (düzen):* 25, 28, 29, 30, 36 ve 37 kapandı; 31 v1.1
+listesine taşındı (karar 2a). Kalan 17 madde.
+
+**7a kapandı (2026-12-25).** Dört PR: açılış (#107), kurulum (#109), kod
+temizliği (#111), düzen. Program üç işletim sisteminde kurulup açılıyor, Docker
+imajı konteynerde denendi, panel varsayılan olarak yalnız bu bilgisayara açık.
+#111'in son commit'inde macOS kurulum denetimi hiç başlamadı: GitHub'da boş Mac
+makinesi yoktu ("not acquired by Runner"). Kırmızı değil, koşulmamış sayılır;
+Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
+
 **Güvenlik ve doğru çalışma** (1 açık)
 
 | # | İş | Kaydı |
@@ -1349,7 +1360,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 4 | ~~Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor~~ — **kapandı** (karar ve `32dbcc3`, 2026-12-24) | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
 | 5 | ~~Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür~~ — **kapandı** (`install-check.yml`, PR #109: kurulum, demo ve panel birlikte en çok 119 s; yavaş ağda indirme uzar, 2026-12-25) | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
 | 6 | ~~`desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu~~ — **kapandı** (gerçek Windows deposunda sahte değerlerle; üçü de taşındı, 2026-12-25) | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
-| 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları ölçülmedi, 2026-12-25) | Faz 1, açık kutu |
+| 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları 4. PR'da ölçüldü, 2026-12-25) | Faz 1, açık kutu |
 | 8 | ~~Windows, macOS ve Linux'ta çalıştığı~~ — **kapandı** (`install-check.yml` üç işletim sisteminde yeşil, PR #109, 2026-12-25) | Kalite kontrol listesi |
 | 9 | ~~Hiçbir `.bat` dosyasına bağımlı olmadığı~~ — **kapandı** (pipx kurulumu `.bat`'sız çalıştı, 2026-12-24) | Kalite kontrol listesi |
 | 10 | ~~README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
@@ -1360,7 +1371,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
 | 60 | ~~`dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor~~ — **kapandı** (`b6f2c71`, 2026-12-24) | KD, aynı bölüm |
 
-**Vitrin** (9 açık)
+**Vitrin** (8 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1372,24 +1383,23 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç | Aşağıda, kutu |
 | 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
 | 24 | ~~Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor~~ — **kapandı** (karar 2a, `0822129`, 2026-12-25) | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
-| 25 | Renk yalnız risk seviyesini kodlasın | Faz 5, açık kutu |
+| 25 | ~~Renk yalnız risk seviyesini kodlasın~~ — **kapandı** (`e1cbaf5`, karar 1a, 2026-12-25) | Faz 5, açık kutu |
 | 26 | Issue şablonları | Faz 6, açık kutu |
 
-**Temizlik** (6 açık)
+**Temizlik** (0 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
 | 27 | ~~`dra --version`; tek sürüm kaynağı~~ — **kapandı** (`5e9f4d4`, 2026-12-25) | Faz 1, açık kutu |
-| 28 | `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat` | Aşağıda, kutu |
-| 29 | Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor | Aşağıda, kutu |
-| 30 | Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor | Aşağıda, kutu |
-| 31 | Gömülü CSS'in `.streamlit/config.toml` temasına taşınması | Faz 5, `[~]` kutu; KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 28 | ~~`BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`~~ — **kapandı** (`30df20b`, 2026-12-25) | Aşağıda, kutu |
+| 29 | ~~Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor~~ — **kapandı** (`820f25e`, 2026-12-25) | Aşağıda, kutu |
+| 30 | ~~Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor~~ — **kapandı** (`45794d3`, 2026-12-25) | Aşağıda, kutu |
 | 32 | ~~`calculate_risk_score`'un kullanılmayan `module_name` parametresi: sil ya da modül ağırlığı ekle~~ — **kapandı** (karar 1a, `d8d3c90`, 2026-12-25) | KD, aynı adlı bölüm |
 | 33 | ~~`chroma_cleanup` ayarları `init()`'siz okuyabilir~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, "`tests/tools/` araçlarının bıraktıkları" |
 | 34 | ~~`make_baseline.py`'nin çalışamayan dalı (iki satır)~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
 | 35 | ~~`tests/tools/` araçlarının testi yok~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
-| 36 | Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları | KD, "`ruff check .` 70 hatayla düşüyordu" |
-| 37 | `.gitattributes` yok; satır sonu her klonun kendi ayarında | KD, "Satır sonu normalizasyonu…" |
+| 36 | ~~Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları~~ — **kapandı** (`dc7608e` ve `0c1c176`, 2026-12-25) | KD, "`ruff check .` 70 hatayla düşüyordu" |
+| 37 | ~~`.gitattributes` yok; satır sonu her klonun kendi ayarında~~ — **kapandı** (`3b67807`, 2026-12-25) | KD, "Satır sonu normalizasyonu…" |
 | 38 | ~~streamlit'in kaldıracağı `use_container_width` parametresi~~ — **kapandı** (`b23ec5c`, 2026-12-25) | KD, "Faz 6D-6 eki" |
 | 39 | ~~Hiç kullanılmayan doğrudan `numpy` pini~~ — **kapandı** (`514c756`, 2026-12-25) | KD, "Doğrudan `numpy` pini" |
 | 40 | ~~Günlükteki "Narrow the JQL." tavsiyesi~~ — **kapandı** (`49ddd7f`, 2026-12-25) | KD, "Temizlik — Faz 7" |
@@ -1426,7 +1436,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 - [ ] README'nin dizin temizliği bölümü API'nin dizinini de anlatsın:
       `data/chroma_db_api` (6E-3e, 2026-12-24).
 - [ ] `README.tr.md`
-- [ ] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
+- [x] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
       öncelik, README'yle birlikte (kullanıcı kararı, 2026-10-11):
       `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`. Yalnız dosya
       adları; arayüz ve sayfa dosyaları DEĞİŞMEZ — `ui/pages/analiz.py`,
@@ -1436,14 +1446,16 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       yeniden adlandırılacak Türkçe adlı dosya bu ikisi. Başvurular:
       `.streamlit/config.toml`, `DURDUR.bat`, `README.md`,
       `docs/KNOWN-DEBT.md`, bu dosya ve `tests/test_installer_script.py` —
-      yeniden adlandırma testi de değiştirir.
-- [ ] `ROADMAP-v2.md`'nin 6D notları bölümü fazla girinti yüzünden GitHub'da
+      yeniden adlandırma testi de değiştirir. Yapıldı: Faz 7a, `30df20b`,
+      2026-12-25.
+- [x] `ROADMAP-v2.md`'nin 6D notları bölümü fazla girinti yüzünden GitHub'da
       kod bloğu olarak görünüyor — Faz 7'nin temizlik kuyruğu, README
       cilasıyla birlikte (denetleyici kararı, kullanıcı onaylı, 2026-10-15).
       6D-3b-2c'de ölçüldü: GitHub sayfası bölümü `<pre><code>` içinde
       gösteriyor, markdown-it-py de aynı sonucu veriyor. Düzeltme tarihli
-      notlara dokunduğu için Faz 7'de.
-- [ ] "Secret scan"in **"tarayici kor"** mesajı `.gitleaks.toml` eksik
+      notlara dokunduğu için Faz 7'de. Yapıldı: Faz 7a, `820f25e`, 2026-12-25;
+      yalnız satır başı boşlukları değişti, 6D dışındaki notlar da düzeldi.
+- [x] "Secret scan"in **"tarayici kor"** mesajı `.gitleaks.toml` eksik
       olduğunda da çıkıyor — Faz 7'nin temizlik kuyruğu (denetleyici kararı,
       2026-11-05). 6D-7b'de ölçüldü (2026-10-18, klonda, yapılandırma
       commit'i tek başına geri alınarak): pozitif kontrol "tarayici kor …
@@ -1451,10 +1463,15 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       satırında ("unable to load gitleaks config, err: open .gitleaks.toml").
       Bozuk bir dosyada da aynı yoldan geçmesi çıkarım, ölçülmedi. Mesaj iki
       durumu ayırt etmeli: tarayıcı gerçekten kör mü, yoksa yapılandırma mı
-      yüklenemedi.
+      yüklenemedi. Yapıldı: Faz 7a, `45794d3`, 2026-12-25; bozuk dosya da
+      sahte bir tarayıcıyla denendi.
 - [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
 - [ ] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
       bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
+      İstisna: Docker'ın isteğe bağlı `webhook` servisi (KD, "Faz 7a: kurulum
+      ve açılış ölçümü").
+- [ ] v1.0 sürüm notlarında: `BASLAT.bat` artık `START.bat`, `DURDUR.bat`
+      artık `STOP.bat` (Faz 7a, 2026-12-25).
 - [ ] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
       silmiş olan, Ayarlar'da değeri kontrol etsin; Tab'dan sonra kaydedilen
       değişiklik kaybolmuş olabilir (Faz 7a, 2026-12-25).
@@ -1583,6 +1600,8 @@ her maddenin gerekçesi bağlandığı kayıtta.
 - [ ] (14) İki LLM kitaplığı 429'u kendileri de iki kez deniyor
       (KD, "Faz 6D-4e eki").
 - [ ] (15) Groq'un bekleme süresi hata metninden okunuyor (KD, "Faz 6D-4e eki").
+- [ ] (31) Gömülü CSS'in `.streamlit/config.toml` temasına taşınması
+      (karar 2a, 2026-12-25; KD, "Faz 6D-6 eki", 6D-6b tablosu).
 - [ ] (45) Tarayıcı konsolunda streamlit'in geçersiz renk uyarıları
       (KD, "Faz 6D-6 eki", 6D-6b tablosu).
 - [ ] (46) `/buglar` yenilenince konsolda iki 404 (KD, aynı tablo).

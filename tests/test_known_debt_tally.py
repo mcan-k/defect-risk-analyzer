@@ -27,8 +27,8 @@ BEYAN EDİLMİŞ KÖR NOKTALAR:
     kırmızıya döner — istenen davranış, ve `test_balance_sentence_is_findable`
     bunu çıplak bir `AssertionError` yerine ne yapılacağını söyleyen bir
     mesajla verir.
-  * Dosya bazındaki döküm (`api_models.py` 4, ...) denetlenmiyor; yalnız
-    toplamlar. Dökümü de tutmak, her satır sarmasında testi kırardı.
+  * Dosya bazındaki döküm denetlenmiyor; yalnız toplamlar. Bakiye Faz 7a'da
+    sıfırlandı (2026-12-25): bekçi bugün istisnaların geri gelmediğini tutuyor.
   * `ruff` yoksa ya da çalıştırılamıyorsa test atlanır, kırmızıya dönmez.
     Ölçüm aracının yokluğu belgenin yanlış olduğunu göstermez.
 """
