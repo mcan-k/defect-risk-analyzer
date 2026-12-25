@@ -105,29 +105,44 @@ CI paketleri `-c .github/constraints/ci-linux-py311.txt` ile kuruyor (Faz
 yeri `requirements*.txt`. pip, setuptools ve wheel dışarıda: CI onları bilerek
 yükseltiyor. Dosya CI'ın imajı için üretilir (ubuntu-24.04, Python 3.11) ve
 kullanıcının kurulumu da onu kullanır: README'nin komutları, `START.bat` ve
-Dockerfile (Faz 7a, 2026-12-24). Windows'ta dosyada olmayan iki paket serbest
-kalır: `colorama` ve `tzdata`. `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki yönde
+Dockerfile (Faz 7a, 2026-12-24). Windows'ta dosyada olmayan tek paket serbest
+kalır: `colorama`. `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki yönde
 eşit olduğunu denetliyor ("Constraints equality check").
 
-**Dosya elle düzenlenmez, üretilir** — uv 0.12.19 ile, depo dışında atılacak
+**Dosya elle düzenlenmez, üretilir** — uv 0.14.0 ile, depo dışında atılacak
 bir venv'de:
 
 ```bash
 python -m venv <gecici>/uvenv
-<gecici>/uvenv/Scripts/python -m pip install uv==0.12.19
+<gecici>/uvenv/Scripts/python -m pip install uv==0.14.0
 python .github/scripts/constraints_generate.py --uv <gecici>/uvenv/Scripts/uv
 ```
 
 Linux ve macOS'ta `Scripts/` yerine `bin/`. Betik başka bir uv sürümüyle
-çalışmayı reddeder: 6D-3b-1'de bu sürümün çıktısı CI'ın kendi `pip freeze`'ine
-ad ve sürümce eşit ölçüldü. Bayraksız çalıştırma mevcut dosyayı tercih olarak
+çalışmayı reddeder: 6D-3b-1'de uv 0.12.19'un çıktısı CI'ın kendi `pip
+freeze`'ine ad ve sürümce eşit ölçüldü, 0.14.0 da aynı üç girdiyle onunla aynı
+paketleri verdi (Faz 7b-1). Uv yükseltilecekse aynı karşılaştırma yapılır.
+Bayraksız çalıştırma mevcut dosyayı tercih olarak
 kullanır ve bir sürümü yalnız gerektiğinde değiştirir. `--upgrade` bütün
-dolaylıları tazeler; `--upgrade-package <paket>` yalnız o paketi.
+dolaylıları tazeler; `--upgrade-package <paket>` yalnız o paketi;
+`--exclude-newer <YYYY-AA-GG>` o günden sonra yayımlanan sürümleri almaz (gün
+dahil, UTC) ve tarihi dosyanın başlığına yazar.
 
 **Ne zaman yeniden üretilir** (kullanıcı kararı, 2026-10-12):
 
-- **Her sürümden önce, tam tazeleme** (`--upgrade`). İlki Faz 7'de, v1.0'dan
-  önce.
+- **Her sürümden önce, tam tazeleme** (`--upgrade`). İlki v1.0'dan önce, Faz
+  7b-1'de yapıldı (2026-12-25). Yalnız en az üç gün önce yayımlanmış sürümler
+  alınır (kullanıcı kararı 1a, 2026-12-25): `--exclude-newer` bugünden üç gün
+  öncesi. Böylece yayımlanıp hemen geri çekilen bir sürüm alınmaz.
+  Bilerek eski sürümde tutulan paket de komutta yazılır, yoksa `--upgrade` onu
+  yükseltir ve `test_held_back_packages_were_not_upgraded` kırmızı verir:
+
+  ```bash
+  python .github/scripts/constraints_generate.py --uv <uv> --upgrade \
+      --upgrade-package watchdog==6.0.0 --exclude-newer <YYYY-AA-GG>
+  ```
+
+  Neden tutulduğu ve nasıl ölçüldüğü: `docs/KNOWN-DEBT.md`, "Faz 7b-1".
 - **İhtiyaçta:** pip-audit kapısı dolaylı bir pakette bulgu verirse ve
   düzeltilmiş sürüm varsa, kendi PR'ımızda `--upgrade-package <paket>`.
   Düzeltme bir doğrudan paketin yükselmesini gerektiriyorsa iş bir doğrudan
@@ -191,11 +206,11 @@ bunun dışında kurulum yapılmaz. Önce yedek, sonra iki komut:
 - pip ve setuptools yükseltilmez (CI'ın `--upgrade pip setuptools` satırı
   atlanır). `--upgrade`, `--force-reinstall` ve `pip uninstall` kullanılmaz.
 - Artık gerekmeyen bir paket — eşitlik betiğinin "kisitsiz kurulan"
-  listesinde colorama ve tzdata dışında kalan — yalnız onayla, ayrı bir adımda
+  listesinde colorama dışında kalan — yalnız onayla, ayrı bir adımda
   kaldırılır (ilk örnek: toml, 2026-11-05).
 - Ardından `pip check`, eşitlik betiği, tam pytest, `ruff check .` ve izole
   lint bakiyesi. Windows'ta eşitlik betiği beklenen bir farkla kırmızı:
-  kısıtsız colorama ve tzdata, kurulmamış uvloop (6D-3b-2b ölçümü).
+  kısıtsız colorama, kurulmamış uvloop (`tzdata` 7b-1'den beri dosyada).
 - İlk komut pip'in "dependency conflicts" uyarısını basabilir: eski editable
   kurulumun eski pinleri. İkinci komut onu yeniler; karar `pip check`'in
   (2026-11-05'te gözlendi).

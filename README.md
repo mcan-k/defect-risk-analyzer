@@ -456,8 +456,8 @@ The streamlit page walk is the slow part; skip it with `pytest -m "not slow"`.
 `-c .github/constraints/ci-linux-py311.txt` is the file CI installs with: it
 pins every transitive package to the version the tests ran on. Run the same
 command again after a pull; it also moves the packages already in your
-environment. The file is generated for Linux; Windows adds two packages it does
-not list, `colorama` and `tzdata`. How and when it is regenerated:
+environment. The file is generated for Linux; Windows adds one package it does
+not list, `colorama`. How and when it is regenerated:
 [`CONTRIBUTING.md`](CONTRIBUTING.md#bağımlılık-kısıtları).
 
 #### Cleaning up `data/chroma_db`

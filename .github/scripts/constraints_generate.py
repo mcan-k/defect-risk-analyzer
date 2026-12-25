@@ -19,18 +19,23 @@ NEDEN uv, NEDEN BU SÜRÜM. 6D-3b-1'de (taslak PR #56, 2026-10-12) ölçüldü: 
 0.12.19'un `--python-platform x86_64-manylinux_2_39 --python-version 3.11`
 çıktısı CI'ın kendi `pip freeze`'ine ad ve sürümce birebir eşitti (134 paket),
 26.04'te de eşitti, ve aynı komut windows-2025'ten koşunca aynı çıktıyı verdi.
-Başka bir uv başka bir çözüm üretebilir; betik bu yüzden başka bir sürümle
-çalışmayı reddeder. uv `requirements-dev.txt`'e girmez: CI'ın ona ihtiyacı
-yok, girerse Dependabot onu yükseltmeye çalışır ve pip-audit onu da tarar.
+uv 0.14.0'a Faz 7b-1'de (2026-12-25) geçildi: aynı üç girdiyle iki sürüm
+aynı paketleri ve sürümleri verdi. Başka bir uv başka bir çözüm üretebilir;
+betik bu yüzden başka bir sürümle çalışmayı reddeder.
+
+uv `requirements-dev.txt`'e girmez: CI'ın ona ihtiyacı yok, girerse Dependabot
+onu yükseltmeye çalışır ve pip-audit onu da tarar.
 
 KULLANIM — depo kökünde; uv depo dışında geçici bir venv'e kurulur:
 
     python -m venv <gecici>/uvenv
-    <gecici>/uvenv/Scripts/python -m pip install uv==0.12.19
+    <gecici>/uvenv/Scripts/python -m pip install uv==0.14.0
     python .github/scripts/constraints_generate.py --uv <gecici>/uvenv/Scripts/uv
 
     --upgrade                    tam tazeleme (her sürümden önce)
     --upgrade-package <paket>    yalnız o paket (dolaylı pakette güvenlik bulgusu)
+    --exclude-newer <YYYY-AA-GG> o günden sonra yayımlanan sürümler alınmaz (gün
+                                 dahil, UTC); tarih dosyanın başlığına yazılır
 
 Mevcut dosya uv'ye tercih olarak verilir (`-o`): bayraksız bir yeniden üretim
 gerekmedikçe hiçbir sürümü değiştirmez, ve aynı gün iki kez koşulursa bayt
@@ -61,7 +66,7 @@ SCRIPT = ".github/scripts/constraints_generate.py"
 INPUT = "requirements-dev.txt"
 DIRECT_FILES = ("requirements.txt", "requirements-dev.txt")
 
-UV_VERSION = "0.12.19"
+UV_VERSION = "0.14.0"
 TARGET = "x86_64-manylinux_2_39"
 PYTHON_VERSION = "3.11"
 INSTALLER_TRIO = ("pip", "setuptools", "wheel")
@@ -97,6 +102,7 @@ def build_command(
     directs: list[str],
     upgrade: bool = False,
     upgrade_packages: tuple[str, ...] = (),
+    cutoff: str | None = None,
 ) -> list[str]:
     """uv pip compile komutu; `-o` çağıran tarafından eklenir."""
     command = [
@@ -111,6 +117,11 @@ def build_command(
         command.append("--upgrade")
     for package in upgrade_packages:
         command += ["--upgrade-package", package]
+    if cutoff:
+        # uv reads a bare date in the machine's own time zone, so it gets the
+        # exact moment instead: the first one it must no longer accept.
+        end = datetime.date.fromisoformat(cutoff) + datetime.timedelta(days=1)
+        command += ["--exclude-newer", f"{end.isoformat()}T00:00:00Z"]
     return command
 
 
@@ -120,13 +131,13 @@ def check_uv_version(text: str) -> str:
     if not match or match.group(1) != UV_VERSION:
         raise SystemExit(
             f"uv {UV_VERSION} gerekli, bulunan: {text.strip()!r}. Kisit dosyasi "
-            "6D-3b-1'de olculen surumle uretilir; baska bir surum baska bir "
+            "olculmus surumle uretilir; baska bir surum baska bir "
             "cozum uretebilir."
         )
     return match.group(1)
 
 
-def render_header(date: str, directs: list[str]) -> list[str]:
+def render_header(date: str, directs: list[str], cutoff: str | None = None) -> list[str]:
     """Dosyanın başlığı: yeniden üretim tarifi, sürüm ve tarih (ASCII)."""
     command = build_command("uv", directs)
     lines = [
@@ -136,6 +147,7 @@ def render_header(date: str, directs: list[str]) -> list[str]:
         f"# Ureten: python {SCRIPT} --uv <uv>",
         f"# uv {UV_VERSION}, hedef {TARGET}, --python-version {PYTHON_VERSION}",
         f"# Tarih (UTC): {date}",
+        *([f"# Yayim siniri (UTC): {cutoff} (bu gun dahil)"] if cutoff else []),
         "# Komut:",
         f"#   {' '.join(command[:4])}",
     ]
@@ -174,12 +186,24 @@ def parse_pins(text: str) -> list[str]:
     return pins
 
 
-def main(argv: list[str] | None = None) -> int:
+def _day(text: str) -> str:
+    """`YYYY-MM-DD`, ve yalnız o biçim: `fromisoformat` başkalarını da kabul ediyor."""
+    if datetime.date.fromisoformat(text).isoformat() != text:
+        raise ValueError(text)
+    return text
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument("--uv", default="uv", help="uv calistirilabilirinin yolu")
     parser.add_argument("--upgrade", action="store_true")
     parser.add_argument("--upgrade-package", action="append", default=[])
-    args = parser.parse_args(argv)
+    parser.add_argument("--exclude-newer", type=_day, metavar="YYYY-AA-GG")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
 
     version = subprocess.run(
         [args.uv, "--version"], capture_output=True, text=True, check=True
@@ -188,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
 
     directs = direct_pins(REPO_ROOT)
     command = build_command(
-        args.uv, directs, args.upgrade, tuple(args.upgrade_package)
+        args.uv, directs, args.upgrade, tuple(args.upgrade_package), args.exclude_newer
     )
     target = REPO_ROOT / OUTPUT
     with tempfile.TemporaryDirectory() as tmp:
@@ -200,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
 
     date = datetime.datetime.now(datetime.UTC).date().isoformat()
     target.parent.mkdir(parents=True, exist_ok=True)
-    body = "\n".join([*render_header(date, directs), *pins]) + "\n"
+    body = "\n".join([*render_header(date, directs, args.exclude_newer), *pins]) + "\n"
     target.write_bytes(body.encode("ascii"))
     print(f"{OUTPUT}: {len(pins)} paket", file=sys.stderr)
     return 0
