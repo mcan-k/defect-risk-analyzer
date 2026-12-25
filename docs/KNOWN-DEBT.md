@@ -939,6 +939,11 @@ kullanıcının makinesinde tek tarayıcı sekmesi açıyor. Streamlit Cloud dem
 (Faz 7) ise gerçek: aynı anda iki ziyaretçi farklı dil seçerse birbirlerini
 etkiler.
 
+**Demoda kapandı (Faz 7b-2, `6b68f72`, 2026-12-25).** Demo İngilizce'ye sabit,
+seçici yok; eşzamanlı iki tarayıcı oturumunda, biri adresle Türkçe istese de,
+üç sayfa da İngilizce kaldı. Global aynen duruyor: normal programda, aynı panele
+iki kişi bağlanırsa yarış sürer (tek kullanıcılı kullanımda etkisi yok).
+
 **Planned fix:** Faz 7 Streamlit Cloud demosunu kurarken yeniden
 değerlendirilmeli. Demo tek dile sabitlenirse (dil seçici gizlenir) sorun
 ortadan kalkar; seçici kalacaksa `t()` `session_state`'e taşınmalı ve locale
@@ -4446,6 +4451,72 @@ hızına bağlı, birbiriyle karşılaştırılmaz):
 | Borç | İşaret |
 |---|---|
 | **watchdog 6.0.0'da tutuluyor.** Windows'ta watchdog 7 (7.0.0, 7.1.0 ve 7.1.1 ölçüldü) bir klasörü izlemeyi bırakırken klasör başına yaklaşık 1 saniye bekliyor, 6.0.0'da bekleme yok; Streamlit bunu sayfa açılırken yapıyor. Linux'ta fark yok. Kısıtsız bir Windows kurulumu 7.1.1'i alır ve sayfaları yavaş açar; belgelenen Windows komutlarının hepsi kısıtlı. Ölçüm yolu: üç klasör için `Observer.schedule`, sonra `unschedule` süresi (6.0.0'da 0,001 s, 7'de 2–3 s) | Tetikleyici: **watchdog 7.1.1'den yeni bir sürüm çıktığında ya da streamlit 6'yı kabul etmediğinde** (bugün `<8,>=2.2.0`); düzelmişse `tests/test_constraints_file.py`'deki `HELD_BACK` satırı ve `CONTRIBUTING.md`'deki komut birlikte değişir |
+
+## Faz 7b-2: herkese açık demo ve README
+
+**Where:** [`demo/`](../demo/app.py),
+[`config.py`](../src/defect_risk_analyzer/config.py) (`DEMO`),
+[`demo_index.py`](../src/defect_risk_analyzer/adapters/demo_index.py),
+[`README.md`](../README.md), [`README.tr.md`](../README.tr.md)
+
+*2026-12-25.* `DRA_DEMO=1` programı herkese açılabilecek hâle getirir (karar 3a):
+yalnız İngilizce örnek veri; `.env`, kimlik deposu ve Jira okunmaz, LLM çağrısı
+yapılamaz, diske yazılmaz. Anahtar yokken TR ve EN'de 24 sayfa durumunun öğe
+ağacı (1.020 öğe) önceki sürümle birebir aynı.
+
+**Streamlit Cloud, belgeye göre** (`streamlit/docs`, 2026-12-25):
+
+| Soru | Cevap |
+|---|---|
+| Yalnız bağımlılık dosyası mı kuruluyor? | Evet; paketin kendisi kurulmaz. `demo/app.py` bu yüzden `src/`'yi yola ekler |
+| Dosyayı önce nerede arıyor? | Giriş dosyasının klasöründe, sonra kökte. `demo/requirements.txt` bu yüzden var |
+| `server.address = 127.0.0.1` yayını engelliyor mu? | Belgeden kesinleşmiyor: Cloud'un değiştirdiği ayarlar listesinde yok. `demo/.streamlit/config.toml` adresi yalnız demo için `0.0.0.0` yapar; konteynerde ölçüldü. Cloud'da **ölçülmedi, ilk yayında görülecek** |
+| Bellek | En az 690 MB, en çok 2,7 GB (belge "Şubat 2024" diyor) |
+
+**Yerelde taklit** (Debian 11, Python 3.11, yalnız `demo/requirements.txt`, 690 MB
+sınır, Cloud'un seçenekleri, depo kökünde tuzak `.env` ve `data/`, ortamda tuzak
+anahtarlar):
+
+- 36 paket; `pip` ile 96 s, `uv` ile 16 s. Hepsi kısıt dosyasındaki ve
+  `requirements.txt`'teki sürümde. ChromaDB, groq ve openai kurulmuyor.
+- Tepe bellek 197 MB. İlk sayfa 2,3 saniyede, ilk grafik 4,4 saniyede geldi.
+- Tuzakların hiçbiri açılmadı ve ekranda ya da günlükte görünmedi; ziyaretçinin
+  yazdığı metin de. Dışarı giden tek bağlantı Streamlit'in kendi IP sorgusu.
+- Anahtar unutulursa ya da `true` diye tırnaksız yazılırsa üç sayfa da yalnız bir
+  uyarı gösterir. Cloud, sır dosyasındaki tırnaksız `true`'yu ortama aktarmıyor
+  (Streamlit'in kodu); doğrusu `DRA_DEMO = "1"`.
+
+**ChromaDB neden yok:** Debian 11'in sqlite'ı 3.34.1, ChromaDB 3.35 istiyor. Bilinen
+çözüm yeni bir bağımlılıktı. Pattern ve kopya uzaklıkları bunun yerine önceden
+ölçülüp dosyaya yazıldı; sonuç gerçek ChromaDB ile birebir aynı (6 pattern, 0
+kopya). Örnek bug'lar değişip dosya değişmezse `test_demo_mode.py` kırmızı.
+
+**README'nin komutları** çalıştırıldı (envanter 18):
+
+| Komut | Ortam | Sonuç |
+|---|---|---|
+| `pipx install …` (harfiyen, GitHub `main`), `dra` | Windows, boş kullanıcı klasörü | 502 s (yavaş ağ, üç kurulum aynı anda); panel 4 s'de açıldı |
+| `pipx inject defect-risk-analyzer keyring` | aynı kurulum | 145 s; Windows kimlik deposu bulundu |
+| `git clone`, `START.bat`, `STOP.bat` | Windows, temiz kopya | ilk açılış 505 s, ikincisi 16 s; yalnız `127.0.0.1`; `STOP.bat` portu boşalttı |
+| "From source" bloğu | temiz Linux konteyneri; Windows (PowerShell) | 160 s; 518 s. `dra` ve `streamlit run` açıldı |
+| `.[webhook]`, `uvicorn`, `curl` | temiz Linux konteyneri | 14 uçtan 12'si denendi (toplu analiz ve webhook dışında); anahtarsız istek 401; `/analyze` LLM anahtarı olmadığı için hata iletisi verdi |
+| `.[desktop]` | Windows | kuruldu |
+| `docker compose up --build`, `--profile webhook` | Docker Desktop, ayrı ad ve birim | ikisi de sağlıklı; panel `127.0.0.1`, API `0.0.0.0` |
+| "Development" bloğu | temiz Linux konteyneri | `ruff` temiz; 2259 passed, 9 xfailed |
+| `module_map_report.py`, `chroma_cleanup.py`, `golden_set_eval.py`, `screenshots.py` | Windows | çalıştı; altın set sonuçları README'deki tabloyla aynı |
+| `chroma_db` klasörünü silmek | geçici veri klasörü | sonraki açılışta 20 bug yeniden dizinlendi |
+
+Ölçülmedi: gerçek Streamlit Cloud; macOS'ta pipx dışındaki yollar; Intel Mac;
+gerçek Jira ve LLM çağrısı; şirket ağı satırı (7b-1'de sahte kökle ölçüldü).
+
+| Borç | İşaret |
+|---|---|
+| Panel ilk kez yüklenirken görünen "Analiz servisi hazırlanıyor..." İngilizce kullanıcıya da Türkçe; metin artık dil dosyasında, ama dil henüz belli değilken seçiliyor | **v1.1** |
+| 1280 piksel genişlikte Genel Bakış'ın risk grafiğinde en uzun çubuğun etiketi göstergenin altında kesiliyor: 79 yerine "7" okunuyor. Skor doğru; aynı sayfadaki tablo 79 yazıyor. 1500 pikselde görünüyor | **v1.1** |
+| Sihirbazın Jira alanı "Cloud or Server" diyor; program Jira'nın 3. sürüm API'sini kullanıyor, Server ve Data Center hiç denenmedi. README bunu söylüyor | **v1.1** |
+| PR raporu Jira'dan veri almıyor: örnek veriyi ya da elde bulunan bir `bugs.json`'ı okuyor. Kendi projesinde kullanacak kişi dosyayı kendisi sağlamalı. README bunu söylüyor | **v1.1** |
+
+---
 
 ## Faz 7a: grafik renkleri
 
