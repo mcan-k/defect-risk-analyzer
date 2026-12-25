@@ -82,10 +82,11 @@ kırıyorsa biri gereksizdir; hiçbirini kırmıyorsa test iddiasını taşımı
 bu depoda "unutulmuş" demek olmuştur. Kaynak: `docs/KNOWN-DEBT.md` başlığı —
 *"Each entry names the phase that will address it."*
 
-**Karantina girdileri silinmek için konur, büyütülmek için değil.**
-`pyproject.toml`'daki `per-file-ignores` girdilerinin her birinin üstünde hangi
-fazda kalkacağı yazılı. Yeni bir ihlali susturmak için girdi genişletmek, o
-girdinin gerekçesini ortadan kaldırır.
+**Lint istisnası yok.** `pyproject.toml`'daki `per-file-ignores` girdileri Faz
+7a'da kalktı (2026-12-25). Yeni bir ihlal istisnayla susturulmaz, düzeltilir.
+
+**Satır sonları depoda LF.** Kural `.gitattributes`'ta; `.bat` dosyaları çalışma
+kopyasında ve GitHub'ın ZIP'inde CRLF.
 
 **Gömülü varsayılan yok: görünmeyen bir kural düzeltilemeyen bir kuraldır.**
 `module-map.json` kapsamı da eşlemeyi de dosyaya taşıdı ve arkasında yerleşik
@@ -103,7 +104,7 @@ CI paketleri `-c .github/constraints/ci-linux-py311.txt` ile kuruyor (Faz
 6D-3b). Dosyada yalnız **dolaylı** paketler var; doğrudan `==` pinlerin tek
 yeri `requirements*.txt`. pip, setuptools ve wheel dışarıda: CI onları bilerek
 yükseltiyor. Dosya CI'ın imajı için üretilir (ubuntu-24.04, Python 3.11) ve
-kullanıcının kurulumu da onu kullanır: README'nin komutları, `BASLAT.bat` ve
+kullanıcının kurulumu da onu kullanır: README'nin komutları, `START.bat` ve
 Dockerfile (Faz 7a, 2026-12-24). Windows'ta dosyada olmayan iki paket serbest
 kalır: `colorama` ve `tzdata`. `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki yönde
 eşit olduğunu denetliyor ("Constraints equality check").

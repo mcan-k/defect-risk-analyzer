@@ -1299,9 +1299,16 @@ Girdinin üstündeki yorum da yanlış teşhisi tekrar ediyordu ("Faz 4 aligns t
 module's component names with component_classifier"); bkz. `ROADMAP-v2.md` Faz 4.
 
 Yukarıdaki 70 / 54 / 5 sayıları Faz 3 anındaki ölçümdür ve geriye dönük
-düzeltilmiyor — tarihsel kayıt. Bugünkü bakiye ayrı bir sayıdır: **22 açık**
-(9 E501 + 13 B904). Sahibi **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı,
-2026-10-10), tetikleyici: **Faz 7 başladığında**.
+düzeltilmiyor — tarihsel kayıt. Bugünkü bakiye ayrı bir sayıdır: **0 açık**
+(0 E501 + 0 B904).
+
+**Kapandı (Faz 7a, `dc7608e` ve `0c1c176`, 2026-12-25).** 22 ihlal düzeldi,
+`pyproject.toml`'da istisna kalmadı. LLM'e giden istem metinleri ve OpenAPI
+şeması önce/sonra bayt bayt aynı; HTTP kodları, gövdeler ve hata mesajları da.
+Sahte bir anahtarı yanıtında geri söyleyen yerel sunucuyla ölçüldü: anahtar
+günlüğe ve traceback'e öncekinden fazla düşmüyor.
+
+Aşağısı kapanmadan önceki kayıt; komut hâlâ geçerli.
 
 Ölçüm karantinasız alınır — bakiye, karantinada *duran* ihlallerin sayısıdır,
 CI'ın gördüğü değil (`ruff check .` bugün temiz):
@@ -1685,7 +1692,7 @@ normalizasyon commit'i demek, ve 6D-3a tek satırlık bir pin fazı.
 
 | Borç | İşaret |
 |---|---|
-| `.gitattributes` yok; satır sonu normalizasyonu her klonun `core.autocrlf` ayarına bırakılmış, yani depo kendi biçim sözleşmesini taşımıyor | **Faz 7**, tetikleyici: **depoda `.gitattributes` yok VE bir PR'da tek satırlık bir değişiklik tam-dosya farkı üretiyor** — hangisi önce gelirse. Faz 7'nin temiz makine denemesi ("indir, 5 dakikada çalıştır") bunu yüzeye çıkaracak doğal yer |
+| ~~`.gitattributes` yok; satır sonu normalizasyonu her klonun `core.autocrlf` ayarına bırakılmış, yani depo kendi biçim sözleşmesini taşımıyor~~ — **Kapandı (Faz 7a, `3b67807` ve `801a7a5`, 2026-12-25).** `* text=auto` ve `*.bat text eol=crlf`. Depodaki 172 metin dosyasının hepsi zaten LF'ti, hiçbirinin içeriği değişmedi. `git archive` GitHub'ın sunucusu gibi çalıştırıldı: yalnız iki `.bat` CRLF çıkıyor, öncesinde LF'ti | ~~**Faz 7**, tetikleyici: **depoda `.gitattributes` yok VE bir PR'da tek satırlık bir değişiklik tam-dosya farkı üretiyor** — hangisi önce gelirse. Faz 7'nin temiz makine denemesi ("indir, 5 dakikada çalıştır") bunu yüzeye çıkaracak doğal yer~~ |
 
 ---
 
@@ -1910,7 +1917,7 @@ hata tam o yolun ilk adımında.
 
 | Borç | İşaret |
 |---|---|
-| `requirements-dev.txt` UTF-8 olmayan yerelde eski pip ile okunamıyor; README'nin kurulum adımı o makinelerde çalışmıyor | **Faz 7**, mekanik tetikleyici: `python -c "import glob,sys; sys.exit(any(any(c>127 for c in open(f,'rb').read()) for f in glob.glob('requirements*.txt')))"` **sıfırdan farklı dönerse** borç duruyor demektir. Çözüm seçenekleri: yorumları ASCII'ye çevirmek, ya da README'ye `python -m pip install --upgrade pip` adımını eklemek |
+| ~~`requirements-dev.txt` UTF-8 olmayan yerelde eski pip ile okunamıyor; README'nin kurulum adımı o makinelerde çalışmıyor~~ — **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24);** bölümün başındaki not | ~~**Faz 7**, mekanik tetikleyici: `python -c "import glob,sys; sys.exit(any(any(c>127 for c in open(f,'rb').read()) for f in glob.glob('requirements*.txt')))"` **sıfırdan farklı dönerse** borç duruyor demektir. Çözüm seçenekleri: yorumları ASCII'ye çevirmek, ya da README'ye `python -m pip install --upgrade pip` adımını eklemek~~ |
 
 ---
 
@@ -1998,7 +2005,7 @@ protokolü.
 
 | Borç | İşaret |
 |---|---|
-| `README.md`'nin Development adımı mevcut bir venv'de transitif bir CVE düzeltmesini getirmiyor; 6D-4a'da `pillow` üzerinde ölçüldü | **Faz 7**, mekanik tetikleyici: `pip install --dry-run --report` **`--ignore-installed` ile** ve **onsuz** koşulur, çözülen sürümler karşılaştırılır; tek pakette bile ayrışıyorsa README'nin adımı yetersizdir. Çözüm seçenekleri: taze venv adımı eklemek, ya da `pip install --upgrade -r requirements-dev.txt` yazmak |
+| ~~`README.md`'nin Development adımı mevcut bir venv'de transitif bir CVE düzeltmesini getirmiyor; 6D-4a'da `pillow` üzerinde ölçüldü~~ — **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24);** bölümün başındaki not | ~~**Faz 7**, mekanik tetikleyici: `pip install --dry-run --report` **`--ignore-installed` ile** ve **onsuz** koşulur, çözülen sürümler karşılaştırılır; tek pakette bile ayrışıyorsa README'nin adımı yetersizdir. Çözüm seçenekleri: taze venv adımı eklemek, ya da `pip install --upgrade -r requirements-dev.txt` yazmak~~ |
 
 ---
 
@@ -3207,7 +3214,7 @@ düşürmeli, bütün dosyayı değil. M5 ve M6–M12 son dosyayla yeniden koşu
 | Tarayıcı konsolunda, iki sekmede de yüzlerce sarı "Invalid color passed for primaryColor/textColor in theme.sidebar" uyarısı (6D-6b tarayıcı kontrolü). Mesaj streamlit 1.65.0'ın önyüzündeki renk doğrulayıcısından geliyor (`streamlit/static/static/js/utils.kfPWLNv5.js`: anahtarında "color" geçen ve renk olarak çözülemeyen her değerde, boş dizgi dahil, uyarıyor). Bizim `.streamlit/config.toml`'umuz bu anahtarların hiçbirini ayarlamıyor (yalnız `base = "dark"`), bu makinede kullanıcı düzeyinde bir `~/.streamlit/config.toml` da yok — **çıkarım:** boş değerleri streamlit'in kendisi gönderiyor. Tema işinin kendisi için aşağıdaki gömülü CSS satırına bakın | **v1.1** ("bizim mi, upstream mı" kararı orada; kullanıcı kararı 2a, 2026-12-24) |
 | `/buglar` adresinden doğrudan yenilemede `buglar/_stcore/health` ve `buglar/_stcore/host-config` 404 (ÖNCE sekmesinde iki kırmızı konsol hatası; plotly'den bağımsız; 6D-6b tarayıcı kontrolü) — **çıkarım:** streamlit'in çok sayfalı yönlendirmesi alt yoldan yenilemede bu uç noktaları göreli çözüyor | **v1.1** ("bizim mi, upstream mı" kararı orada; kullanıcı kararı 2a, 2026-12-24) |
 | Tarayıcının Issues panelinde form alanı erişilebilirlik uyarıları: "autocomplete" ve "No label associated with a form field" (6D-6b tarayıcı kontrolü) — **çıkarım:** alanları streamlit'in kendi bileşenleri üretiyor | **v1.1** ("bizim mi, upstream mı" kararı orada; kullanıcı kararı 2a, 2026-12-24) |
-| `ui/theme.py`'deki gömülü CSS kurallarının `.streamlit/config.toml` temasına taşınması sahipsizdi. `ROADMAP-v2.md` Faz 5'teki "[~] 110 satırlık gömülü CSS → `.streamlit/config.toml` teması" maddesi "Sahipli bir faza bağlanmadı" diyordu; `config.toml`'un kendi yorumu da işaretsiz bir tetikleyici taşıyor ("Trigger: go through ui/theme.py's 21 rules against the 1.63.0 option list"). streamlit 1.63.0'da `[theme]` seçenek sayısı 6'dan 277'ye çıktı (`config.toml`'daki 6D-4a ölçümü); hangi kuralın taşınabileceği ölçülmedi. Yorum bir yapılandırma dosyasında; bu satır onu anıyor, ona dokunmuyor. Faz 7 kuyruğunda bu konuda önceden bir kayıt bulunamadı — 6D-4a'nın "config.toml yorumu" iş maddesi yorumu ölçümle güncellemekti ve kapandı | **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı, 2026-10-10), tetikleyici: **Faz 7 başladığında** |
+| `ui/theme.py`'deki gömülü CSS kurallarının `.streamlit/config.toml` temasına taşınması sahipsizdi. `ROADMAP-v2.md` Faz 5'teki "[~] 110 satırlık gömülü CSS → `.streamlit/config.toml` teması" maddesi "Sahipli bir faza bağlanmadı" diyordu; `config.toml`'un kendi yorumu da işaretsiz bir tetikleyici taşıyor ("Trigger: go through ui/theme.py's 21 rules against the 1.63.0 option list"). streamlit 1.63.0'da `[theme]` seçenek sayısı 6'dan 277'ye çıktı (`config.toml`'daki 6D-4a ölçümü); hangi kuralın taşınabileceği ölçülmedi. Yorum bir yapılandırma dosyasında; bu satır onu anıyor, ona dokunmuyor. Faz 7 kuyruğunda bu konuda önceden bir kayıt bulunamadı — 6D-4a'nın "config.toml yorumu" iş maddesi yorumu ölçümle güncellemekti ve kapandı | **v1.1** (kullanıcı kararı 2a, 2026-12-25; ~~Faz 7'nin temizlik kuyruğu~~) |
 
 ### 6D-6c: pandas 2.2.3 → 3.0.6 (2026-10-10)
 
@@ -4330,7 +4337,7 @@ süreler birbiriyle karşılaştırılmaz.
 
 | Borç | İşaret |
 |---|---|
-| ~~**Panel ağa açıktı.** `dra`, `BASLAT.bat` ve README'nin `streamlit run` komutu adres vermiyordu, Streamlit bütün arayüzleri dinliyordu ve panelde giriş yok. Ayarlar sayfası kayıtlı anahtarları tarayıcıya gönderdiği için aynı ağdan sayfayı açabilen biri onları okuyabilirdi. `docker-compose.yml` de portu bütün arayüzlerde yayınlıyordu~~ — **Kapandı (Faz 7a, `3e8c204`, 2026-12-24):** varsayılan `127.0.0.1`; dinlenen adres üç başlatma yolunda işletim sisteminden doğrulandı. Docker'da yalnız `docker compose config` çıktısı ölçüldü, konteyner çalıştırılmadı. Bilinen sınır: depo kökündeki `.streamlit/config.toml`, kullanıcının ev klasöründeki Streamlit ayarını ezer; ağa açmanın yolu `STREAMLIT_SERVER_ADDRESS` | ~~durma kuralı: güvenlik, normal kullanım~~ |
+| ~~**Panel ağa açıktı.** `dra`, `BASLAT.bat` ve README'nin `streamlit run` komutu adres vermiyordu, Streamlit bütün arayüzleri dinliyordu ve panelde giriş yok. Ayarlar sayfası kayıtlı anahtarları tarayıcıya gönderdiği için aynı ağdan sayfayı açabilen biri onları okuyabilirdi. `docker-compose.yml` de portu bütün arayüzlerde yayınlıyordu~~ — **Kapandı (Faz 7a, `3e8c204`, 2026-12-24):** varsayılan `127.0.0.1`; dinlenen adres üç başlatma yolunda işletim sisteminden doğrulandı. Docker'da yalnız `docker compose config` çıktısı ölçüldü, konteyner çalıştırılmadı (*2026-12-25:* çalıştırıldı, port yalnız `127.0.0.1`'de). Bilinen sınır: depo kökündeki `.streamlit/config.toml`, kullanıcının ev klasöründeki Streamlit ayarını ezer; ağa açmanın yolu `STREAMLIT_SERVER_ADDRESS` | ~~durma kuralı: güvenlik, normal kullanım~~ |
 | ~~**Taze kurulum ilk bug'da çöküyordu.** chromadb 0.6.3 `tokenizers>=0.13.2` istiyor ama 1.0.0'ın (2026-12-15) kaldırdığı `enable_truncation` ve `enable_padding`'i çağırıyor. CI kısıtla 0.23.3 kurduğu, testler de ChromaDB'ye dokunmadığı için görünmedi~~ — **Kapandı (Faz 7a, `c7127b6` ve `2181993`, 2026-12-24):** `tokenizers==0.23.3` doğrudan pin, iki test tutuyor. 15 Aralık ile bu düzeltme arasında kurulmuş bir ortam kendiliğinden düzelmez: `BASLAT.bat` paketleri yalnız ilk açılışta kurar; `pip install -r requirements.txt` yeniden çalıştırılır | ~~durma kuralı: ana işlev çalışmıyor~~ |
 | **Ayarlar sayfası kayıtlı sırları tarayıcıya gönderiyor.** Jira token'ı ve LLM anahtarı, parola alanının değeri olarak sayfayla birlikte gidiyor (sahte değerlerle ölçüldü). Panel artık yalnız bu bilgisayara açık; ağa bilerek açan kullanıcı için `.env.example` ve README uyarıyor | **v1.1** (kullanıcı kararı, 2026-12-24) |
 | ~~Örnek veri (`data/sample_bugs*.json`) wheel'e girmiyor: wheel ve pipx kurulumunda demo modu boş açılıyor~~ — **Kapandı (Faz 7a, `cca9457`, 2026-12-24)** | ~~**Faz 7**~~ |
@@ -4340,4 +4347,53 @@ süreler birbiriyle karşılaştırılmaz.
 | `constraints_check.py --help` Türkçe Windows'ta çıktısı dosyaya ya da boruya verilince `UnicodeEncodeError` veriyor (docstring'deki `∪`). CI'ı etkilemiyor | **v1.1** (durma kuralı) |
 | ~~**Parola kutusundan Tab ile çıkınca yazılan kayboluyordu.** Streamlit 1.68, Tab'da odağı kutunun kendi "göster" düğmesine taşıyor ve yazılanı sunucuya göndermiyor. Ayarlar'da Jira token'ı, Groq ve OpenAI anahtarı için: eski değer kaydedilip "kaydedildi" deniyordu, silinen anahtar kullanılmaya devam ediyordu, "Test Et" eski anahtarı sınıyordu. Sihirbazda yazılan anahtar "girilmedi" sayılıyor, girilip sonra silinen anahtar kaydediliyordu~~ — **Kapandı (Faz 7a, `baca319`, 2026-12-25):** alanlar ve düğmeleri aynı formda. Gerçek tarayıcıda (Edge 159) ölçüldü: Ayarlar'ın üç kutusu yedi yolda, hem `.env` hem sahte bir depoyla; sihirbazın üç kutusu altı yolda. "Kaydedildi" görünen her durumda yeni değer diskte | ~~durma kuralı: güvenlik, normal kullanım~~ |
 | Parola kutularının formda olması Streamlit 1.68.0'ın yukarıdaki davranışı için. Sayfa testleri tarayıcı kullanmadığından davranış değişse de görmez; `test_every_password_field_is_in_a_form_that_enter_does_not_submit` yalnız formu tutar | Tetikleyici: **streamlit yükseltildiğinde** — form hâlâ gerekli mi, gerçek tarayıcıda bak. Bekleyen ilk yükseltme Dependabot'un #110'u (1.69.0) |
-| `BASLAT.bat` paneli `2>&1 > data\dashboard.log` ile başlatıyor. Bu sırayla hata çıkışı dosyaya değil pencereye gider (aynı sıra küçük bir komutla ölçüldü), Python'un uyarı ve hataları da oraya yazılır; ekrandaki "ayrıntı uygulama günlüğünde" diyen mesajların karşılığı `dashboard.log`'da bulunmaz. Doğru sıra `> dosya 2>&1` | **v1.1** (durma kuralı) |
+| `BASLAT.bat` paneli `2>&1 > data\dashboard.log` ile başlatıyor. Bu sırayla hata çıkışı dosyaya değil pencereye gider (aynı sıra küçük bir komutla ölçüldü), Python'un uyarı ve hataları da oraya yazılır; ekrandaki "ayrıntı uygulama günlüğünde" diyen mesajların karşılığı `dashboard.log`'da bulunmaz. Doğru sıra `> dosya 2>&1`. *2026-12-25:* bilerek v1.1'de: bugün hata pencerede görünüyor, yönlendirme düzeltilirse kullanıcı hatayı göremez. İkisi birlikte ele alınmalı. Dosyanın yeni adı `START.bat` | **v1.1** (denetleyici kararı, 2026-12-25) |
+| `docker-compose.yml`'ın isteğe bağlı `webhook` servisi portunu bütün ağ arayüzlerinde yayınlıyor (`${API_PORT:-8000}:8000`); panel ise yalnız `127.0.0.1`'de. API anahtarı zorunlu: anahtarsız istek 401, yanlış anahtar 403 (konteynerde ölçüldü). Yalnız bu bilgisayara açmak için bugün compose dosyasındaki satırı değiştirmek gerekiyor | **v1.1** (durma kuralı) |
+| Aynı modül pasta ve haftalık grafikte farklı renkte: renkler modüle değil, grafikteki sıraya veriliyor. Örnek veride Authentication birinde mor, ötekinde koyu pembe. Önceden de böyleydi | **v1.1** (durma kuralı) |
+
+*2026-12-25, 7a'nın 4. PR'ı.* Docker, geçici bir depo kopyasında ve ayrı bir
+compose projesiyle ölçüldü; `Dockerfile`'ın 2. PR'da eklenen kısıt satırlarının
+ilk denemesi:
+
+- İmaj kuruldu (Python 3.11.15, 112 paket, `pip check` temiz). Panel ve API
+  sağlıklı duruma geçti, yeniden başlama yok, günlükte traceback yok.
+- Panelde 20 örnek bug, beş grafik, liste araması, 6 pattern ve kopya araması
+  (AP-101 için 3 sonuç) gerçek tarayıcıda çalıştı. Panel portu bilgisayarda
+  yalnız `127.0.0.1`'e bağlı.
+- `webhook` profili: `/health` 20 bug bildiriyor, anahtarsız üç istek 401,
+  anahtarla pattern ve kopya araması 200.
+- Ölçülmedi: gerçek LLM ve Jira; macOS ve Linux'ta Docker.
+
+`START.bat` ve `STOP.bat` yeni adlarıyla baştan sona **çalıştırılmadı**: 8501'i
+ölçüm sırasında başka bir süreç kullanıyordu ve iki dosya da portu tutan süreci
+zorla kapatıyor. İçlerinde yalnız dosya adı ve bir yorum değişti; eski adla
+baştan sona deneme yukarıda. `START` cmd'nin iç komutu olduğu için ad ayrıca
+denendi: PowerShell, cmd ve çift tıkta doğru dosya çalışıyor.
+
+## Faz 7a: grafik renkleri
+
+**Where:** [`ui/theme.py`](../src/defect_risk_analyzer/ui/theme.py)
+(`RISK_COLORS`, `CHART_COLORS`, `STATUS_COLORS`)
+
+Karar 1a (2026-12-25, `e1cbaf5`): risk renkleri yalnız risk seviyesini ve
+pattern ciddiyetini gösterir. Eski paletin sekiz renginden üçü risk ölçeğinin
+aynısıydı, `#F43F5E` de kırmızıya yakındı (fark 7,9).
+
+Ölçüm: OKLab uzaklığı × 100; renk körlüğü için protan ve deutan benzetimi
+(Machado 2009, en ağır derece), ikisinin küçüğü; kontrast, ekran görüntüsünden
+okunan zemine (`#171614`) göre. Hedef: normal görüşte 15, renk körlüğünde 8,
+kontrastta 3.
+
+| | Önce | Sonra |
+|---|---|---|
+| Risk rengine en yakın, normal görüş | 0,0 | 20,1 |
+| Risk rengine en yakın, renk körlüğü | 0,0 | 12,3 |
+| Paletin en yakın iki rengi, normal görüş | 8,3 | 15,7 |
+| Paletin en yakın iki rengi, renk körlüğü | 1,3 | 8,2 |
+| En düşük kontrast | 4,3 | 3,0 |
+| Açık/kapalı çifti, normal ve renk körlüğü | risk turuncusu ve yeşili | 18,5 ve 17,9 |
+
+Sekizden fazla modülde renkler baştan tekrar eder; önceden de böyleydi.
+`test_chart_colours.py` riske uzaklığı, renklerin birbirine uzaklığını ve
+kontrastı tutar; renk körlüğü sayıları yalnız burada. Buglar sayfasının ekran
+görüntüsü önce/sonra piksel piksel aynı.

@@ -13,18 +13,12 @@ import streamlit as st
 from defect_risk_analyzer.ui.i18n import t
 from defect_risk_analyzer.ui.service import call, get_service
 from defect_risk_analyzer.ui.shell import bootstrap
+from defect_risk_analyzer.ui.theme import SEVERITY_COLORS
 
 bootstrap()
 
-# Severity keys are the detector's own, in English, and so is the colour map.
-# Only the badge text is translated — see SEVERITY_LABEL below.
-SEVERITY_COLORS = {
-    "critical": "#DC2626",
-    "high": "#F97316",
-    "medium": "#EAB308",
-    "low": "#22C55E",
-}
-
+# Severity keys are the detector's own, in English, like theme.SEVERITY_COLORS.
+# Only the badge text is translated.
 SEVERITY_EMOJI = {
     "critical": "🔴",
     "high": "🟠",

@@ -28,6 +28,7 @@ from defect_risk_analyzer.ui.shell import bootstrap
 from defect_risk_analyzer.ui.theme import (
     CHART_COLORS,
     RISK_COLORS,
+    STATUS_COLORS,
     apply_chart_theme,
     risk_color_map,
     risk_level_label,
@@ -236,8 +237,8 @@ def render_risk_overview():
                     color="category_label",
                     barmode="stack",
                     color_discrete_map={
-                        t("chart.status.open"): "#F97316",
-                        t("chart.status.closed"): "#22C55E",
+                        t("chart.status.open"): STATUS_COLORS["open"],
+                        t("chart.status.closed"): STATUS_COLORS["closed"],
                     },
                     labels={
                         "module": t("col.module"),
@@ -261,7 +262,7 @@ def render_risk_overview():
                 y="rank",
                 labels={"rank": t("col.cumulative_bugs"), "date": t("col.date")},
             )
-            fig_cum.update_traces(fill="tozeroy", line_color="#8B5CF6")
+            fig_cum.update_traces(fill="tozeroy", line_color=CHART_COLORS[0])
             apply_chart_theme(fig_cum, height=300)
             st.plotly_chart(fig_cum, width="stretch")
 

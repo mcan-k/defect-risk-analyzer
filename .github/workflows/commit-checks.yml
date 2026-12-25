@@ -115,8 +115,17 @@ jobs:
       # nothing is pushed or uploaded, and the report holds no value. The
       # control runs with this repository's .gitleaks.toml, so an allowlist
       # that blinds the github-pat rule is red here too.
+      #
+      # The configuration is read first. gitleaks exits 1 both for a finding and
+      # for a file it cannot load, so without this a missing .gitleaks.toml used
+      # to be reported as a blind scanner. A file that is valid TOML but that
+      # gitleaks refuses still ends in the "tarayici kor" message below.
       - name: Positive control
         run: |
+          python -c 'import tomllib; tomllib.load(open(".gitleaks.toml", "rb"))' || {
+            echo "::error title=secret scan::yapilandirma okunamadi: .gitleaks.toml yok ya da bozuk; tarama yapilmadi"
+            exit 1
+          }
           dir="$RUNNER_TEMP/gitleaks"
           ctl="$RUNNER_TEMP/gitleaks-control"
           report="$dir/control-report.txt"

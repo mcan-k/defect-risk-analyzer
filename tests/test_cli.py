@@ -338,7 +338,7 @@ def test_a_streamlit_config_without_an_address_is_not_a_choice(launch, streamlit
 
 
 def test_streamlit_reads_this_machine_only_from_the_repos_config(streamlit_files, monkeypatch):
-    """README's `streamlit run` and BASLAT.bat start in the repo root and pass no address."""
+    """README's `streamlit run` and START.bat start in the repo root and pass no address."""
     monkeypatch.chdir(REPO_ROOT)
 
     assert streamlit_config.get_option("server.address") == "127.0.0.1"

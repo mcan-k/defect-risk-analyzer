@@ -4,7 +4,7 @@ echo.
 echo   Defect Risk Analyzer durduruluyor...
 echo.
 
-REM 8000: opsiyonel webhook sunucusu. BASLAT.bat bunu baslatmiyor, ama
+REM 8000: opsiyonel webhook sunucusu. START.bat bunu baslatmiyor, ama
 REM kullanici elle baslattiysa burada da durdurulur.
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000" ^| findstr "LISTENING" 2^>nul') do (
     taskkill /F /PID %%a >nul 2>&1

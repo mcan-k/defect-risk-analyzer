@@ -145,7 +145,8 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
 
 - **Faz 7:** `dra --version`; risk rengi; issue şablonları;
   `calculate_risk_score`'un kullanılmayan `module_name` parametresi.
-  *2026-12-25:* `dra --version` (`5e9f4d4`) ve parametre (`d8d3c90`) kapandı.
+  *2026-12-25:* `dra --version` (`5e9f4d4`), parametre (`d8d3c90`) ve risk
+  rengi (`e1cbaf5`) kapandı.
 - **6E:** başarısız sonuç yazımının gösterilmemesi; `calculate_risk_for_query`'nin
   sıfır-skor guard'ı; `_days_since`'in naive saati. *2026-12-24:* üçü de
   kapandı (`c1ddf9a`, `bf798c2`, `fc08d7c`).
@@ -477,6 +478,16 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   kuralının güvenlik maddesi: ekranda "kaydedildi" denirken eski anahtar
   kullanılmaya devam ediyordu. Ayarlar'ın iki bölümü ve kurulum sihirbazı
   forma alınır; Enter kaydetmez, sağlayıcı seçimi formun dışında kalır.
+
+- **Düzen: 7a'nın 4. PR'ı** · 2026-12-25
+  - **1a** Risk renkleri yalnız risk seviyesini ve pattern ciddiyetini
+    gösterir; modül, haftalık ve açık/kapalı grafikleri başka renk kullanır.
+  - **2a** Gömülü CSS'in `.streamlit/config.toml` temasına taşınması v1.1.
+  - 2026-10-11 kararı uygulandı (`30df20b`). Eski ad → yeni ad:
+    `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`. Bu tarihten önceki
+    kayıtlar eski adı söylemeye devam eder.
+  - `START.bat`'ın `dashboard.log` yönlendirmesi ve yarıda kalan ilk kurulumu
+    v1.1'de kalır. Denetleyici.
 
 ## Açık sorular
 

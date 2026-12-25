@@ -1,7 +1,7 @@
 """
 The Windows launcher must not edit `.env` after creating it.
 
-WHY THIS EXISTS. BASLAT.bat used to append `USE_MOCK_DATA=True` to the end of
+WHY THIS EXISTS. START.bat used to append `USE_MOCK_DATA=True` to the end of
 `.env` on every fresh install, guarded by `findstr /C:"USE_MOCK_DATA=True"`.
 Both halves were wrong:
 
@@ -32,7 +32,11 @@ These tests read the file. What cmd does with it, with LF and CRLF line endings
 alike, was measured by hand on Windows; CI has no cmd.
 """
 
+import io
+import os
 import re
+import subprocess
+import tarfile
 import tomllib
 from pathlib import Path
 
@@ -62,12 +66,12 @@ def append_target(line: str) -> str | None:
 
 def test_batch_files_exist():
     """A guard whose subject vanished would pass silently."""
-    assert [p.name for p in BATCH_FILES] == ["BASLAT.bat", "DURDUR.bat"]
+    assert [p.name for p in BATCH_FILES] == ["START.bat", "STOP.bat"]
 
 
 @pytest.mark.parametrize("batch_file", BATCH_FILES, ids=lambda p: p.name)
 def test_t14_the_launcher_never_appends_to_env(batch_file):
-    """T14 — EXPECTED RED before the fix, on BASLAT.bat.
+    """T14 — EXPECTED RED before the fix, on START.bat.
 
     `.env` is created by copying `.env.example` and is not touched again. The
     historical violation is `echo USE_MOCK_DATA=True>> .env`.
@@ -91,8 +95,8 @@ NO_VENV_YET = 'if not exist ".venv\\Scripts\\activate.bat" '
 
 
 def _launcher_blocks() -> list[str]:
-    """BASLAT.bat's top-level commands, a parenthesised block being one of them."""
-    text = (REPO_ROOT / "BASLAT.bat").read_text(encoding="utf-8")
+    """START.bat's top-level commands, a parenthesised block being one of them."""
+    text = (REPO_ROOT / "START.bat").read_text(encoding="utf-8")
     blocks: list[str] = []
     depth = 0
     for line in text.splitlines():
@@ -111,7 +115,7 @@ def _launcher_blocks() -> list[str]:
 
 def _index(blocks: list[str], needle: str) -> int:
     found = [i for i, block in enumerate(blocks) if needle in block]
-    assert len(found) == 1, f"{needle!r} is in {len(found)} blocks of BASLAT.bat"
+    assert len(found) == 1, f"{needle!r} is in {len(found)} blocks of START.bat"
     return found[0]
 
 
@@ -157,3 +161,42 @@ def test_an_existing_venv_is_not_checked():
 
     assert len(searching) == 4
     assert all(block.startswith(NO_VENV_YET) for block in searching), searching
+
+
+# ---------------------------------------------------------------------------
+# Line endings: CRLF in GitHub's ZIP too
+# ---------------------------------------------------------------------------
+
+def _archive_with_our_rules(tmp_path) -> dict[str, bytes]:
+    """`git archive` as GitHub's Linux servers run it, over a small repository
+    with our .gitattributes, our batch files and one CRLF text file."""
+    files = {p.name: p.read_bytes().replace(b"\r\n", b"\n") for p in BATCH_FILES}
+    files["notes.txt"] = b"one\r\ntwo\r\n"
+    files[".gitattributes"] = (REPO_ROOT / ".gitattributes").read_bytes()
+    for name, content in files.items():
+        (tmp_path / name).write_bytes(content)
+
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def git(*args: str) -> bytes:
+        settings = ("core.autocrlf=false", "core.eol=lf", "user.name=t", "user.email=t@t.invalid")
+        flags = [part for setting in settings for part in ("-c", setting)]
+        return subprocess.run(
+            ["git", *flags, *args], cwd=tmp_path, env=env, capture_output=True, check=True
+        ).stdout
+
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "x")
+    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", "HEAD"))) as archive:
+        return {m.name: archive.extractfile(m).read() for m in archive if m.isfile()}
+
+
+def test_the_downloaded_batch_files_are_crlf_and_the_rest_is_lf(tmp_path):
+    """cmd can miss a label in a batch file with LF line endings."""
+    exported = _archive_with_our_rules(tmp_path)
+
+    for batch_file in BATCH_FILES:
+        content = exported[batch_file.name]
+        assert content.count(b"\n") == content.count(b"\r\n") > 0, batch_file.name
+    assert exported["notes.txt"] == b"one\ntwo\n"

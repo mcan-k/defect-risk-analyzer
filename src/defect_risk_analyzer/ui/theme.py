@@ -29,10 +29,20 @@ RISK_COLORS = {
     "LOW": "#22C55E",
 }
 
+#: Pattern severity → colour. The same scale, in the detector's lower-case keys.
+SEVERITY_COLORS = {level.lower(): colour for level, colour in RISK_COLORS.items()}
+
+#: Every other series: modules, weeks. No red, orange, yellow or green, so that
+#: a colour from the risk scale always means risk. The eight stay apart for
+#: colour-blind readers too, in any pair; measured in docs/KNOWN-DEBT.md,
+#: "Faz 7a: grafik renkleri".
 CHART_COLORS = [
-    "#8B5CF6", "#22C55E", "#F97316", "#3B82F6",
-    "#EC4899", "#EAB308", "#06B6D4", "#F43F5E",
+    "#A864FD", "#4DF9E5", "#FB5ABE", "#4F5CD1",
+    "#4FA8F4", "#A923AA", "#CFB2D7", "#477F83",
 ]
+
+#: Open and closed bugs. An open bug is not a risk level, so neither is this.
+STATUS_COLORS = {"open": "#4FA8F4", "closed": "#477F83"}
 
 
 def risk_level_label(level: str) -> str:

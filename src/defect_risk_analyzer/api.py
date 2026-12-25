@@ -243,19 +243,19 @@ async def analyze_single(request: AnalyzeRequest):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=str(e),
-            )
+            ) from e
         except LLMError:
             logger.exception("LLM analysis failed")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=ANALYZE_LLM_FAILED_DETAIL,
-            )
+            ) from None
         except Exception:
             logger.exception("Analysis failed")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=ANALYZE_FAILED_DETAIL,
-            )
+            ) from None
 
 
 # =============================================================================
@@ -331,7 +331,7 @@ async def refresh():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=REFRESH_FAILED_DETAIL,
-        )
+        ) from None
 
 
 # =============================================================================
@@ -385,13 +385,13 @@ async def jira_webhook(payload: WebhookPayload):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=str(e),
-            )
+            ) from e
         except Exception:
             logger.exception("Webhook analysis failed")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=WEBHOOK_FAILED_DETAIL,
-            )
+            ) from None
 
 
 # =============================================================================
@@ -479,7 +479,7 @@ async def get_patterns():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=PATTERNS_FAILED_DETAIL,
-        )
+        ) from None
 
 
 @app.get(
@@ -505,7 +505,7 @@ async def get_duplicates(bug_key: str):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=DUPLICATES_FAILED_DETAIL,
-        )
+        ) from None
 
 
 # =============================================================================
@@ -528,7 +528,7 @@ async def get_blind_spots():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=BLIND_SPOTS_FAILED_DETAIL,
-        )
+        ) from None
 
 
 # =============================================================================

@@ -12,8 +12,9 @@ WHAT IS READ. For Plotly, the JSON streamlit sends to the browser
 (`plotly.io.to_json`, element `proto.spec`): trace order, trace names, and the
 x/y/labels/values/text arrays. For tables, the rows of `st.dataframe`'s frame.
 
-WHAT IS DELIBERATELY NOT READ: colours, the template, hover templates, margins,
-fonts — version-dependent formatting — and table dtypes. pandas 3 stores text
+WHAT IS DELIBERATELY NOT READ: the template, hover templates, margins, fonts —
+version-dependent formatting — and table dtypes. Of the colours, only one rule
+is held: the risk scale appears in the risk chart and in no other. pandas 3 stores text
 as `str` where pandas 2 used `object`; that is not a change the user can see.
 
 THE DATA IS A FAKE SERVICE, NOT THE SAMPLE BUGS. `ui.service.AnalysisService`
@@ -457,6 +458,22 @@ def test_risk_map_bars(rendered):
 
 
 @pytest.mark.slow
+def test_only_the_risk_chart_uses_the_risk_colours(rendered):
+    """A module or an open bug drawn in the risk scale would read as a risk level."""
+    scale = {"#DC2626", "#F97316", "#EAB308", "#22C55E"}
+    used = {}
+    for spec in _specs(_page(rendered, "app.py")):
+        layout = {key: value for key, value in spec["layout"].items() if key != "template"}
+        drawn = json.dumps([spec["data"], layout]).upper()
+        used[_kind(spec)] = set(re.findall(r"#[0-9A-F]{6}\b", drawn))
+
+    assert used["risk_map"] and used["risk_map"] <= scale
+    others = {kind: colours for kind, colours in used.items() if kind != "risk_map"}
+    assert set(others) == {"pie", "weekly", "open_closed", "cumulative"}
+    assert all(others.values()), f"a chart whose colours were not found: {others}"
+    assert {kind: colours & scale for kind, colours in others.items() if colours & scale} == {}
+
+
 def test_bug_distribution_pie(rendered):
     """Module -> bug_count, in the order the service returned the modules."""
     (trace,) = _chart(_page(rendered, "app.py"), "pie")["data"]

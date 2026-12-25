@@ -148,9 +148,15 @@ def detect_patterns(
 
             if similarity >= similarity_threshold:
                 # Keep highest similarity score
-                if other_key not in similarity_graph[bug_key] or similarity > similarity_graph[bug_key][other_key]:
+                if (
+                    other_key not in similarity_graph[bug_key]
+                    or similarity > similarity_graph[bug_key][other_key]
+                ):
                     similarity_graph[bug_key][other_key] = similarity
-                if bug_key not in similarity_graph[other_key] or similarity > similarity_graph[other_key][bug_key]:
+                if (
+                    bug_key not in similarity_graph[other_key]
+                    or similarity > similarity_graph[other_key][bug_key]
+                ):
                     similarity_graph[other_key][bug_key] = similarity
 
     # Cluster using seed-based approach (prevents chain merging)

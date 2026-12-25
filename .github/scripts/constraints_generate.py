@@ -152,7 +152,7 @@ def render_header(date: str, directs: list[str]) -> list[str]:
     lines += [
         "# Icerik: yalniz dolayli paketler. Dogrudan pinler requirements*.txt'te;",
         "# pip, setuptools ve wheel disarida (CI onlari bilerek yukseltiyor).",
-        "# CI'in kumesi (ubuntu-24.04, Python 3.11). README'nin komutlari, BASLAT.bat ve",
+        "# CI'in kumesi (ubuntu-24.04, Python 3.11). README'nin komutlari, START.bat ve",
         "# Dockerfile da bu dosyayla kurar.",
         "# Dependabot PR'i kirmizi gelirse ve yeniden uretim icin: CONTRIBUTING.md,",
         f"# '{CONTRIBUTING_SECTION}' bolumu.",

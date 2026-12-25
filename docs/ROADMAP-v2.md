@@ -101,7 +101,7 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
       listeyi tutarsız bırakırdı.* Kanıt (6E taraması, 2026-11-10): pytest,
       pytest-cov ve ruff `2c5c86c`'de; pip-audit #48'de (`8b21c79`,
       2026-10-07).
-- [ ] `BASLAT.bat` ve Dockerfile'ın hâlâ çalıştığını doğrula
+- [x] `BASLAT.bat` ve Dockerfile'ın hâlâ çalıştığını doğrula
       *(6E taraması, 2026-11-10: açık. Dockerfile yarısının kanıtı var —
       `a0d7109` ve `66b270e` (Faz 2, 2026-08-12): `docker build` tam çalıştı,
       container'da dashboard yolu ve API uçları ölçüldü. `BASLAT.bat`'ın
@@ -111,7 +111,7 @@ iki kutu açık kalıyor, gerekçeleri yanlarında.
       *2026-12-25 (Faz 7a):* `BASLAT.bat` baştan sona çalıştırıldı (KD, "Faz 7a:
       kurulum ve açılış ölçümü"). Kutu açık kaldı: aynı PR Dockerfile'ın
       kurulum satırlarını değiştirdi ve Docker motoru kapalı olduğu için imaj
-      yeniden kurulmadı.
+      yeniden kurulmadı. 4. PR'da kuruldu ve konteynerde denendi, aynı gün.
 
 ### Faz 2 — Servis katmanı (1-2 gün)
 Projenin en kritik adımı. `ui/` ile `server/` arasındaki HTTP bağımlılığı burada ölür.
@@ -199,13 +199,13 @@ sahiplendirildi** (gerekçeleri `KNOWN-DEBT.md`'de):
       yanlışa dönen 0. Dosyada 168 test. İki anlam çakışması bilinen sınır
       (v1.1), aynı bölümde.
 
-      *Not (2026-10-11):* `pattern_detector` yarısı karşılandı —
-      `tests/test_pattern_detector.py` 2026-08-22'den beri var (`f7c33f7`)
-      ve 6D-6b'de (#52) eşitlik kuralının testleriyle genişledi. Kalan yarı
-      `component_classifier`: kendi test dosyası yok; sınıflandırmaya yalnız
-      `tests/test_analysis_service_indexing.py`'deki bir test, tek bir
-      girdiyle, dolaylı olarak dokunuyor. Sahibi **6E** (aşağıda, "Faz 6E —
-      Doğrulama ve test borcu").
+  *Not (2026-10-11):* `pattern_detector` yarısı karşılandı —
+  `tests/test_pattern_detector.py` 2026-08-22'den beri var (`f7c33f7`)
+  ve 6D-6b'de (#52) eşitlik kuralının testleriyle genişledi. Kalan yarı
+  `component_classifier`: kendi test dosyası yok; sınıflandırmaya yalnız
+  `tests/test_analysis_service_indexing.py`'deki bir test, tek bir
+  girdiyle, dolaylı olarak dokunuyor. Sahibi **6E** (aşağıda, "Faz 6E —
+  Doğrulama ve test borcu").
 - [x] `compare_service.py` emekliye ayrılırken düşen üç **karşılaştırma
       bölümü**: `risk_for_query`, `defect_density`, `blind_spots` — karşılıkları
       **Faz 5A**'da sıfırdan yazıldı. İki ayrı özne, çelişki değil: düşen şey
@@ -231,91 +231,91 @@ Reddedildi (ertelenmedi):
       `defect_history_mock` / `defect_history_live` ayrı koleksiyonlar,
       boş-liste koruması ve `ci_analyzer`'ın indekslemeyi atlaması.
 
-      `upsert_bugs()` her çağrıda `reset()` ile başlıyordu ve boş-liste
-      kontrolü ondan sonra geliyordu. `refresh_data()` eksik `bugs.json`,
-      okunamayan dosya ve yapılandırılmamış Jira için aynı `[]`'i döndürdüğü
-      için, bozuk kurulumda `POST /refresh` ve dashboard sync butonu indeksi
-      siliyordu. `analysis_service.refresh()` `api.py:99` ile
-      `ui/service.py`'deki `get_service()`'in guard'ından yoksundu; artık var ve
-      hangi okumayı
-      seçtiğini `reindexed` ile bildiriyor. Katman "fetch başarısız" ile
-      "gerçekten hiç bug yok"u ayırt **edemediği** için her zaman muhafazakâr
-      okumayı seçiyor; indeksi kasten boşaltmak açık bir `reset()` işi.
+  `upsert_bugs()` her çağrıda `reset()` ile başlıyordu ve boş-liste
+  kontrolü ondan sonra geliyordu. `refresh_data()` eksik `bugs.json`,
+  okunamayan dosya ve yapılandırılmamış Jira için aynı `[]`'i döndürdüğü
+  için, bozuk kurulumda `POST /refresh` ve dashboard sync butonu indeksi
+  siliyordu. `analysis_service.refresh()` `api.py:99` ile
+  `ui/service.py`'deki `get_service()`'in guard'ından yoksundu; artık var ve
+  hangi okumayı
+  seçtiğini `reindexed` ile bildiriyor. Katman "fetch başarısız" ile
+  "gerçekten hiç bug yok"u ayırt **edemediği** için her zaman muhafazakâr
+  okumayı seçiyor; indeksi kasten boşaltmak açık bir `reset()` işi.
 
-      Diff karşılaştırması doküman metni **ve** metadata üzerinden yapılıyor.
-      `updated` alanı yetmezdi: `classify_bugs()` upsert'ten önce `component`'i
-      yerinde değiştirdiği için `COMPONENT_KEYWORDS` değişimi `updated`'ı
-      kıpırdatmadan embedding'i bayatlatıyor. `created` ise metadata'da var,
-      doküman metninde yok.
+  Diff karşılaştırması doküman metni **ve** metadata üzerinden yapılıyor.
+  `updated` alanı yetmezdi: `classify_bugs()` upsert'ten önce `component`'i
+  yerinde değiştirdiği için `COMPONENT_KEYWORDS` değişimi `updated`'ı
+  kıpırdatmadan embedding'i bayatlatıyor. `created` ise metadata'da var,
+  doküman metninde yok.
 
-      `ci_analyzer` yalnız `calculate_module_stats` ve `calculate_risk_score`
-      çağırıyor, benzerlik aramasını hiç kullanmıyor; artık
-      `load_bugs(..., index=False)` ile yüklüyor. Temiz CI makinesinde her koşu
-      "ilk koşu" olduğu için diff-sync orada zaten kazanç sağlamıyordu, ve
-      `:720`'de try/except olmadığından ChromaDB init'i patladığında rapor hiç
-      üretilmiyordu — artık patlayacak çağrı yok.
+  `ci_analyzer` yalnız `calculate_module_stats` ve `calculate_risk_score`
+  çağırıyor, benzerlik aramasını hiç kullanmıyor; artık
+  `load_bugs(..., index=False)` ile yüklüyor. Temiz CI makinesinde her koşu
+  "ilk koşu" olduğu için diff-sync orada zaten kazanç sağlamıyordu, ve
+  `:720`'de try/except olmadığından ChromaDB init'i patladığında rapor hiç
+  üretilmiyordu — artık patlayacak çağrı yok.
 
-      chromadb 0.5.23'ün dayanılan dört sözleşmesi kaynak okunarak doğrulandı
-      ve `vector_store.py` başına `file:line` atıflarıyla yazıldı; sürüm
-      yükseldiğinde kontrol noktası olacak.
+  chromadb 0.5.23'ün dayanılan dört sözleşmesi kaynak okunarak doğrulandı
+  ve `vector_store.py` başına `file:line` atıflarıyla yazıldı; sürüm
+  yükseldiğinde kontrol noktası olacak.
 
-      > **6D-4b güncellemesi (2026-09-11).** O kontrol noktası kullanıldı ve
-      > **kaynak okumanın yetmediği ortaya çıktı**: dört sözleşmeden biri yanlış
-      > istisna tipini kaydediyordu (`DuplicateIDError`, `ValueError` değil) ve
-      > iki tur kaynak okumasından sağ çıkmıştı. Artık
-      > `tests/tools/chroma_contract_probe.py` dördünü gerçek bir istemciye
-      > karşı ölçüyor — ağsız, elle koşulan bir araç. Aşağıdaki "kaynaktan
-      > çözülemedi" cümlesi de artık geçerli değil: o soru ölçüldü, cevabı
-      > `vector_store.py`'nin sözleşme bloğunda. Paragrafın kalanı Faz 4
-      > anındaki kayıt olarak duruyor.
+  > **6D-4b güncellemesi (2026-09-11).** O kontrol noktası kullanıldı ve
+  > **kaynak okumanın yetmediği ortaya çıktı**: dört sözleşmeden biri yanlış
+  > istisna tipini kaydediyordu (`DuplicateIDError`, `ValueError` değil) ve
+  > iki tur kaynak okumasından sağ çıkmıştı. Artık
+  > `tests/tools/chroma_contract_probe.py` dördünü gerçek bir istemciye
+  > karşı ölçüyor — ağsız, elle koşulan bir araç. Aşağıdaki "kaynaktan
+  > çözülemedi" cümlesi de artık geçerli değil: o soru ölçüldü, cevabı
+  > `vector_store.py`'nin sözleşme bloğunda. Paragrafın kalanı Faz 4
+  > anındaki kayıt olarak duruyor.
 
-      Beşincisi (olmayan bir id'yi
-      silmek no-op mu) kaynaktan çözülemedi, tasarımla erişilemez kılındı:
-      silinecek id'ler her zaman az önce yapılan `get()`'ten gelir ve bu
-      değişmez testle sabit.
+  Beşincisi (olmayan bir id'yi
+  silmek no-op mu) kaynaktan çözülemedi, tasarımla erişilemez kılındı:
+  silinecek id'ler her zaman az önce yapılan `get()`'ten gelir ve bu
+  değişmez testle sabit.
 - [x] **Faz 4(a) PR-2** — `data/chroma_db` disk ve SQLite temizliği:
       `tests/tools/chroma_cleanup.py`. Rapor modu (varsayılan) ölçer ve hiçbir
       şey yazmaz; `--apply` yazılı onayla siler. Otomatik değil, kasıtlı olarak:
       açılışta sessizce silen bir mekanizma, silme mantığı yanlışsa canlı veriyi
       kimse görmeden götürür.
 
-      Bu satır önceden "9 yetim klasör" diyordu. 2026-08-15'te salt okunur
-      ölçüldü (`mode=ro&immutable=1`): 47 klasör / 78.964.700 bayt,
-      `chroma.sqlite3` 3.158.016 bayt, 46 klasör hiçbir `segments` satırında
-      geçmiyor, 956 yetim `embeddings` ve 6.692 yetim `embedding_metadata`
-      satırı, ayrıca `segment_metadata` / `collection_metadata` / `max_seq_id`
-      tablolarının her birinde 46 yetim satır — bu üçü keşifte hiç sayılmamıştı.
-      Keşfin "6.832 yetim `embedding_metadata`" rakamı tablonun tamamıydı,
-      yetim olan 6.692.
+  Bu satır önceden "9 yetim klasör" diyordu. 2026-08-15'te salt okunur
+  ölçüldü (`mode=ro&immutable=1`): 47 klasör / 78.964.700 bayt,
+  `chroma.sqlite3` 3.158.016 bayt, 46 klasör hiçbir `segments` satırında
+  geçmiyor, 956 yetim `embeddings` ve 6.692 yetim `embedding_metadata`
+  satırı, ayrıca `segment_metadata` / `collection_metadata` / `max_seq_id`
+  tablolarının her birinde 46 yetim satır — bu üçü keşifte hiç sayılmamıştı.
+  Keşfin "6.832 yetim `embedding_metadata`" rakamı tablonun tamamıydı,
+  yetim olan 6.692.
 
-      Sıralama kasıtlıydı: temizlik diff-sync'ten önce yapılsaydı kova ilk
-      yüklemede yeniden dolardı.
+  Sıralama kasıtlıydı: temizlik diff-sync'ten önce yapılsaydı kova ilk
+  yüklemede yeniden dolardı.
 
-      Silme chromadb'nin API'siyle **yapılmıyor**, olamazdı da. Yetim satırlar
-      hiçbir koleksiyona ait olmadığı için `list_collections` onları hiç görmez;
-      üstelik `delete_collection` yüklenmemiş bir segmenti diskte bırakarak bu
-      yetimleri üreten mekanizmanın ta kendisi (`KNOWN-DEBT.md`). Araç SQLite ve
-      dosya sistemine doğrudan yazıyor, chroma'nın kendi silme sırasını
-      izleyerek (önce FTS, sonra `embedding_metadata`, sonra `embeddings` —
-      `segment/impl/metadata/sqlite.py:595-648`) ve `chromadb`'yi hiç import
-      etmeden. `chroma utils vacuum` CLI'si kullanılmadı: `automatically_purge`
-      ayarını kalıcı olarak değiştiriyor (`cli/cli.py:168`) ve bir temizlik
-      aracı kullanıcının yapılandırmasını değiştirmemeli.
+  Silme chromadb'nin API'siyle **yapılmıyor**, olamazdı da. Yetim satırlar
+  hiçbir koleksiyona ait olmadığı için `list_collections` onları hiç görmez;
+  üstelik `delete_collection` yüklenmemiş bir segmenti diskte bırakarak bu
+  yetimleri üreten mekanizmanın ta kendisi (`KNOWN-DEBT.md`). Araç SQLite ve
+  dosya sistemine doğrudan yazıyor, chroma'nın kendi silme sırasını
+  izleyerek (önce FTS, sonra `embedding_metadata`, sonra `embeddings` —
+  `segment/impl/metadata/sqlite.py:595-648`) ve `chromadb`'yi hiç import
+  etmeden. `chroma utils vacuum` CLI'si kullanılmadı: `automatically_purge`
+  ayarını kalıcı olarak değiştiriyor (`cli/cli.py:168`) ve bir temizlik
+  aracı kullanıcının yapılandırmasını değiştirmemeli.
 
-      Silme kararı `plan_sync` kalıbında saf bir fonksiyon (`plan_cleanup`):
-      envanter girer, silinecekler listesi çıkar, hiçbir şeye dokunmaz. Karar
-      her zaman *korunacaklar* kümesinden türetiliyor, bu yüzden şema büyürse
-      araç fazla değil az siler.
+  Silme kararı `plan_sync` kalıbında saf bir fonksiyon (`plan_cleanup`):
+  envanter girer, silinecekler listesi çıkar, hiçbir şeye dokunmaz. Karar
+  her zaman *korunacaklar* kümesinden türetiliyor, bu yüzden şema büyürse
+  araç fazla değil az siler.
 
-      Tanınan koleksiyon yoksa `--apply` reddediyor. "Araç bozuk" (adlar
-      değişmiş, şema değişmiş) ile "kullanıcı henüz senkronize etmemiş" aynı
-      envanteri üretiyor ve biri her şeyi silmeyi meşrulaştırıyor;
-      `upsert_bugs()`'ın boş-liste kararının aynısı. Geliştirici makinesinde
-      bugün tam olarak bu durum var — `defect_history_mock` ve
-      `defect_history_live` PR-1'den beri hiç `refresh` çalışmadığı için diskte
-      oluşmamış — dolayısıyla araç kendi deposuna karşı henüz uygulanmadı.
-      PR-2 sonrası ölçümler bir `refresh`'ten sonra alınacak ve
-      `KNOWN-DEBT.md`'deki boşluğa girecek.
+  Tanınan koleksiyon yoksa `--apply` reddediyor. "Araç bozuk" (adlar
+  değişmiş, şema değişmiş) ile "kullanıcı henüz senkronize etmemiş" aynı
+  envanteri üretiyor ve biri her şeyi silmeyi meşrulaştırıyor;
+  `upsert_bugs()`'ın boş-liste kararının aynısı. Geliştirici makinesinde
+  bugün tam olarak bu durum var — `defect_history_mock` ve
+  `defect_history_live` PR-1'den beri hiç `refresh` çalışmadığı için diskte
+  oluşmamış — dolayısıyla araç kendi deposuna karşı henüz uygulanmadı.
+  PR-2 sonrası ölçümler bir `refresh`'ten sonra alınacak ve
+  `KNOWN-DEBT.md`'deki boşluğa girecek.
 - [x] **Faz 4(b) Bölüm A** — `ci_analyzer` yanlış pozitif modül eşleşmesi.
       `infer_modules_from_files` yol içinde çıplak alt dizgi arıyordu, bu yüzden
       değişmemiş bir modül hakkında geçmiş bug verisinden risk uyduruyordu:
@@ -338,38 +338,38 @@ Reddedildi (ertelenmedi):
       dosyanın ne yaptığında. Dolayısıyla bu, token yaklaşımının tamir edilebilir
       bir hatası değil, sınırıydı.
 
-      `MODULE_KEYWORDS`, `_path_tokens`, `_matched_token`, `EXCLUDED_DIRS` ve
-      `EXCLUDED_SUFFIXES` silindi. Yerlerine depo kökünde `module-map.json`:
-      `modules` (yol deseni → modül adı) ve `exclude` (kapsam dışı desenler).
-      Kapsam da dosyaya taşındı çünkü yanlış pozitiflerin tamamı kapsam
-      tarafındaydı; haritayı taşıyıp filtreleri kodda bırakmak kullanıcıya asıl
-      kolu vermezdi. Gömülü varsayılan yok — görünmeyen bir kural düzeltilemeyen
-      bir kuraldır. `tests/` varsayılan olarak kapsam dışı (ölçümde doğru pozitif
-      kaybı sıfır: 2/2 tesadüfi). Çoklu eşleşmede hepsi raporlanır. Eşleşme
-      kanıtı artık token yerine deseni gösteriyor:
-      `Authentication ← pattern src/auth/** matched src/auth/login.py`.
+  `MODULE_KEYWORDS`, `_path_tokens`, `_matched_token`, `EXCLUDED_DIRS` ve
+  `EXCLUDED_SUFFIXES` silindi. Yerlerine depo kökünde `module-map.json`:
+  `modules` (yol deseni → modül adı) ve `exclude` (kapsam dışı desenler).
+  Kapsam da dosyaya taşındı çünkü yanlış pozitiflerin tamamı kapsam
+  tarafındaydı; haritayı taşıyıp filtreleri kodda bırakmak kullanıcıya asıl
+  kolu vermezdi. Gömülü varsayılan yok — görünmeyen bir kural düzeltilemeyen
+  bir kuraldır. `tests/` varsayılan olarak kapsam dışı (ölçümde doğru pozitif
+  kaybı sıfır: 2/2 tesadüfi). Çoklu eşleşmede hepsi raporlanır. Eşleşme
+  kanıtı artık token yerine deseni gösteriyor:
+  `Authentication ← pattern src/auth/** matched src/auth/login.py`.
 
-      Harita yoksa, bozuksa ya da `modules` boşsa modül çıkarımı hiç çalışmıyor;
-      rapor üç durumu üç ayrı mesajla söylüyor ve `NOT ASSESSED` veriyor. Çıkış
-      kodu 0 kalıyor — aksi halde iş adımı düşer ve açıklamayı taşıyan yorum da
-      hiç gönderilmez.
+  Harita yoksa, bozuksa ya da `modules` boşsa modül çıkarımı hiç çalışmıyor;
+  rapor üç durumu üç ayrı mesajla söylüyor ve `NOT ASSESSED` veriyor. Çıkış
+  kodu 0 kalıyor — aksi halde iş adımı düşer ve açıklamayı taşıyan yorum da
+  hiç gönderilmez.
 
-      Gönderilen `module-map.json` bu deponun **kendi** bileşenlerini adlandırıyor
-      (`CI Analyzer`, `Dashboard UI`, `API Server`, …), ürün modüllerini değil.
-      Sonucu bilinçli: bu deponun PR'ları `Matched, no historical data` +
-      `NOT ASSESSED` veriyor. `dashboard.py`'yi `Frontend`'e bağlamak risk
-      tablosunu doldururdu, ama oradaki `Frontend` kurgusal bir e-ticaret
-      ürününün arayüzü — bu, PR #3 hatasının beyan edilmiş, dolayısıyla görünür
-      ama yine de yanlış bir kopyası olurdu. Skorlu yolun kanıtı
-      `test_ci_analyzer_report.py::test_scored_report_end_to_end_from_a_map_on_disk`
-      testinde, snapshot'tan türetilen `79/HIGH` değeriyle.
+  Gönderilen `module-map.json` bu deponun **kendi** bileşenlerini adlandırıyor
+  (`CI Analyzer`, `Dashboard UI`, `API Server`, …), ürün modüllerini değil.
+  Sonucu bilinçli: bu deponun PR'ları `Matched, no historical data` +
+  `NOT ASSESSED` veriyor. `dashboard.py`'yi `Frontend`'e bağlamak risk
+  tablosunu doldururdu, ama oradaki `Frontend` kurgusal bir e-ticaret
+  ürününün arayüzü — bu, PR #3 hatasının beyan edilmiş, dolayısıyla görünür
+  ama yine de yanlış bir kopyası olurdu. Skorlu yolun kanıtı
+  `test_ci_analyzer_report.py::test_scored_report_end_to_end_from_a_map_on_disk`
+  testinde, snapshot'tan türetilen `79/HIGH` değeriyle.
 
-      B sonrası ölçüm (`tests/tools/module_map_report.py`): 20 dosya eşleşiyor,
-      10 modül, hepsi savunulabilir. `docs/**`, `tests/**` ve `.github/**`
-      desenleri bugün hiçbir eşleşmeyi engellemiyor çünkü modül desenlerinin
-      tamamı `src/defect_risk_analyzer/` altında — savunma derinliği olarak
-      duruyorlar ve bu, paragraf değil test olarak kayıtlı
-      (`test_shipped_directory_excludes_are_defence_in_depth`).
+  B sonrası ölçüm (`tests/tools/module_map_report.py`): 20 dosya eşleşiyor,
+  10 modül, hepsi savunulabilir. `docs/**`, `tests/**` ve `.github/**`
+  desenleri bugün hiçbir eşleşmeyi engellemiyor çünkü modül desenlerinin
+  tamamı `src/defect_risk_analyzer/` altında — savunma derinliği olarak
+  duruyorlar ve bu, paragraf değil test olarak kayıtlı
+  (`test_shipped_directory_excludes_are_defence_in_depth`).
 
   > Eski madde ("`ci_analyzer` modül isimlerini `component_classifier` ile
   > hizala — `API`/`Backend API`, `General`/`Genel` uyuşmazlığı, CI çıktısı şu an
@@ -391,175 +391,176 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
       `recommendation` cümlesi yerine `code` + `params` taşıyor, cümleler
       `ui/messages.py`'ye taşındı. Mimari kural 3 artık bu yolda geçerli.
 
-      Kırılma öngörüldüğü gibi `GET /blind-spots`'a ulaştı. Endpoint dict'i ham
-      döndürüyordu — `response_model` yok, model yok — yani sözleşme literal
-      dict'in kendisiydi. `BlindSpotReport` kırılmanın olduğu commit'te eklendi
-      ve alan kaybı olmadığı round-trip testiyle kanıtlandı.
+  Kırılma öngörüldüğü gibi `GET /blind-spots`'a ulaştı. Endpoint dict'i ham
+  döndürüyordu — `response_model` yok, model yok — yani sözleşme literal
+  dict'in kendisiydi. `BlindSpotReport` kırılmanın olduğu commit'te eklendi
+  ve alan kaybı olmadığı round-trip testiyle kanıtlandı.
 
-      Sıra tutuldu: üç regresyon testi yeniden yazımdan **önce** yazıldı, ve
-      commit'lerin diff'i cümlelerin yalnız yer değiştirdiğini gösteriyor.
-      `ui/` paketi şimdiden açıldı, böylece 5B bu dosyayı taşımak yerine
-      yanına ekleyecek. `dashboard.py`'ye dokunuş üç render satırı + bir import.
+  Sıra tutuldu: üç regresyon testi yeniden yazımdan **önce** yazıldı, ve
+  commit'lerin diff'i cümlelerin yalnız yer değiştirdiğini gösteriyor.
+  `ui/` paketi şimdiden açıldı, böylece 5B bu dosyayı taşımak yerine
+  yanına ekleyecek. `dashboard.py`'ye dokunuş üç render satırı + bir import.
 
-      Karar: `page_setup_wizard` ayrı kalıyor, Ayarlar'a katlanmıyor. Wizard bir
-      sayfa değil bir akış — sidebar'dan seçilmiyor, `is_first_run()` ile
-      koşullu çalışıyor, işi bitince görünmüyor. "7→4 sayfa" hedefiyle aynı
-      kategoride değil. 5B'nin kapsamı için kayda geçti.
+  Karar: `page_setup_wizard` ayrı kalıyor, Ayarlar'a katlanmıyor. Wizard bir
+  sayfa değil bir akış — sidebar'dan seçilmiyor, `is_first_run()` ile
+  koşullu çalışıyor, işi bitince görünmüyor. "7→4 sayfa" hedefiyle aynı
+  kategoride değil. 5B'nin kapsamı için kayda geçti.
 - [x] **Faz 5B** — sayfa birleştirme, native `pages/`, dosya taşıma, lint temizliği
 - [x] 7 sayfa → 4: Genel Bakış · Buglar · Analiz · Ayarlar
 
-      Gruplama verinin kaynağına göre: Genel Bakış ve Kör Nokta mevcut veriyi
-      okuyup raporluyor, LLM çağırmıyor; Canlı Analiz ve Webhook aynı
-      `display_analysis_result`'ı paylaşıyor. Her eski sayfa başlığı bir sekme
-      etiketi olarak yaşıyor. `page_setup_wizard` 5A kararı gereği ayrı akış
-      olarak kaldı ve hedef sayıya dahil değil.
+  Gruplama verinin kaynağına göre: Genel Bakış ve Kör Nokta mevcut veriyi
+  okuyup raporluyor, LLM çağırmıyor; Canlı Analiz ve Webhook aynı
+  `display_analysis_result`'ı paylaşıyor. Her eski sayfa başlığı bir sekme
+  etiketi olarak yaşıyor. `page_setup_wizard` 5A kararı gereği ayrı akış
+  olarak kaldı ve hedef sayıya dahil değil.
 
-      İki bilinçli davranış değişikliği: Canlı Analiz'in iç sekmeleri üst düzeye
-      çıktı (bir tık azaldı, "Canlı Analiz" adı arayüzden kalktı), ve LLM guard'ı
-      artık sayfayı değil yalnız iki analiz sekmesini kesiyor — eski hâli merge
-      sonrası webhook geçmişini de gizlerdi, oysa o LLM'siz okunabilir.
+  İki bilinçli davranış değişikliği: Canlı Analiz'in iç sekmeleri üst düzeye
+  çıktı (bir tık azaldı, "Canlı Analiz" adı arayüzden kalktı), ve LLM guard'ı
+  artık sayfayı değil yalnız iki analiz sekmesini kesiyor — eski hâli merge
+  sonrası webhook geçmişini de gizlerdi, oysa o LLM'siz okunabilir.
 - [x] Streamlit native `pages/` yapısı; string eşlemeli router'ı sil
 
-      `st.navigation` **değil** `pages/` dizini seçildi. Streamlit 1.41.1'in
-      `AppTest`'i `st.navigation`/`st.Page` ile uyumsuz olduğunu kendi
-      docstring'inde söylüyor (`testing/v1/app_test.py:129`) ve sebebi yapısal:
-      `st.Page` URL yolunu hash'liyor, `AppTest.switch_page` mutlak dosya yolunu.
-      `st.navigation` ile dört sayfanın üçü test edilemez olurdu.
+  `st.navigation` **değil** `pages/` dizini seçildi. Streamlit 1.41.1'in
+  `AppTest`'i `st.navigation`/`st.Page` ile uyumsuz olduğunu kendi
+  docstring'inde söylüyor (`testing/v1/app_test.py:129`) ve sebebi yapısal:
+  `st.Page` URL yolunu hash'liyor, `AppTest.switch_page` mutlak dosya yolunu.
+  `st.navigation` ile dört sayfanın üçü test edilemez olurdu.
 
-      Yerleşik `pages/` navigasyonu kapalı, `shell.render_nav()` dört
-      `st.page_link` çiziyor. MPA-v1 giriş dosyasını her zaman listenin başına
-      koyduğu için aksi hâlde sidebar'da "app" yazan beşinci bir madde çıkardı;
-      ayrıca bu sayede `bootstrap()` wizard yolunda `st.stop()`'u nav'dan önce
-      çağırabiliyor ve sidebar eskisi gibi bomboş kalıyor. Bedeli
-      `KNOWN-DEBT.md`'de kayıtlı: `st.page_link`'i yalnız kaynak okuyan bir test
-      koruyor.
+  Yerleşik `pages/` navigasyonu kapalı, `shell.render_nav()` dört
+  `st.page_link` çiziyor. MPA-v1 giriş dosyasını her zaman listenin başına
+  koyduğu için aksi hâlde sidebar'da "app" yazan beşinci bir madde çıkardı;
+  ayrıca bu sayede `bootstrap()` wizard yolunda `st.stop()`'u nav'dan önce
+  çağırabiliyor ve sidebar eskisi gibi bomboş kalıyor. Bedeli
+  `KNOWN-DEBT.md`'de kayıtlı: `st.page_link`'i yalnız kaynak okuyan bir test
+  koruyor.
 - [~] 110 satırlık gömülü CSS → `.streamlit/config.toml` teması
 
-      **Bu madde yazıldığı gibi tutulamadı; kabul edilmiş sapma.** Streamlit
-      1.41.1'de `[theme]` bölümü tam **altı** seçenek sunuyor (`base`,
-      `primaryColor`, `backgroundColor`, `secondaryBackgroundColor`, `textColor`,
-      `font` — `config.py:958`). Gömülü bloğun **21 kuralının 0'ı** bunlarla
-      ifade edilebiliyor: beşi eleman gizliyor, on üçü geometri/tipografi ölçeği,
-      üçü element-başına alfa metin rengi ve `textColor` global. `borderColor`,
-      `baseRadius`, `headingFont` gibi seçenekler bu sürümde **yok**.
+  **Bu madde yazıldığı gibi tutulamadı; kabul edilmiş sapma.** Streamlit
+  1.41.1'de `[theme]` bölümü tam **altı** seçenek sunuyor (`base`,
+  `primaryColor`, `backgroundColor`, `secondaryBackgroundColor`, `textColor`,
+  `font` — `config.py:958`). Gömülü bloğun **21 kuralının 0'ı** bunlarla
+  ifade edilebiliyor: beşi eleman gizliyor, on üçü geometri/tipografi ölçeği,
+  üçü element-başına alfa metin rengi ve `textColor` global. `borderColor`,
+  `baseRadius`, `headingFont` gibi seçenekler bu sürümde **yok**.
 
-      Yapılan: CSS `ui/theme.py::inject_css()`'e taşındı — import anındaki yan
-      etki açık bir çağrıya döndü, ki `st.set_page_config`'in ilk çağrı olma
-      zorunluluğu bunu gerektiriyordu. `config.toml`'a giren tek tema ayarı
-      `base = "dark"`: blok baştan sona `rgba(255,255,255,a)` bindirmesi, yani
-      koyu bir zemin varsayıyordu ama bunu hiçbir yerde sabitlememişti — teması
-      açık çözülen kullanıcı beyaz üstüne beyaz görüyordu.
+  Yapılan: CSS `ui/theme.py::inject_css()`'e taşındı — import anındaki yan
+  etki açık bir çağrıya döndü, ki `st.set_page_config`'in ilk çağrı olma
+  zorunluluğu bunu gerektiriyordu. `config.toml`'a giren tek tema ayarı
+  `base = "dark"`: blok baştan sona `rgba(255,255,255,a)` bindirmesi, yani
+  koyu bir zemin varsayıyordu ama bunu hiçbir yerde sabitlememişti — teması
+  açık çözülen kullanıcı beyaz üstüne beyaz görüyordu.
 
-      Kalan iş: kuralların gerçekten temaya çevrilmesi bir tasarım işi, sürüm
-      yükseltmesi de gerektirebilir. ~~Sahipli bir faza bağlanmadı.~~
-      **Sahibi (2026-10-10, 6D-6b): Faz 7'nin temizlik kuyruğu**, tetikleyici
-      "Faz 7 başladığında" — `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6b borç
-      tablosundaki gömülü CSS satırı.
+  Kalan iş: kuralların gerçekten temaya çevrilmesi bir tasarım işi, sürüm
+  yükseltmesi de gerektirebilir. ~~Sahipli bir faza bağlanmadı.~~
+  **Sahibi (2026-10-10, 6D-6b): Faz 7'nin temizlik kuyruğu**, tetikleyici
+  "Faz 7 başladığında" — `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6b borç
+  tablosundaki gömülü CSS satırı. **2026-12-25: v1.1** (karar 2a).
 - [x] **Faz 5C** — `locales/{tr,en}.json`, `t()`, sidebar'da dil seçici
 
-      Ölçüm 5B öncesine aitti ve yenilendi: `ui/` altındaki sekiz dosyada
-      **227 çağrı yeri / 207 farklı dize** (288 rakamı `dashboard.py`
-      dönemindendi). 251 anahtar, iki locale'de de aynı küme.
+  Ölçüm 5B öncesine aitti ve yenilendi: `ui/` altındaki sekiz dosyada
+  **227 çağrı yeri / 207 farklı dize** (288 rakamı `dashboard.py`
+  dönemindendi). 251 anahtar, iki locale'de de aynı küme.
 
-      `ui/i18n.py` streamlit import etmiyor: aktif dil bir modül global'i,
-      `bootstrap()` her koşuda `session_state`'ten set ediyor. Bedeli budur ki
-      locale sözleşmesinin 40+ testi `AppTest` maliyeti olmadan koşuyor;
-      çok oturumlu yarış `KNOWN-DEBT.md`'de.
+  `ui/i18n.py` streamlit import etmiyor: aktif dil bir modül global'i,
+  `bootstrap()` her koşuda `session_state`'ten set ediyor. Bedeli budur ki
+  locale sözleşmesinin 40+ testi `AppTest` maliyeti olmadan koşuyor;
+  çok oturumlu yarış `KNOWN-DEBT.md`'de.
 
-      5A'nın açık bıraktığı fallback sorusu kapandı: bir locale'de eksik
-      anahtar kaynak dile düşüyor + uyarı, her ikisinde de eksik anahtar
-      `UnknownMessageKey` fırlatıyor. Birinci yol sevk edilen üründe
-      erişilemez, çünkü `test_locale_key_sets_match` iki dosyanın anlaşmasını
-      zorunlu kılıyor — yani fallback bir mazeret değil güvenlik ağı.
+  5A'nın açık bıraktığı fallback sorusu kapandı: bir locale'de eksik
+  anahtar kaynak dile düşüyor + uyarı, her ikisinde de eksik anahtar
+  `UnknownMessageKey` fırlatıyor. Birinci yol sevk edilen üründe
+  erişilemez, çünkü `test_locale_key_sets_match` iki dosyanın anlaşmasını
+  zorunlu kılıyor — yani fallback bir mazeret değil güvenlik ağı.
 
-      **Katman 2 çözüldü:** DataFrame kolonları artık İngilizce ve sabit;
-      etiket `column_config` ve `labels=` ile render anında veriliyor. Önceden
-      kolon adı etiketin kendisiydi (`px.bar(x="Risk Skoru")`), yani dil
-      değiştirmek veri çerçevesini değiştirmek demekti. Ölçüm: streamlit
-      1.41.1 `column_config`'i DataFrame'e karşı **hiç doğrulamıyor**, yanlış
-      anahtar sessizce ham kolon adını başlık bırakıyor — bu yüzden her
-      sayfadaki her tablo için anahtarların gerçek kolon olduğunu doğrulayan
-      bir test var.
+  **Katman 2 çözüldü:** DataFrame kolonları artık İngilizce ve sabit;
+  etiket `column_config` ve `labels=` ile render anında veriliyor. Önceden
+  kolon adı etiketin kendisiydi (`px.bar(x="Risk Skoru")`), yani dil
+  değiştirmek veri çerçevesini değiştirmek demekti. Ölçüm: streamlit
+  1.41.1 `column_config`'i DataFrame'e karşı **hiç doğrulamıyor**, yanlış
+  anahtar sessizce ham kolon adını başlık bırakıyor — bu yüzden her
+  sayfadaki her tablo için anahtarların gerçek kolon olduğunu doğrulayan
+  bir test var.
 
-      **Beyan edilmiş metin değişikliği:** risk seviyeleri Türkçe arayüzde
-      artık KRİTİK / YÜKSEK / ORTA / DÜŞÜK. Aynı ekranda pattern önemleri
-      zaten öyleydi. Değer katmanı (`core/scoring.py`, `BlindSpotReport`,
-      API yanıtları, `tests/data/`, `RISK_COLORS` anahtarları) İngilizce
-      kaldı; çeviri yalnız render anında. Renk haritası İngilizce
-      anahtarlardan **türetiliyor**, tersi değil.
+  **Beyan edilmiş metin değişikliği:** risk seviyeleri Türkçe arayüzde
+  artık KRİTİK / YÜKSEK / ORTA / DÜŞÜK. Aynı ekranda pattern önemleri
+  zaten öyleydi. Değer katmanı (`core/scoring.py`, `BlindSpotReport`,
+  API yanıtları, `tests/data/`, `RISK_COLORS` anahtarları) İngilizce
+  kaldı; çeviri yalnız render anında. Renk haritası İngilizce
+  anahtarlardan **türetiliyor**, tersi değil.
 
-      **İkinci beyan edilmiş değişiklik:** kör nokta cümlesi ve Önerilen
-      Aksiyonlar satırı "Canlı Analiz sayfasından" diyordu — 5B o sayfa adını
-      kaldırmıştı, yani cümle var olmayan bir sayfaya yönlendiriyordu.
-      "Analiz sayfasından" oldu, kendi commit'inde.
+  **İkinci beyan edilmiş değişiklik:** kör nokta cümlesi ve Önerilen
+  Aksiyonlar satırı "Canlı Analiz sayfasından" diyordu — 5B o sayfa adını
+  kaldırmıştı, yani cümle var olmayan bir sayfaya yönlendiriyordu.
+  "Analiz sayfasından" oldu, kendi commit'inde.
 
-      Taşıma üç kusur ortaya çıkardı, ikisi i18n olmadan görünmezdi:
-      `"Demo" in mode`, `analysis_type == "Bug Key ile"` (İngilizce arayüzde
-      tekli analizi sessizce bozardı) ve ölü `col.rank` anahtarı. Kalıp hatası
-      `KNOWN-DEBT.md`'de kayıtlı — bu depoda üçüncü kez.
+  Taşıma üç kusur ortaya çıkardı, ikisi i18n olmadan görünmezdi:
+  `"Demo" in mode`, `analysis_type == "Bug Key ile"` (İngilizce arayüzde
+  tekli analizi sessizce bozardı) ve ölü `col.rank` anahtarı. Kalıp hatası
+  `KNOWN-DEBT.md`'de kayıtlı — bu depoda üçüncü kez.
 
-      `pattern_detector` de 5A muamelesi gördü (`code` + `params`,
-      `PatternResponse` + `response_model=`). `component_classifier`
-      **bilinçli olarak** görmedi: anahtarları Jira bileşen adlarıyla eşleşmek
-      zorunda, listelerdeki Türkçe bug metnine karşı arama anahtarı, ve tek
-      çıktısı `"Genel"` bir modül **adı** — cümle değil. Gerekçe commit
-      mesajında ve `KNOWN-DEBT.md`'de.
+  `pattern_detector` de 5A muamelesi gördü (`code` + `params`,
+  `PatternResponse` + `response_model=`). `component_classifier`
+  **bilinçli olarak** görmedi: anahtarları Jira bileşen adlarıyla eşleşmek
+  zorunda, listelerdeki Türkçe bug metnine karşı arama anahtarı, ve tek
+  çıktısı `"Genel"` bir modül **adı** — cümle değil. Gerekçe commit
+  mesajında ve `KNOWN-DEBT.md`'de.
 
-      363 → 440 test.
-- [ ] Renk sadece risk seviyesini kodlasın → 5B kapsamına alınmadı
+  363 → 440 test.
+- [x] Renk sadece risk seviyesini kodlasın → 5B kapsamına alınmadı
       *(6E taraması, 2026-11-10: açık. Yapıldığına dair kanıt yok ~~ve sahibi
       yok; Faz 7 mi, v1.1 mi, kullanıcı kararı bekliyor~~. Sahibi **Faz 7**
-      (kullanıcı kararı, 2026-11-10).)*
+      (kullanıcı kararı, 2026-11-10). Kapandı: Faz 7a, `e1cbaf5`,
+      2026-12-25.)*
 - [x] `data/sample_bugs_en.json` (İngilizce demo için)
 
-      Brifing "demo veri tamamen İngilizce" diyordu; ölçüm tersini gösterdi —
-      20 bug'ın 20'sinin `summary`/`description`'ı **Türkçe**, İngilizce olan
-      yalnız `component`/`priority`/`status` enum'ları. Yani bu bir çeviri
-      işiydi, kopya değil.
+  Brifing "demo veri tamamen İngilizce" diyordu; ölçüm tersini gösterdi —
+  20 bug'ın 20'sinin `summary`/`description`'ı **Türkçe**, İngilizce olan
+  yalnız `component`/`priority`/`status` enum'ları. Yani bu bir çeviri
+  işiydi, kopya değil.
 
-      Sadece prose çevrildi (`summary`, `description`, `assignee`, `reporter`);
-      `key`, `created`, `updated`, `priority`, `status`, `component`,
-      `resolution`, `labels` kaynak dict'ten kopyalandı. Denklik testi bunu
-      türeterek doğruluyor: yedi skorlama alanı bug bug eşit, dört prose alanı
-      gerçekten değişmiş, `calculate_module_stats` + `calculate_risk_score`
-      bit bit aynı, **ve** ikisi de `tests/data/scores-aff55c6-now2026-04-01.json`
-      ile hâlâ uyuşuyor. Snapshot yalnız okunuyor.
+  Sadece prose çevrildi (`summary`, `description`, `assignee`, `reporter`);
+  `key`, `created`, `updated`, `priority`, `status`, `component`,
+  `resolution`, `labels` kaynak dict'ten kopyalandı. Denklik testi bunu
+  türeterek doğruluyor: yedi skorlama alanı bug bug eşit, dört prose alanı
+  gerçekten değişmiş, `calculate_module_stats` + `calculate_risk_score`
+  bit bit aynı, **ve** ikisi de `tests/data/scores-aff55c6-now2026-04-01.json`
+  ile hâlâ uyuşuyor. Snapshot yalnız okunuyor.
 
-      Hangi dosyanın yükleneceği `config.LANGUAGE`'ten, canlı oturum dilinden
-      değil: canlı dile bağlamak her geçişte servis cache'ini temizlemek, yani
-      ChromaDB'ye yeniden indekslemek demekti — Faz 4(a)'nın kaldırdığı sessiz
-      yan etkinin yeni tetikleyicisi. Demo veri bir sonraki açık
-      senkronizasyonda ya da açılışta değişiyor.
+  Hangi dosyanın yükleneceği `config.LANGUAGE`'ten, canlı oturum dilinden
+  değil: canlı dile bağlamak her geçişte servis cache'ini temizlemek, yani
+  ChromaDB'ye yeniden indekslemek demekti — Faz 4(a)'nın kaldırdığı sessiz
+  yan etkinin yeni tetikleyicisi. Demo veri bir sonraki açık
+  senkronizasyonda ya da açılışta değişiyor.
 
-      **Düzeltme (5C sonrası):** bu vaadin senkronizasyon yarısı kapanışta
-      **çalışmıyordu**. Seçici `.env`'e `config.set_env_value` ile yazıyordu; o
-      çağrı dosyayı ve `os.environ`'ı güncelliyor ama `config.LANGUAGE` modül
-      global'ini bırakıyor. `LANGUAGE`'ı yazan tek yer `reload()`, seçici onun
-      yolunda değil, `init()` de `_initialized` bayrağıyla korunduğu için asla
-      yetişmiyor. Sonuç: `LANGUAGE` sürecin açıldığı değerde donuyor ve
-      `sample_bugs_file()` o donmuş değeri okuyor.
+  **Düzeltme (5C sonrası):** bu vaadin senkronizasyon yarısı kapanışta
+  **çalışmıyordu**. Seçici `.env`'e `config.set_env_value` ile yazıyordu; o
+  çağrı dosyayı ve `os.environ`'ı güncelliyor ama `config.LANGUAGE` modül
+  global'ini bırakıyor. `LANGUAGE`'ı yazan tek yer `reload()`, seçici onun
+  yolunda değil, `init()` de `_initialized` bayrağıyla korunduğu için asla
+  yetişmiyor. Sonuç: `LANGUAGE` sürecin açıldığı değerde donuyor ve
+  `sample_bugs_file()` o donmuş değeri okuyor.
 
-      Bu bir EN→TR hatası değildi. Ölçüm iki yönde de aynı sonucu verdi:
-      **seçicinin veri seçimine katkısı sıfırdı.** Sürecin açıldığı dile geçmek
-      çalışıyormuş gibi görünüyor (`LANGUAGE` zaten o değerde), o dilden çıkmak
-      hiçbir zaman çalışmıyor. "Çalışan" durum tesadüftü. Kaza onarım yolu da
-      vardı: Ayarlar'da herhangi bir kayıt `save_multiple_env` → `reload()`
-      üzerinden global'i sessizce düzeltiyor, bu da hatayı "bazen oluyor" gibi
-      gösteriyordu.
+  Bu bir EN→TR hatası değildi. Ölçüm iki yönde de aynı sonucu verdi:
+  **seçicinin veri seçimine katkısı sıfırdı.** Sürecin açıldığı dile geçmek
+  çalışıyormuş gibi görünüyor (`LANGUAGE` zaten o değerde), o dilden çıkmak
+  hiçbir zaman çalışmıyor. "Çalışan" durum tesadüftü. Kaza onarım yolu da
+  vardı: Ayarlar'da herhangi bir kayıt `save_multiple_env` → `reload()`
+  üzerinden global'i sessizce düzeltiyor, bu da hatayı "bazen oluyor" gibi
+  gösteriyordu.
 
-      `config.persist_language()` eklendi — `ensure_api_key()` ile aynı şekil:
-      dosyayı yaz, sahibi olduğun tek global'i güncelle. `reload()` değil; o on
-      yedi ayarı diskten yeniden okur ve bir sunum kontrolünün Jira kimlik
-      bilgilerini yeniden okumakta işi yok. LLM sağlayıcısı düşmüyor: `_llm`'i
-      düşüren tek şey `reset_llm()` ve bu yolda değil. Faz 4(a) kararı da
-      korunuyor — seçici hâlâ hiçbir şey indekslemiyor, servis cache'ini hâlâ
-      temizlemiyor; yeniden indeksleme yalnız kullanıcının açık senkronizasyon
-      tıklamasında oluyor.
+  `config.persist_language()` eklendi — `ensure_api_key()` ile aynı şekil:
+  dosyayı yaz, sahibi olduğun tek global'i güncelle. `reload()` değil; o on
+  yedi ayarı diskten yeniden okur ve bir sunum kontrolünün Jira kimlik
+  bilgilerini yeniden okumakta işi yok. LLM sağlayıcısı düşmüyor: `_llm`'i
+  düşüren tek şey `reset_llm()` ve bu yolda değil. Faz 4(a) kararı da
+  korunuyor — seçici hâlâ hiçbir şey indekslemiyor, servis cache'ini hâlâ
+  temizlemiyor; yeniden indeksleme yalnız kullanıcının açık senkronizasyon
+  tıklamasında oluyor.
 
-      Ölçüldü: düzeltmeden sonra **senkronizasyon tek başına yetiyor**, yeniden
-      açılış gerekmiyor. Seçiciye ayrıca yönlendirici bir `help` metni eklendi
-      (moda göre iki cümle); daha önce hiç yoktu, yani vaat hiçbir kullanıcı
-      yüzeyinde yazılı değildi. 440 → 445 test.
+  Ölçüldü: düzeltmeden sonra **senkronizasyon tek başına yetiyor**, yeniden
+  açılış gerekmiyor. Seçiciye ayrıca yönlendirici bir `help` metni eklendi
+  (moda göre iki cümle); daha önce hiç yoktu, yani vaat hiçbir kullanıcı
+  yüzeyinde yazılı değildi. 440 → 445 test.
 - [x] N+1 API çağrısı ve her render'daki `config.reload()` düzeltmesi —
       **ölçüldü (6E taraması, 2026-11-10)**, kaynak taramasıyla. `config.reload()`
       `src/` altında yalnız iki yerde çağrılıyor: `ui/service.py:45`
@@ -569,10 +570,10 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
       `config.init()` `ui/shell.py:35`'te bir kez çağrılıyor ve
       `_initialized` ile korunuyor (`config.py:788–790`).
 
-      Faz 5B notu: **ölçülmedi**, muhtemelen bayat. `config.init()`
-      `_initialized` bayrağıyla korunuyor (`config.py:295-319`) ve `reload()`
-      yalnız `save_multiple_env` içinde çağrılıyor. Kapatmadan önce ayrı bir
-      ölçüm gerekiyor.
+  Faz 5B notu: **ölçülmedi**, muhtemelen bayat. `config.init()`
+  `_initialized` bayrağıyla korunuyor (`config.py:295-319`) ve `reload()`
+  yalnız `save_multiple_env` içinde çağrılıyor. Kapatmadan önce ayrı bir
+  ölçüm gerekiyor.
 
 ### Faz 6 — Güven katmanı (yarım gün)
 - [x] **Faz 6A — `.env` tekilleştirme ve yapılandırma bütünlüğü.**
@@ -598,102 +599,102 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
       gruplama, ve bir bekçi: `tests/test_dependabot_config.py`. Kutu 6D-4c'ye
       kadar işaretlenmemişti; kaydın kendisi bayattı.
 
-      > **6D-4 güncellemesi.** Ertelenen dört bump kapandı: **6D-4a** streamlit
-      > 1.41.1 → 1.63.0 (45 advisory kaydından 40'ı kapandı, `pillow<12` tavanı
-      > kalktı), **6D-4b** chromadb 0.5.23 → 0.6.3 (1.x'e DEĞİL — düzeltmesi
-      > olmayan bir CRITICAL yüzünden; `ignore` girdisi silinmedi, `>=1.0.0`'a
-      > daraltıldı), **6D-4c** openai 1.58.1 → 3.13.0 ve groq 0.13.0 → 1.7.0.
-      >
-      > 6D-4c üç şey ölçtü. (1) `tests/test_llm_sdk_contract.py` — bugüne kadar
-      > `llm_provider.py` ile kurulu SDK arasındaki sözleşmeyi tutan hiçbir şey
-      > yoktu; `test_llm_provider.py` SDK'yı bilerek sahteliyor ve sahte istemcisi
-      > `**kwargs` aldığı için kalkmış bir parametreyi de kabul ederdi. (2)
-      > httpx2 uyarısı kapandı — openai 3.x `httpx2` istiyor, `starlette` onu
-      > tercih ediyor, ve CI'ın uyarı özeti ilk kez **boş**. (3) İki major da
-      > çağrı yüzeyini kırmadı, yani `src/` değişmedi — bu bir tahmin değil,
-      > wheel'ler statik okunarak önce ölçüldü, sonra runtime'da iki kez
-      > doğrulandı.
-      >
-      > **Ertelenen tek şey `anyio`** (`requirements-dev.txt`, bump PR'ı tasarım
-      > gereği kırmızı) ve **chromadb 1.x**. İkisinin de tetikleyicisi
-      > `KNOWN-DEBT.md`'de. Yapısal yarı — fastapi'nin `dev` extra'sına geçmesi,
-      > `tests.yml`'in webhook dosyasını kurması, −8 paket — **6D-5**.
-      >
-      > *6D-4d notu (2026-10-07):* `anyio` artık ertelenmiyor. Pin #44'te
-      > kalktı (tetikleyicisi starlette 1.7.0 ile ateşlendi), #25'i Dependabot
-      > kendisi kapattı, `dependabot.yml`'deki dışlaması #45'te silindi.
-      > Ertelenen tek şey chromadb 1.x.
-      >
-      > *6D-4d-3 notu (2026-10-07):* chromadb 1.x ertelemesinin gerekçesini
-      > artık haftalık bir iş akışı tutuyor (`chromadb-1x-watch.yml`):
-      > pozitif kontrollü iki tarama; tek yeşil durum "erteleme haklı", 45829
-      > hedefte raporlanmayı bıraktığında kırmızı "iş var", bozuk bir tarama
-      > kendi başlığıyla kırmızı. Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-4d-3 eki".
-      >
-      > *6D-5 kararı (kullanıcı, 2026-10-10; depoya 2026-10-11):* chromadb
-      > 1.x geçişi — **6D-5** — **v1.1'e** taşındı. v1.0 chromadb 0.6.3 ile
-      > çıkar; düzeltmesiz üç açığı (CVE-2026-45830, CVE-2026-45833,
-      > CVE-2026-45831) v1.0 sürüm notlarında, bu depoda erişilemez oluşlarının
-      > gerekçesiyle açıkça yazılır — o iş Faz 7'nin (aşağıda). Haftalık
-      > izleyici 1.x için uyarmaya devam eder. Kod ve testlerdeki "6D-5" adları
-      > değişmez: 6D-5 bir faz olarak sürüyor, yalnız sürümü değişti. Ayrıntı:
-      > `KNOWN-DEBT.md`, chromadb bölümü.
-      >
-      > *6D-4e notu (2026-10-10):* `llm_provider.py` 429'u artık hata metninden
-      > değil SDK'nın `RateLimitError` tipinden tanıyor; ölçülen iki yanlış
-      > pozitif (429. karakterde bozuk JSON, metninde 429 geçen bir 500) ve
-      > Groq/OpenAI metin asimetrisi kalktı. 6D-4c'nin kontrat testi bir uçtan
-      > uca 429 testi kazandı (gerçek istemci, sahte taşıma). Lint bakiyesi
-      > 24 → 22; kalan 22'nin sahibi Faz 7'nin temizlik kuyruğu. Ayrıntı:
-      > `KNOWN-DEBT.md`, "Faz 6D-4e eki".
-      >
-      > *6D-6 notu (2026-10-10):* pandas 3.0.6 (#40) ve plotly 7.1.0 (#41)
-      > kendi PR'larımızla gelecek, sırayla 6D-6b plotly, 6D-6c pandas. Önce
-      > 6D-6a: `tests/test_dashboard_values.py` beş grafiğin ve beş tablonun
-      > içindeki değerleri sabitliyor — bugüne kadar hiçbir test bir değer
-      > okumuyordu. Sahte servis, elle türetilmiş beklentiler, Plotly ≥ 6'nın
-      > `bdata` dizilerini standart kütüphaneyle çözen bir okuyucu. 655 → 679.
-      > Dört ortamda (main, yalnız pandas 3, yalnız plotly 7, ikisi) yeşil.
-      > Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-6 eki".
-      >
-      > *6D-6b notu (2026-10-10):* plotly 5.24.1 → 7.1.0. Tarayıcı kontrolü
-      > main'de iki çizim kusuru gösterdi (açık/kapalı çubuklar yığılmak yerine
-      > yan yana, risk haritası çubukları satırın dörtte biri); nedeni Plotly
-      > 5'in her bar izine koyduğu `offsetgroup` ve streamlit'in paketlediği
-      > plotly.js 4.1.1 — bump düzeltiyor, yeni test Plotly 5'te kırmızı.
-      > Kapsam genişletmesi (kullanıcı kararı): Pattern Tespiti'nin modül,
-      > öncelik ve anahtar kelime beraberlikleri artık bir kurala göre
-      > çözülüyor, süreç başına hash sırasına göre değil. 679 → 684. Ayrıntı:
-      > `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6b bölümü.
-      >
-      > *6D-6c notu (2026-10-10):* pandas 2.2.3 → 3.0.6; kod değişmedi, test
-      > sayısı 684'te kaldı. Ölçü 6D-6a'nın değer testi: iki taze ortamda
-      > (main ve dal) 683 + 1, uyarı özeti yok, değer testi 26/26; Windows
-      > freeze 136 → 135 (`−pytz`), kapı 138 → 137 taranan, 3 kayıt. Tarayıcı
-      > kontrolünde on üç maddenin hepsi aynı. 6D-6 bu PR'la tamamlanıyor;
-      > 6D-3b'nin tetikleyicisi ("6D-6 tamamlandıktan sonra") merge'le
-      > ateşlenir. Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6c bölümü.
-      >
-      > *6D-3b notu (2026-10-15):* CI'ın dolaylı paketleri artık bir kısıt
-      > dosyasında: `.github/constraints/ci-linux-py311.txt`, uv 0.12.19 ile
-      > üretiliyor, elle düzenlenmiyor (6D-3b-2a, #58). İki iş akışı onunla
-      > kuruyor ve `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki
-      > yönde eşit olduğunu denetliyor (6D-3b-2b). Önce ölçüldü (6D-3b-1,
-      > taslak PR #56): uv'nin çıktısı CI'ın kendi freeze'ine ad ve sürümce
-      > eşitti, 26.04'ün kümesi 24.04'ünkiyle aynıydı; CI 24.04'te kalıyor
-      > (kullanıcı kararı, 2026-10-12). Tazeleme her sürümden önce ve
-      > ihtiyaçta; süreç `CONTRIBUTING.md`'de, "Bağımlılık kısıtları".
-      > Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-3b eki".
-      >
-      > *6D-3b-2c (denetleyici kararı, 2026-10-15):* kısıt dosyasının
-      > başlığına `CONTRIBUTING.md` işareti (üreteç değişikliği + bayraksız
-      > yeniden üretim) ve `pr-risk-analysis.yml`'deki bayat "no Dependabot
-      > pull request has ever existed" yorumu —
-      > ~~ayrı PR, 2b'den sonra, #59'dan önce.~~
-      > **Yapıldı (2026-10-15, 6D-3b-2c):** ayrı PR'da, 2b'nin merge'ünden
-      > (#60) sonra ve #59'dan önce. Bu not öteki notlar gibi boş bir `>`
-      > satırıyla ayrıldı ve sarıldı. Bu bölüm GitHub'da kod bloğu olarak
-      > görünüyor; ayrım paragraf değil satır ayrımıdır.
+  > **6D-4 güncellemesi.** Ertelenen dört bump kapandı: **6D-4a** streamlit
+  > 1.41.1 → 1.63.0 (45 advisory kaydından 40'ı kapandı, `pillow<12` tavanı
+  > kalktı), **6D-4b** chromadb 0.5.23 → 0.6.3 (1.x'e DEĞİL — düzeltmesi
+  > olmayan bir CRITICAL yüzünden; `ignore` girdisi silinmedi, `>=1.0.0`'a
+  > daraltıldı), **6D-4c** openai 1.58.1 → 3.13.0 ve groq 0.13.0 → 1.7.0.
+  >
+  > 6D-4c üç şey ölçtü. (1) `tests/test_llm_sdk_contract.py` — bugüne kadar
+  > `llm_provider.py` ile kurulu SDK arasındaki sözleşmeyi tutan hiçbir şey
+  > yoktu; `test_llm_provider.py` SDK'yı bilerek sahteliyor ve sahte istemcisi
+  > `**kwargs` aldığı için kalkmış bir parametreyi de kabul ederdi. (2)
+  > httpx2 uyarısı kapandı — openai 3.x `httpx2` istiyor, `starlette` onu
+  > tercih ediyor, ve CI'ın uyarı özeti ilk kez **boş**. (3) İki major da
+  > çağrı yüzeyini kırmadı, yani `src/` değişmedi — bu bir tahmin değil,
+  > wheel'ler statik okunarak önce ölçüldü, sonra runtime'da iki kez
+  > doğrulandı.
+  >
+  > **Ertelenen tek şey `anyio`** (`requirements-dev.txt`, bump PR'ı tasarım
+  > gereği kırmızı) ve **chromadb 1.x**. İkisinin de tetikleyicisi
+  > `KNOWN-DEBT.md`'de. Yapısal yarı — fastapi'nin `dev` extra'sına geçmesi,
+  > `tests.yml`'in webhook dosyasını kurması, −8 paket — **6D-5**.
+  >
+  > *6D-4d notu (2026-10-07):* `anyio` artık ertelenmiyor. Pin #44'te
+  > kalktı (tetikleyicisi starlette 1.7.0 ile ateşlendi), #25'i Dependabot
+  > kendisi kapattı, `dependabot.yml`'deki dışlaması #45'te silindi.
+  > Ertelenen tek şey chromadb 1.x.
+  >
+  > *6D-4d-3 notu (2026-10-07):* chromadb 1.x ertelemesinin gerekçesini
+  > artık haftalık bir iş akışı tutuyor (`chromadb-1x-watch.yml`):
+  > pozitif kontrollü iki tarama; tek yeşil durum "erteleme haklı", 45829
+  > hedefte raporlanmayı bıraktığında kırmızı "iş var", bozuk bir tarama
+  > kendi başlığıyla kırmızı. Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-4d-3 eki".
+  >
+  > *6D-5 kararı (kullanıcı, 2026-10-10; depoya 2026-10-11):* chromadb
+  > 1.x geçişi — **6D-5** — **v1.1'e** taşındı. v1.0 chromadb 0.6.3 ile
+  > çıkar; düzeltmesiz üç açığı (CVE-2026-45830, CVE-2026-45833,
+  > CVE-2026-45831) v1.0 sürüm notlarında, bu depoda erişilemez oluşlarının
+  > gerekçesiyle açıkça yazılır — o iş Faz 7'nin (aşağıda). Haftalık
+  > izleyici 1.x için uyarmaya devam eder. Kod ve testlerdeki "6D-5" adları
+  > değişmez: 6D-5 bir faz olarak sürüyor, yalnız sürümü değişti. Ayrıntı:
+  > `KNOWN-DEBT.md`, chromadb bölümü.
+  >
+  > *6D-4e notu (2026-10-10):* `llm_provider.py` 429'u artık hata metninden
+  > değil SDK'nın `RateLimitError` tipinden tanıyor; ölçülen iki yanlış
+  > pozitif (429. karakterde bozuk JSON, metninde 429 geçen bir 500) ve
+  > Groq/OpenAI metin asimetrisi kalktı. 6D-4c'nin kontrat testi bir uçtan
+  > uca 429 testi kazandı (gerçek istemci, sahte taşıma). Lint bakiyesi
+  > 24 → 22; kalan 22'nin sahibi Faz 7'nin temizlik kuyruğu. Ayrıntı:
+  > `KNOWN-DEBT.md`, "Faz 6D-4e eki".
+  >
+  > *6D-6 notu (2026-10-10):* pandas 3.0.6 (#40) ve plotly 7.1.0 (#41)
+  > kendi PR'larımızla gelecek, sırayla 6D-6b plotly, 6D-6c pandas. Önce
+  > 6D-6a: `tests/test_dashboard_values.py` beş grafiğin ve beş tablonun
+  > içindeki değerleri sabitliyor — bugüne kadar hiçbir test bir değer
+  > okumuyordu. Sahte servis, elle türetilmiş beklentiler, Plotly ≥ 6'nın
+  > `bdata` dizilerini standart kütüphaneyle çözen bir okuyucu. 655 → 679.
+  > Dört ortamda (main, yalnız pandas 3, yalnız plotly 7, ikisi) yeşil.
+  > Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-6 eki".
+  >
+  > *6D-6b notu (2026-10-10):* plotly 5.24.1 → 7.1.0. Tarayıcı kontrolü
+  > main'de iki çizim kusuru gösterdi (açık/kapalı çubuklar yığılmak yerine
+  > yan yana, risk haritası çubukları satırın dörtte biri); nedeni Plotly
+  > 5'in her bar izine koyduğu `offsetgroup` ve streamlit'in paketlediği
+  > plotly.js 4.1.1 — bump düzeltiyor, yeni test Plotly 5'te kırmızı.
+  > Kapsam genişletmesi (kullanıcı kararı): Pattern Tespiti'nin modül,
+  > öncelik ve anahtar kelime beraberlikleri artık bir kurala göre
+  > çözülüyor, süreç başına hash sırasına göre değil. 679 → 684. Ayrıntı:
+  > `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6b bölümü.
+  >
+  > *6D-6c notu (2026-10-10):* pandas 2.2.3 → 3.0.6; kod değişmedi, test
+  > sayısı 684'te kaldı. Ölçü 6D-6a'nın değer testi: iki taze ortamda
+  > (main ve dal) 683 + 1, uyarı özeti yok, değer testi 26/26; Windows
+  > freeze 136 → 135 (`−pytz`), kapı 138 → 137 taranan, 3 kayıt. Tarayıcı
+  > kontrolünde on üç maddenin hepsi aynı. 6D-6 bu PR'la tamamlanıyor;
+  > 6D-3b'nin tetikleyicisi ("6D-6 tamamlandıktan sonra") merge'le
+  > ateşlenir. Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-6 eki", 6D-6c bölümü.
+  >
+  > *6D-3b notu (2026-10-15):* CI'ın dolaylı paketleri artık bir kısıt
+  > dosyasında: `.github/constraints/ci-linux-py311.txt`, uv 0.12.19 ile
+  > üretiliyor, elle düzenlenmiyor (6D-3b-2a, #58). İki iş akışı onunla
+  > kuruyor ve `tests.yml` Pytest'ten sonra kurulan kümenin dosyaya iki
+  > yönde eşit olduğunu denetliyor (6D-3b-2b). Önce ölçüldü (6D-3b-1,
+  > taslak PR #56): uv'nin çıktısı CI'ın kendi freeze'ine ad ve sürümce
+  > eşitti, 26.04'ün kümesi 24.04'ünkiyle aynıydı; CI 24.04'te kalıyor
+  > (kullanıcı kararı, 2026-10-12). Tazeleme her sürümden önce ve
+  > ihtiyaçta; süreç `CONTRIBUTING.md`'de, "Bağımlılık kısıtları".
+  > Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-3b eki".
+  >
+  > *6D-3b-2c (denetleyici kararı, 2026-10-15):* kısıt dosyasının
+  > başlığına `CONTRIBUTING.md` işareti (üreteç değişikliği + bayraksız
+  > yeniden üretim) ve `pr-risk-analysis.yml`'deki bayat "no Dependabot
+  > pull request has ever existed" yorumu —
+  > ~~ayrı PR, 2b'den sonra, #59'dan önce.~~
+  > **Yapıldı (2026-10-15, 6D-3b-2c):** ayrı PR'da, 2b'nin merge'ünden
+  > (#60) sonra ve #59'dan önce. Bu not öteki notlar gibi boş bir `>`
+  > satırıyla ayrıldı ve sarıldı. Bu bölüm GitHub'da kod bloğu olarak
+  > görünüyor; ayrım paragraf değil satır ayrımıdır.
 - [x] **Faz 6D-7 — gizli bilgi ve e-posta taraması.** 6D-3b'den sonra,
       6E'den önce, ~~küçük bir PR~~ iki PR'da (kullanıcı kararı,
       2026-10-11/12; ikiye bölme K1, 2026-10-16): CI'a
@@ -701,38 +702,38 @@ bir davranışı taşımak sessiz kayıp demektir; 5C de taşınmış sayfalar �
       GitHub'ın noreply adresi olmayan bir commit'i kırmızı yapan bir
       kontrol.
 
-      Bugünkü durum, kayıt için:
-      - GitHub'da depo düzeyinde Secret Protection ve Push protection
-        2026-10-11'de açıldı.
-      - Hesapta "Keep my email addresses private" ve "Block command line
-        pushes that expose my email" açık. Ama engelleme yalnız hesapta
-        kayıtlı adresi tanıyor, ve geçmişteki commit'lerin adresi ondan
-        farklı. Asıl koruma yerel ayar: depo düzeyinde `user.email` GitHub'ın
-        noreply adresi (2026-10-12). Noreply kontrolünün CI'a girmesinin
-        nedeni bu.
-      - **Karar (kullanıcı, 2026-10-12): geçmiş yeniden yazılmaz.**
-        Geçmişteki commit'lerin bir kısmı kişisel bir e-posta adresi
-        taşıyor; kontrol yalnız bundan sonraki commit'lere uygulanır.
+  Bugünkü durum, kayıt için:
+  - GitHub'da depo düzeyinde Secret Protection ve Push protection
+    2026-10-11'de açıldı.
+  - Hesapta "Keep my email addresses private" ve "Block command line
+    pushes that expose my email" açık. Ama engelleme yalnız hesapta
+    kayıtlı adresi tanıyor, ve geçmişteki commit'lerin adresi ondan
+    farklı. Asıl koruma yerel ayar: depo düzeyinde `user.email` GitHub'ın
+    noreply adresi (2026-10-12). Noreply kontrolünün CI'a girmesinin
+    nedeni bu.
+  - **Karar (kullanıcı, 2026-10-12): geçmiş yeniden yazılmaz.**
+    Geçmişteki commit'lerin bir kısmı kişisel bir e-posta adresi
+    taşıyor; kontrol yalnız bundan sonraki commit'lere uygulanır.
 
-      **6D-7a yapıldı (2026-10-16):** e-posta kontrolü,
-      `.github/workflows/commit-checks.yml`, job "Commit e-mail check".
-      Yalnız bir PR'ın ya da `main`'e bir push'un aralığına bakar; kırmızıda
-      yalnız commit hash'i ve alan basılır, adres basılmaz. Gizli bilgi
-      taraması 6D-7b'de, ayrı bir PR'da (kullanıcı kararı, 2026-10-16).
-      Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-7a eki". PR #62.
+  **6D-7a yapıldı (2026-10-16):** e-posta kontrolü,
+  `.github/workflows/commit-checks.yml`, job "Commit e-mail check".
+  Yalnız bir PR'ın ya da `main`'e bir push'un aralığına bakar; kırmızıda
+  yalnız commit hash'i ve alan basılır, adres basılmaz. Gizli bilgi
+  taraması 6D-7b'de, ayrı bir PR'da (kullanıcı kararı, 2026-10-16).
+  Ayrıntı: `KNOWN-DEBT.md`, "Faz 6D-7a eki". PR #62.
 
-      **6D-7b yapıldı (2026-10-18):** gizli bilgi taraması, aynı iş
-      akışında job "Secret scan": aynı aralıkta gitleaks (sabit sürüm ve
-      sha256), depo kökünde `.gitleaks.toml` (varsayılan kurallar + üç
-      yanlış alarm için iki dar izin listesi), taramadan önce çalışma anı
-      pozitif kontrolü. Bulguda değer basılmaz. Ayrıntı: `KNOWN-DEBT.md`,
-      "Faz 6D-7b eki".
+  **6D-7b yapıldı (2026-10-18):** gizli bilgi taraması, aynı iş
+  akışında job "Secret scan": aynı aralıkta gitleaks (sabit sürüm ve
+  sha256), depo kökünde `.gitleaks.toml` (varsayılan kurallar + üç
+  yanlış alarm için iki dar izin listesi), taramadan önce çalışma anı
+  pozitif kontrolü. Bulguda değer basılmaz. Ayrıntı: `KNOWN-DEBT.md`,
+  "Faz 6D-7b eki".
 
-      **K6 (kullanıcı kararı, 2026-11-05):** `main` için kural seti
-      "main-koruma" 2026-11-05'te kuruldu — yalnız PR, üç zorunlu kontrol
-      ("Lint & Test", "Commit e-mail check", "Secret scan"), silme ve
-      force-push kapalı. İlk gerçek kullanım #68. Ayrıntı: `KNOWN-DEBT.md`,
-      "Faz 6D-7 eki — K6".
+  **K6 (kullanıcı kararı, 2026-11-05):** `main` için kural seti
+  "main-koruma" 2026-11-05'te kuruldu — yalnız PR, üç zorunlu kontrol
+  ("Lint & Test", "Commit e-mail check", "Secret scan"), silme ve
+  force-push kapalı. İlk gerçek kullanım #68. Ayrıntı: `KNOWN-DEBT.md`,
+  "Faz 6D-7 eki — K6".
 - [ ] `CONTRIBUTING.md`, issue şablonları
       *(6E taraması, 2026-11-10: açık. `CONTRIBUTING.md` yarısı yapıldı —
       #19, `354c12d` (2026-09-02). Issue şablonları bilerek yazılmadı; aynı
@@ -805,127 +806,127 @@ arasına girdi; sıra 6D-3b → 6D-7 → 6E → Faz 7 (kullanıcı kararı).
       2026-12-24):** aşağıdaki kuyruğun her maddesinin kaydı duruyor. chromadb
       telemetrisi 6E'de cevaplandı; öteki açık maddeler Faz 7'nin envanterinde.
 
-      Kuyruk, aynen (kaynak: kullanıcının 2026-10-06 tarihli denetleyici devir
-      belgesi; denetleyici 2026-10-11'de aktardı). Tarama her maddenin depoda
-      kaydı olup olmadığını ve sahibini belirler.
+  Kuyruk, aynen (kaynak: kullanıcının 2026-10-06 tarihli denetleyici devir
+  belgesi; denetleyici 2026-10-11'de aktardı). Tarama her maddenin depoda
+  kaydı olup olmadığını ve sahibini belirler.
 
-      *6E-1 taraması (2026-11-10).* Bir kutu "kaydı var" diye işaretlendiyse
-      maddenin kendisi bitmiş değildir; iş kayıttaki sahibinde sürer.
+  *6E-1 taraması (2026-11-10).* Bir kutu "kaydı var" diye işaretlendiyse
+  maddenin kendisi bitmiş değildir; iş kayıttaki sahibinde sürer.
 
-      - [x] `.gitattributes` — kaydı: `KNOWN-DEBT.md`, "`.gitattributes` yok"
-            satırı; sahibi **Faz 7**
-      - [x] `requirements-dev.txt`'in UTF-8 / cp1254 sorunu — kaydı:
-            `KNOWN-DEBT.md`, "`requirements-dev.txt` UTF-8 olmayan yerelde"
-            satırı; sahibi **Faz 7**
-      - [x] README'deki yerinde yükseltme adımı (CVE düzeltmesi getirmiyor) —
-            kaydı: `KNOWN-DEBT.md`, "`README.md`'nin Development adımı" satırı;
-            sahibi **Faz 7**
-      - [x] TLS mekanizmasının ayrışması (openai/httpx2 → işletim sistemi güven
-            deposu; groq/httpx → certifi) — kaydı: `KNOWN-DEBT.md`, "httpx2
-            TLS'i işletim sistemi güven deposundan doğruluyor" bölümü; sahibi
-            **Faz 7**
-      - [x] chromadb telemetrisi ("kazara kapalı" — 6E'nin b sorusuyla
-            bağlantılı) — kaydı: aşağıda, Doğrulama soruları **b**; ~~sahibi
-            **6E**~~ *2026-12-24:* 6E-3b ölçtü (0 bağlantı); açıkça kapatılması
-            **v1.1** (`KNOWN-DEBT.md`, "6E-3b+3c")
-      - [x] `module-map.json`'un genişliği (PR risk raporlarının çoğu "NOT
-            ASSESSED") — kaydı: `KNOWN-DEBT.md`, "Kapsamın iki katmanı var ve
-            boşluk ikisinde de" paragrafı ve tablo satırı. Satır kurala uygun:
-            tetikleyicisi "`module-map.json` bir daha genişletildiğinde".
-      - [x] kullanılmayan doğrudan pinler (numpy, pytest-cov) — iki ayrı kayıt:
-            - **numpy:** `src/` ve `tests/` altında import eden dosya 0
-              (2026-11-10). Kaydı yeni açıldı: `KNOWN-DEBT.md`, "Doğrudan
-              `numpy` pini — 6E-1 taraması" bölümü. Sahibi **Faz 7**
-              (temizlik). *2026-12-25:* pin kalktı (`514c756`).
-            - **pytest-cov:** kullanılmıyor değil, bilerek elle kullanılıyor.
-              Yukarıdaki Faz 3 bölümünde "Kapsam rozeti reddedildi, `pytest-cov`
-              kurulu, isteyen elle çalıştırır" kararı var. 6E keşfi 2026-11-09'da
-              onunla kapsam ölçtü.
-      - [x] `.streamlit/config.toml` yorumu (6D-6b'de: kapanmış 6D-4a işinin
-            izi olduğu bulundu — taramada "kapandı" diye işaretlenebilir) —
-            kaydı: `KNOWN-DEBT.md`, "Faz 6D-6 eki", gömülü CSS satırı; sahibi
-            **Faz 7**. Yoruma bu taramada dokunulmadı (kullanıcı kararı K-E8).
-      - [x] masaüstü özelliğinin (`requirements-desktop.txt`, keyring) gerçek
-            ortamda doğrulanması — kaydı: Faz 7, "`desktop` extra'sını bu
-            makineye kur" maddesi
-      - [x] README, CHANGELOG, v1.0.0, demo, temiz makinede "5 dakikada
-            çalıştır", KNOWN-DEBT v1.1 gözden geçirmesi (ROADMAP Faz 7'de kaydı
-            var mı) — var, hepsi Faz 7'de:
-            - "README sıfırdan"
-            - "`CHANGELOG.md` + `v1.0.0` git tag + GitHub Release"
-            - "Streamlit Cloud demo"
-            - Kalite kontrol listesindeki "Temiz bir makinede `pipx install`"
-            - v1.1 listesindeki "Faz 7'nin v1.1 değerlendirmesinden çıkacaklar"
+  - [x] `.gitattributes` — kaydı: `KNOWN-DEBT.md`, "`.gitattributes` yok"
+        satırı; sahibi **Faz 7**
+  - [x] `requirements-dev.txt`'in UTF-8 / cp1254 sorunu — kaydı:
+        `KNOWN-DEBT.md`, "`requirements-dev.txt` UTF-8 olmayan yerelde"
+        satırı; sahibi **Faz 7**
+  - [x] README'deki yerinde yükseltme adımı (CVE düzeltmesi getirmiyor) —
+        kaydı: `KNOWN-DEBT.md`, "`README.md`'nin Development adımı" satırı;
+        sahibi **Faz 7**
+  - [x] TLS mekanizmasının ayrışması (openai/httpx2 → işletim sistemi güven
+        deposu; groq/httpx → certifi) — kaydı: `KNOWN-DEBT.md`, "httpx2
+        TLS'i işletim sistemi güven deposundan doğruluyor" bölümü; sahibi
+        **Faz 7**
+  - [x] chromadb telemetrisi ("kazara kapalı" — 6E'nin b sorusuyla
+        bağlantılı) — kaydı: aşağıda, Doğrulama soruları **b**; ~~sahibi
+        **6E**~~ *2026-12-24:* 6E-3b ölçtü (0 bağlantı); açıkça kapatılması
+        **v1.1** (`KNOWN-DEBT.md`, "6E-3b+3c")
+  - [x] `module-map.json`'un genişliği (PR risk raporlarının çoğu "NOT
+        ASSESSED") — kaydı: `KNOWN-DEBT.md`, "Kapsamın iki katmanı var ve
+        boşluk ikisinde de" paragrafı ve tablo satırı. Satır kurala uygun:
+        tetikleyicisi "`module-map.json` bir daha genişletildiğinde".
+  - [x] kullanılmayan doğrudan pinler (numpy, pytest-cov) — iki ayrı kayıt:
+        - **numpy:** `src/` ve `tests/` altında import eden dosya 0
+          (2026-11-10). Kaydı yeni açıldı: `KNOWN-DEBT.md`, "Doğrudan
+          `numpy` pini — 6E-1 taraması" bölümü. Sahibi **Faz 7**
+          (temizlik). *2026-12-25:* pin kalktı (`514c756`).
+        - **pytest-cov:** kullanılmıyor değil, bilerek elle kullanılıyor.
+          Yukarıdaki Faz 3 bölümünde "Kapsam rozeti reddedildi, `pytest-cov`
+          kurulu, isteyen elle çalıştırır" kararı var. 6E keşfi 2026-11-09'da
+          onunla kapsam ölçtü.
+  - [x] `.streamlit/config.toml` yorumu (6D-6b'de: kapanmış 6D-4a işinin
+        izi olduğu bulundu — taramada "kapandı" diye işaretlenebilir) —
+        kaydı: `KNOWN-DEBT.md`, "Faz 6D-6 eki", gömülü CSS satırı; sahibi
+        **Faz 7**. Yoruma bu taramada dokunulmadı (kullanıcı kararı K-E8).
+  - [x] masaüstü özelliğinin (`requirements-desktop.txt`, keyring) gerçek
+        ortamda doğrulanması — kaydı: Faz 7, "`desktop` extra'sını bu
+        makineye kur" maddesi
+  - [x] README, CHANGELOG, v1.0.0, demo, temiz makinede "5 dakikada
+        çalıştır", KNOWN-DEBT v1.1 gözden geçirmesi (ROADMAP Faz 7'de kaydı
+        var mı) — var, hepsi Faz 7'de:
+        - "README sıfırdan"
+        - "`CHANGELOG.md` + `v1.0.0` git tag + GitHub Release"
+        - "Streamlit Cloud demo"
+        - Kalite kontrol listesindeki "Temiz bir makinede `pipx install`"
+        - v1.1 listesindeki "Faz 7'nin v1.1 değerlendirmesinden çıkacaklar"
 
-      Denetleyici sohbetinde geçen sahipsiz küçük işler (2026-10-06 → 10-11):
+  Denetleyici sohbetinde geçen sahipsiz küçük işler (2026-10-06 → 10-11):
 
-      - [x] uzak `fix/secret-layer-i18n` dalı (#15'ten kalan, merge edilmiş) —
-            Mustafa 2026-10-16'da sildi. 2026-11-10'da `git ls-remote origin`'de
-            yalnız `refs/heads/main` var.
-      - [x] Actions listesinde `active` görünen iki silinmiş ölçüm workflow'u
-            (`olcum-pip-audit.yml`, `olcum-pip-audit-4d2.yml`) ve 6D-3b-1'in
-            ekleyeceği üçüncüsü
-            *(6E-1 taraması, 2026-11-10: üçü de hâlâ `active` (GET
-            `actions/workflows`). Her birinde bir koşu var, hepsi `pull_request`
-            ve `success`:*
-            - *`olcum-pip-audit.yml`: 37003478350 (2026-10-02)*
-            - *`olcum-pip-audit-4d2.yml`: 37616218735 (2026-10-07)*
-            - *`olcum-6d3b-1.yml`: 38241498766 (2026-10-12)*
+  - [x] uzak `fix/secret-layer-i18n` dalı (#15'ten kalan, merge edilmiş) —
+        Mustafa 2026-10-16'da sildi. 2026-11-10'da `git ls-remote origin`'de
+        yalnız `refs/heads/main` var.
+  - [x] Actions listesinde `active` görünen iki silinmiş ölçüm workflow'u
+        (`olcum-pip-audit.yml`, `olcum-pip-audit-4d2.yml`) ve 6D-3b-1'in
+        ekleyeceği üçüncüsü
+        *(6E-1 taraması, 2026-11-10: üçü de hâlâ `active` (GET
+        `actions/workflows`). Her birinde bir koşu var, hepsi `pull_request`
+        ve `success`:*
+        - *`olcum-pip-audit.yml`: 37003478350 (2026-10-02)*
+        - *`olcum-pip-audit-4d2.yml`: 37616218735 (2026-10-07)*
+        - *`olcum-6d3b-1.yml`: 38241498766 (2026-10-12)*
 
-            *Temizliği Mustafa GitHub arayüzünden yapacak (kullanıcı kararı
-            K-E10). Kutu 6E-5'te kapanır.)*
+    *Temizliği Mustafa GitHub arayüzünden yapacak (kullanıcı kararı
+    K-E10). Kutu 6E-5'te kapanır.)*
 
-            **Kapandı (2026-12-24, GET ile bakıldı):** üç koşu da silinmiş (404)
-            ve üç workflow artık listede yok; listede kalan 5'i deponun 4 iş
-            akışı ve Dependabot'unki.
-      - [x] `%TEMP%`'teki eski `dra-*` klasörleri (conftest kum havuzu
-            temizliği ölçülecek) — **ölçüldü ve temizlendi (6E, 2026-11-10).**
-            - 2026-11-09'daki iki tam pytest koşusu yeni bir `dra-*` klasörü
-              bırakmadı; conftest kendi kum havuzunu temizliyor.
-            - Kalan 7 eski klasör tek tek silindi:
-              - `dra-tests-*` × 5 (2026-08-12 → 2026-10-06)
-              - `dra-wheel` ve `dra-wheel-control` (2026-08-29)
-            - Hepsi boştu; yalnız birinde boş bir `data/` alt klasörü vardı.
-            - Silmeden önce hiçbirini kullanan süreç yoktu. Silmeden sonra
-              `dra-*` sayısı 0.
-      - [x] 6D-6c duman testindeki ayrıştırılamayan "-Infinity" konsol hatası
-            (kullanıcıda görülmedi) — kaydı: `KNOWN-DEBT.md`, "Faz 6D-6 eki",
-            6D-6c bölümü, "Duman testinde ayrıştırılamayan bir gözlem". Borç
-            satırı bilerek açılmadı: hata yeniden üretilemedi.
+    **Kapandı (2026-12-24, GET ile bakıldı):** üç koşu da silinmiş (404)
+    ve üç workflow artık listede yok; listede kalan 5'i deponun 4 iş
+    akışı ve Dependabot'unki.
+  - [x] `%TEMP%`'teki eski `dra-*` klasörleri (conftest kum havuzu
+        temizliği ölçülecek) — **ölçüldü ve temizlendi (6E, 2026-11-10).**
+        - 2026-11-09'daki iki tam pytest koşusu yeni bir `dra-*` klasörü
+          bırakmadı; conftest kendi kum havuzunu temizliyor.
+        - Kalan 7 eski klasör tek tek silindi:
+          - `dra-tests-*` × 5 (2026-08-12 → 2026-10-06)
+          - `dra-wheel` ve `dra-wheel-control` (2026-08-29)
+        - Hepsi boştu; yalnız birinde boş bir `data/` alt klasörü vardı.
+        - Silmeden önce hiçbirini kullanan süreç yoktu. Silmeden sonra
+          `dra-*` sayısı 0.
+  - [x] 6D-6c duman testindeki ayrıştırılamayan "-Infinity" konsol hatası
+        (kullanıcıda görülmedi) — kaydı: `KNOWN-DEBT.md`, "Faz 6D-6 eki",
+        6D-6c bölümü, "Duman testinde ayrıştırılamayan bir gözlem". Borç
+        satırı bilerek açılmadı: hata yeniden üretilemedi.
 
-      *6E-1 taraması (2026-11-10), bu listenin dört üst kutusunun durumu.*
-      Hepsi tarandı ama işaretlenmedi:
-      - **İşaretsiz kutular.** Bitmiş fazlardaki 22 kutudan 15'i kanıtla
-        kapandı. Açık kalan 7'nin gerekçesi kutuların yanında. ~~Üçü kullanıcı
-        kararı bekliyor: `__version__` / CLI, risk rengi, issue şablonları.~~
-        *2026-11-22:* üçünün sahibi **Faz 7** (kullanıcı kararı, 2026-11-10);
-        sahipler kutuların yanında.
-      - **Sahipsiz KNOWN-DEBT satırları.**
-        - Tablolarda sahibi de tetikleyicisi de olmayan açık satır kalmadı.
-        - Düzyazıdaki sahipsiz kayıtlardan kurala uyanlar sahiplendi. ~~Kurala
-          uymayan 9 kayda sahip yazılmadı; kullanıcı kararı bekliyor.~~
-          *2026-11-22:* kurala uymayan 9 kaydın sahibini kullanıcı
-          2026-11-10'da verdi; sahipler `KNOWN-DEBT.md`'de kayıtların
-          yanında:
-          - **Faz 7:** `calculate_risk_score`'un kullanılmayan parametresi.
-          - ~~**6E:**~~ başarısız sonuç yazımının gösterilmemesi (6E-2, karar 1a,
-            2026-11-22); sıfır-skor guard'ı ve `_days_since`'in naive saati
-            (6E-3a, karar 2a, 2026-11-22). *2026-12-24:* üçü de kapandı
-            (`c1ddf9a`, `bf798c2`, `fc08d7c`).
-          - **v1.1:** istisna metinlerinin çevrilmemesi, kör nokta tazelik
-            penceresi, `/blind-spots` `params`'ı, `classify_bugs` kalıcılığı.
-          - ~~**Açık soru Q-A'ya bağlı:**~~ **6E-3e** (Q-A (a), 2026-12-22):
-            iki sürecin aynı ChromaDB dizinini paylaşması. *2026-12-24:*
-            kapandı, API'nin kendi dizini var (`f6174f5`).
-      - **İfade taraması.** Depo genelinde "sahipsiz", "no phase owns" ve
-        işaretsiz "Trigger:" arandı. Tek işaretsiz "Trigger:"
-        `.streamlit/config.toml`'da; sahibi `KNOWN-DEBT.md`'deki gömülü CSS
-        satırında (Faz 7). Yoruma dokunulmadı. Öteki geçişler tarihsel
-        anlatım.
-      - **Kuyruk.** Her maddenin depoda kaydı var (yukarıda).
+  *6E-1 taraması (2026-11-10), bu listenin dört üst kutusunun durumu.*
+  Hepsi tarandı ama işaretlenmedi:
+  - **İşaretsiz kutular.** Bitmiş fazlardaki 22 kutudan 15'i kanıtla
+    kapandı. Açık kalan 7'nin gerekçesi kutuların yanında. ~~Üçü kullanıcı
+    kararı bekliyor: `__version__` / CLI, risk rengi, issue şablonları.~~
+    *2026-11-22:* üçünün sahibi **Faz 7** (kullanıcı kararı, 2026-11-10);
+    sahipler kutuların yanında.
+  - **Sahipsiz KNOWN-DEBT satırları.**
+    - Tablolarda sahibi de tetikleyicisi de olmayan açık satır kalmadı.
+    - Düzyazıdaki sahipsiz kayıtlardan kurala uyanlar sahiplendi. ~~Kurala
+      uymayan 9 kayda sahip yazılmadı; kullanıcı kararı bekliyor.~~
+      *2026-11-22:* kurala uymayan 9 kaydın sahibini kullanıcı
+      2026-11-10'da verdi; sahipler `KNOWN-DEBT.md`'de kayıtların
+      yanında:
+      - **Faz 7:** `calculate_risk_score`'un kullanılmayan parametresi.
+      - ~~**6E:**~~ başarısız sonuç yazımının gösterilmemesi (6E-2, karar 1a,
+        2026-11-22); sıfır-skor guard'ı ve `_days_since`'in naive saati
+        (6E-3a, karar 2a, 2026-11-22). *2026-12-24:* üçü de kapandı
+        (`c1ddf9a`, `bf798c2`, `fc08d7c`).
+      - **v1.1:** istisna metinlerinin çevrilmemesi, kör nokta tazelik
+        penceresi, `/blind-spots` `params`'ı, `classify_bugs` kalıcılığı.
+      - ~~**Açık soru Q-A'ya bağlı:**~~ **6E-3e** (Q-A (a), 2026-12-22):
+        iki sürecin aynı ChromaDB dizinini paylaşması. *2026-12-24:*
+        kapandı, API'nin kendi dizini var (`f6174f5`).
+  - **İfade taraması.** Depo genelinde "sahipsiz", "no phase owns" ve
+    işaretsiz "Trigger:" arandı. Tek işaretsiz "Trigger:"
+    `.streamlit/config.toml`'da; sahibi `KNOWN-DEBT.md`'deki gömülü CSS
+    satırında (Faz 7). Yoruma dokunulmadı. Öteki geçişler tarihsel
+    anlatım.
+  - **Kuyruk.** Her maddenin depoda kaydı var (yukarıda).
 
-      Bu dört kutu, kararlar işlenince en geç 6E-5'te işaretlenir.
-      *2026-12-24:* işaretlendi, kanıtları kutuların yanında.
+  Bu dört kutu, kararlar işlenince en geç 6E-5'te işaretlenir.
+  *2026-12-24:* işaretlendi, kanıtları kutuların yanında.
 
 **Kapsam:**
 - [x] Aşağıdaki **Doğrulama soruları** — her biri ölçülerek cevaplanır.
@@ -1339,6 +1340,16 @@ olunca kapanır.
 parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 "kaydedildi" diyordu (`baca319`).
 
+*2026-12-25, 7a'nın 4. PR'ı (düzen):* 25, 28, 29, 30, 36 ve 37 kapandı; 31 v1.1
+listesine taşındı (karar 2a). Kalan 17 madde.
+
+**7a kapandı (2026-12-25).** Dört PR: açılış (#107), kurulum (#109), kod
+temizliği (#111), düzen. Program üç işletim sisteminde kurulup açılıyor, Docker
+imajı konteynerde denendi, panel varsayılan olarak yalnız bu bilgisayara açık.
+#111'in son commit'inde macOS kurulum denetimi hiç başlamadı: GitHub'da boş Mac
+makinesi yoktu ("not acquired by Runner"). Kırmızı değil, koşulmamış sayılır;
+Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
+
 **Güvenlik ve doğru çalışma** (1 açık)
 
 | # | İş | Kaydı |
@@ -1349,7 +1360,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 4 | ~~Kurulum yolu kararı (`pip install -e` mi, `pipx` mi); kullanıcının kurulumu CI'ın kısıt dosyasını kullanmıyor~~ — **kapandı** (karar ve `32dbcc3`, 2026-12-24) | Aşağıda, `desktop` kutusu; KD, "Faz 6D-3b eki" |
 | 5 | ~~Temiz makinede `pipx install` → `dra` → 5 dakikada çalışan dashboard; dil dosyalarının pakete girdiği de burada görülür~~ — **kapandı** (`install-check.yml`, PR #109: kurulum, demo ve panel birlikte en çok 119 s; yavaş ağda indirme uzar, 2026-12-25) | Kalite kontrol listesi; KD, "Paket verisi wheel'e giriyor mu" |
 | 6 | ~~`desktop` eki gerçek makinede: üç sır kimlik deposuna taşınıyor mu~~ — **kapandı** (gerçek Windows deposunda sahte değerlerle; üçü de taşındı, 2026-12-25) | Aşağıda, `desktop` kutusu; Kalite kontrol listesi |
-| 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları ölçülmedi, 2026-12-25) | Faz 1, açık kutu |
+| 7 | ~~`BASLAT.bat`'ın gerçekten çalıştığı (Dockerfile yarısı kanıtlı)~~ — **kapandı** (baştan sona çalıştırıldı; Dockerfile'ın yeni satırları 4. PR'da ölçüldü, 2026-12-25) | Faz 1, açık kutu |
 | 8 | ~~Windows, macOS ve Linux'ta çalıştığı~~ — **kapandı** (`install-check.yml` üç işletim sisteminde yeşil, PR #109, 2026-12-25) | Kalite kontrol listesi |
 | 9 | ~~Hiçbir `.bat` dosyasına bağımlı olmadığı~~ — **kapandı** (pipx kurulumu `.bat`'sız çalıştı, 2026-12-24) | Kalite kontrol listesi |
 | 10 | ~~README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
@@ -1360,7 +1371,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
 | 60 | ~~`dra` ilk açılışta Streamlit'in e-posta sorusunda bekliyor~~ — **kapandı** (`b6f2c71`, 2026-12-24) | KD, aynı bölüm |
 
-**Vitrin** (9 açık)
+**Vitrin** (8 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1372,24 +1383,23 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 | 22 | Streamlit Cloud demosu: yalnız örnek veri, kimlik bilgisi girişi kapalı. `.streamlit/config.toml`'daki `server.address` Streamlit Cloud'da sorun çıkarıyor mu, ölç | Aşağıda, kutu |
 | 23 | Demoda iki ziyaretçi birbirinin dilini değiştirebiliyor | KD, "Aktif dil bir modül global'i" |
 | 24 | ~~Pattern'in tema cümlesi üretiliyor ama hiçbir sayfa göstermiyor~~ — **kapandı** (karar 2a, `0822129`, 2026-12-25) | KD, "`format_pattern_summary`'nin UI'da çağıranı yok" |
-| 25 | Renk yalnız risk seviyesini kodlasın | Faz 5, açık kutu |
+| 25 | ~~Renk yalnız risk seviyesini kodlasın~~ — **kapandı** (`e1cbaf5`, karar 1a, 2026-12-25) | Faz 5, açık kutu |
 | 26 | Issue şablonları | Faz 6, açık kutu |
 
-**Temizlik** (6 açık)
+**Temizlik** (0 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
 | 27 | ~~`dra --version`; tek sürüm kaynağı~~ — **kapandı** (`5e9f4d4`, 2026-12-25) | Faz 1, açık kutu |
-| 28 | `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat` | Aşağıda, kutu |
-| 29 | Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor | Aşağıda, kutu |
-| 30 | Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor | Aşağıda, kutu |
-| 31 | Gömülü CSS'in `.streamlit/config.toml` temasına taşınması | Faz 5, `[~]` kutu; KD, "Faz 6D-6 eki", 6D-6b tablosu |
+| 28 | ~~`BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`~~ — **kapandı** (`30df20b`, 2026-12-25) | Aşağıda, kutu |
+| 29 | ~~Bu dosyanın 6D notları GitHub'da kod bloğu olarak görünüyor~~ — **kapandı** (`820f25e`, 2026-12-25) | Aşağıda, kutu |
+| 30 | ~~Gizli bilgi taramasının "tarayici kor" mesajı eksik yapılandırmayı ayırt etmiyor~~ — **kapandı** (`45794d3`, 2026-12-25) | Aşağıda, kutu |
 | 32 | ~~`calculate_risk_score`'un kullanılmayan `module_name` parametresi: sil ya da modül ağırlığı ekle~~ — **kapandı** (karar 1a, `d8d3c90`, 2026-12-25) | KD, aynı adlı bölüm |
 | 33 | ~~`chroma_cleanup` ayarları `init()`'siz okuyabilir~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, "`tests/tools/` araçlarının bıraktıkları" |
 | 34 | ~~`make_baseline.py`'nin çalışamayan dalı (iki satır)~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
 | 35 | ~~`tests/tools/` araçlarının testi yok~~ — **kapandı** (`6047cab`, 2026-12-25) | KD, aynı bölüm |
-| 36 | Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları | KD, "`ruff check .` 70 hatayla düşüyordu" |
-| 37 | `.gitattributes` yok; satır sonu her klonun kendi ayarında | KD, "Satır sonu normalizasyonu…" |
+| 36 | ~~Lint karantinası: 22 ihlal ve `pyproject.toml`'daki istisnaları~~ — **kapandı** (`dc7608e` ve `0c1c176`, 2026-12-25) | KD, "`ruff check .` 70 hatayla düşüyordu" |
+| 37 | ~~`.gitattributes` yok; satır sonu her klonun kendi ayarında~~ — **kapandı** (`3b67807`, 2026-12-25) | KD, "Satır sonu normalizasyonu…" |
 | 38 | ~~streamlit'in kaldıracağı `use_container_width` parametresi~~ — **kapandı** (`b23ec5c`, 2026-12-25) | KD, "Faz 6D-6 eki" |
 | 39 | ~~Hiç kullanılmayan doğrudan `numpy` pini~~ — **kapandı** (`514c756`, 2026-12-25) | KD, "Doğrudan `numpy` pini" |
 | 40 | ~~Günlükteki "Narrow the JQL." tavsiyesi~~ — **kapandı** (`49ddd7f`, 2026-12-25) | KD, "Temizlik — Faz 7" |
@@ -1426,7 +1436,7 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
 - [ ] README'nin dizin temizliği bölümü API'nin dizinini de anlatsın:
       `data/chroma_db_api` (6E-3e, 2026-12-24).
 - [ ] `README.tr.md`
-- [ ] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
+- [x] Türkçe **dosya adları** İngilizceye — Faz 7'nin temizlik kuyruğu, düşük
       öncelik, README'yle birlikte (kullanıcı kararı, 2026-10-11):
       `BASLAT.bat` → `START.bat`, `DURDUR.bat` → `STOP.bat`. Yalnız dosya
       adları; arayüz ve sayfa dosyaları DEĞİŞMEZ — `ui/pages/analiz.py`,
@@ -1436,14 +1446,16 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       yeniden adlandırılacak Türkçe adlı dosya bu ikisi. Başvurular:
       `.streamlit/config.toml`, `DURDUR.bat`, `README.md`,
       `docs/KNOWN-DEBT.md`, bu dosya ve `tests/test_installer_script.py` —
-      yeniden adlandırma testi de değiştirir.
-- [ ] `ROADMAP-v2.md`'nin 6D notları bölümü fazla girinti yüzünden GitHub'da
+      yeniden adlandırma testi de değiştirir. Yapıldı: Faz 7a, `30df20b`,
+      2026-12-25.
+- [x] `ROADMAP-v2.md`'nin 6D notları bölümü fazla girinti yüzünden GitHub'da
       kod bloğu olarak görünüyor — Faz 7'nin temizlik kuyruğu, README
       cilasıyla birlikte (denetleyici kararı, kullanıcı onaylı, 2026-10-15).
       6D-3b-2c'de ölçüldü: GitHub sayfası bölümü `<pre><code>` içinde
       gösteriyor, markdown-it-py de aynı sonucu veriyor. Düzeltme tarihli
-      notlara dokunduğu için Faz 7'de.
-- [ ] "Secret scan"in **"tarayici kor"** mesajı `.gitleaks.toml` eksik
+      notlara dokunduğu için Faz 7'de. Yapıldı: Faz 7a, `820f25e`, 2026-12-25;
+      yalnız satır başı boşlukları değişti, 6D dışındaki notlar da düzeldi.
+- [x] "Secret scan"in **"tarayici kor"** mesajı `.gitleaks.toml` eksik
       olduğunda da çıkıyor — Faz 7'nin temizlik kuyruğu (denetleyici kararı,
       2026-11-05). 6D-7b'de ölçüldü (2026-10-18, klonda, yapılandırma
       commit'i tek başına geri alınarak): pozitif kontrol "tarayici kor …
@@ -1451,10 +1463,15 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       satırında ("unable to load gitleaks config, err: open .gitleaks.toml").
       Bozuk bir dosyada da aynı yoldan geçmesi çıkarım, ölçülmedi. Mesaj iki
       durumu ayırt etmeli: tarayıcı gerçekten kör mü, yoksa yapılandırma mı
-      yüklenemedi.
+      yüklenemedi. Yapıldı: Faz 7a, `45794d3`, 2026-12-25; bozuk dosya da
+      sahte bir tarayıcıyla denendi.
 - [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
 - [ ] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
       bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
+      İstisna: Docker'ın isteğe bağlı `webhook` servisi (KD, "Faz 7a: kurulum
+      ve açılış ölçümü").
+- [ ] v1.0 sürüm notlarında: `BASLAT.bat` artık `START.bat`, `DURDUR.bat`
+      artık `STOP.bat` (Faz 7a, 2026-12-25).
 - [ ] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
       silmiş olan, Ayarlar'da değeri kontrol etsin; Tab'dan sonra kaydedilen
       değişiklik kaybolmuş olabilir (Faz 7a, 2026-12-25).
@@ -1473,42 +1490,42 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       denemesinin içinde yapılır, ve aynı listenin kimlik bilgileri maddesinin
       prosedürüdür; o maddeyi tekrarlamaz.
 
-      `pip install -e ".[desktop]"` → dashboard → sırayla:
+  `pip install -e ".[desktop]"` → dashboard → sırayla:
 
-      1. Üç sır kimlik deposuna taşınıyor mu — `JIRA_API_TOKEN`,
-         `GROQ_API_KEY`, `API_KEY`.
-      2. `.env`'de o üç satırın değeri boşalıyor mu, anahtar kalıyor mu.
-      3. Marker taşıyan yorumlanmış `API_KEY` satırının değeri boşalıyor mu —
-         satır kalır, değer gitmelidir.
-      4. Ayarlar `store_active` katmanını ve çözülen backend adını gösteriyor
-         mu.
+  1. Üç sır kimlik deposuna taşınıyor mu — `JIRA_API_TOKEN`,
+     `GROQ_API_KEY`, `API_KEY`.
+  2. `.env`'de o üç satırın değeri boşalıyor mu, anahtar kalıyor mu.
+  3. Marker taşıyan yorumlanmış `API_KEY` satırının değeri boşalıyor mu —
+     satır kalır, değer gitmelidir.
+  4. Ayarlar `store_active` katmanını ve çözülen backend adını gösteriyor
+     mu.
 
-      **Kurulum yolu Faz 7'de kararlaştırılacak.** Yukarıdaki komut geliştirici
-      kurulumu (`pip install -e`); kalite kontrol listesi ise `pipx install` →
-      `dra` yolunu tarif ediyor. İkisi farklı kurulum yolları, ve `pipx`
-      üzerinden bir extra'nın nasıl kurulacağı bugün ölçülmedi. Hangisinin —
-      ya da ikisinin de — deneneceği o zaman kararlaşır; aşağıdaki taşıma
-      gözlemleri seçilen yola bağlı değil. *2026-12-24:* ana yol pipx
-      oldu; ekin oraya nasıl kurulacağı yine ölçülmedi. *2026-12-25:* dört
-      gözlem de doğrulandı. Birinci, ikinci ve dördüncü, `desktop` ekli ayrı bir
-      ortamda ve gerçek Windows deposunda; üçüncü sahte bir depoyla. pipx'e ekin
-      nasıl kurulacağı README denemesine kalıyor (envanter 18).
+  **Kurulum yolu Faz 7'de kararlaştırılacak.** Yukarıdaki komut geliştirici
+  kurulumu (`pip install -e`); kalite kontrol listesi ise `pipx install` →
+  `dra` yolunu tarif ediyor. İkisi farklı kurulum yolları, ve `pipx`
+  üzerinden bir extra'nın nasıl kurulacağı bugün ölçülmedi. Hangisinin —
+  ya da ikisinin de — deneneceği o zaman kararlaşır; aşağıdaki taşıma
+  gözlemleri seçilen yola bağlı değil. *2026-12-24:* ana yol pipx
+  oldu; ekin oraya nasıl kurulacağı yine ölçülmedi. *2026-12-25:* dört
+  gözlem de doğrulandı. Birinci, ikinci ve dördüncü, `desktop` ekli ayrı bir
+  ortamda ve gerçek Windows deposunda; üçüncü sahte bir depoyla. pipx'e ekin
+  nasıl kurulacağı README denemesine kalıyor (envanter 18).
 
-      **Sıra sözleşmedir**: store'a yaz → geri oku ve doğrula → `.env`'i
-      boşalt. Bu yüzden ikinci gözlem birincisi olmadan hiçbir şey söylemez —
-      boşalmış bir `.env` satırı, değerin başka bir yerde tutulduğunun kanıtı
-      değildir; yalnız burada olmadığının kanıtıdır.
+  **Sıra sözleşmedir**: store'a yaz → geri oku ve doğrula → `.env`'i
+  boşalt. Bu yüzden ikinci gözlem birincisi olmadan hiçbir şey söylemez —
+  boşalmış bir `.env` satırı, değerin başka bir yerde tutulduğunun kanıtı
+  değildir; yalnız burada olmadığının kanıtıdır.
 
-      Üçüncü gözlemin beklentisi tahmin değil, koddan okundu:
-      `set_env_value`'nun boşaltma dalı (`config.py:353-357`) daha önce
-      yorumlanmış satırları da boşaltıyor, ve oradaki yorum bu dalın tam
-      olarak keyring taşıması için yazıldığını söylüyor.
+  Üçüncü gözlemin beklentisi tahmin değil, koddan okundu:
+  `set_env_value`'nun boşaltma dalı (`config.py:353-357`) daha önce
+  yorumlanmış satırları da boşaltıyor, ve oradaki yorum bu dalın tam
+  olarak keyring taşıması için yazıldığını söylüyor.
 
-      Başlangıç durumu (bu makinenin `.env`'i, gitignore'da): üç anahtarın
-      üçü de dolu, `OPENAI_API_KEY` boş olduğu için kapsam dışı, ve marker
-      taşıyan yorumlanmış bir `API_KEY` satırı değerini hâlâ tutuyor.
-      Ertelemenin ikinci gerekçesi de bu: bu makinenin `.env` katmanında
-      kalması 6D-3'ün bağımlılık pinleme ölçümlerine zemin sağlıyor.
+  Başlangıç durumu (bu makinenin `.env`'i, gitignore'da): üç anahtarın
+  üçü de dolu, `OPENAI_API_KEY` boş olduğu için kapsam dışı, ve marker
+  taşıyan yorumlanmış bir `API_KEY` satırı değerini hâlâ tutuyor.
+  Ertelemenin ikinci gerekçesi de bu: bu makinenin `.env` katmanında
+  kalması 6D-3'ün bağımlılık pinleme ölçümlerine zemin sağlıyor.
 - [ ] **Proje sonu denetimi** — Faz 7'nin sonunda, v1.0'dan önce, bağımsız
       bir Claude Desktop oturumunda (kullanıcı kararı, 2026-10-11). Kapsam:
       - gizli anahtarlar, tüm git geçmişi dahil;
@@ -1521,11 +1538,11 @@ parola kutusundan Tab ile çıkınca yazılan anahtar kayboluyor, sayfa yine
       - PR gövdeleri, yorumları ve Actions günlükleri;
       - `.gitignore` kapsamı.
 
-      2026-10-12'de basit `git grep` ile bakıldı — **kapsamlı bir tarama
-      değil**: izlenen dosyalarda ve tüm geçmişte bilgisayar yolu, yerel
-      kullanıcı adı ya da kişisel e-posta yok; birkaç yaygın anahtar deseni
-      yok; Jira adresleri yalnız yer tutucu ya da örnek. Commit kimliklerinin
-      bir kısmı kişisel bir e-posta adresi taşıyor — bkz. Faz 6D-7.
+  2026-10-12'de basit `git grep` ile bakıldı — **kapsamlı bir tarama
+  değil**: izlenen dosyalarda ve tüm geçmişte bilgisayar yolu, yerel
+  kullanıcı adı ya da kişisel e-posta yok; birkaç yaygın anahtar deseni
+  yok; Jira adresleri yalnız yer tutucu ya da örnek. Commit kimliklerinin
+  bir kısmı kişisel bir e-posta adresi taşıyor — bkz. Faz 6D-7.
 
 ---
 
@@ -1583,6 +1600,8 @@ her maddenin gerekçesi bağlandığı kayıtta.
 - [ ] (14) İki LLM kitaplığı 429'u kendileri de iki kez deniyor
       (KD, "Faz 6D-4e eki").
 - [ ] (15) Groq'un bekleme süresi hata metninden okunuyor (KD, "Faz 6D-4e eki").
+- [ ] (31) Gömülü CSS'in `.streamlit/config.toml` temasına taşınması
+      (karar 2a, 2026-12-25; KD, "Faz 6D-6 eki", 6D-6b tablosu).
 - [ ] (45) Tarayıcı konsolunda streamlit'in geçersiz renk uyarıları
       (KD, "Faz 6D-6 eki", 6D-6b tablosu).
 - [ ] (46) `/buglar` yenilenince konsolda iki 404 (KD, aynı tablo).

@@ -153,8 +153,8 @@ class GroqProvider(LLMProvider):
         """
         try:
             from groq import Groq
-        except ImportError:
-            raise LLMError("groq package is not installed. Run: pip install groq")
+        except ImportError as e:
+            raise LLMError("groq package is not installed. Run: pip install groq") from e
 
         api_key = api_key or config.GROQ_API_KEY
         if not api_key:
@@ -205,7 +205,7 @@ class GroqProvider(LLMProvider):
             logger.error("Groq API error: %s", error_msg)
             if refusal := _refusal("Groq", self._model, e):
                 raise refusal from e
-            raise LLMError(f"Groq API error: {error_msg}")
+            raise LLMError(f"Groq API error: {error_msg}") from e
 
     def test_connection(self) -> bool:
         """Test Groq connection with a minimal request."""
@@ -257,8 +257,8 @@ class OpenAIProvider(LLMProvider):
         """See `GroqProvider.__init__` for what `api_key` is for."""
         try:
             from openai import OpenAI
-        except ImportError:
-            raise LLMError("openai package is not installed. Run: pip install openai")
+        except ImportError as e:
+            raise LLMError("openai package is not installed. Run: pip install openai") from e
 
         api_key = api_key or config.OPENAI_API_KEY
         if not api_key:
@@ -297,7 +297,7 @@ class OpenAIProvider(LLMProvider):
             logger.error("OpenAI API error: %s", error_msg)
             if refusal := _refusal("OpenAI", self._model, e):
                 raise refusal from e
-            raise LLMError(f"OpenAI API error: {error_msg}")
+            raise LLMError(f"OpenAI API error: {error_msg}") from e
 
     def test_connection(self) -> bool:
         """Test OpenAI connection with a minimal request."""
