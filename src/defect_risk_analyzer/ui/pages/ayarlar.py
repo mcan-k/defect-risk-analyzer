@@ -10,6 +10,11 @@ from defect_risk_analyzer.ui.shell import bootstrap
 
 bootstrap()
 
+# The public demo has no link to this page, but its address can still be typed.
+if config.DEMO:
+    st.warning(t("demo.no_settings"))
+    st.stop()
+
 # st.session_state key: a generated API key that .env did not take, carried
 # over the button's st.rerun() to the run that shows the warning — anything
 # drawn before the rerun is gone once the rerun renders (6E-2 PR5, MG).

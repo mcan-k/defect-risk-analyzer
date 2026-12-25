@@ -174,6 +174,8 @@ class ResultsRepository:
 
     def _write_locked(self, path: Path, write: Callable[[], bool]) -> bool:
         """Run `write` under the lock. False, with nothing written, without it."""
+        if config.DEMO:
+            return False
         try:
             self._lock_file.parent.mkdir(parents=True, exist_ok=True)
             with exclusive_lock(self._lock_file, LOCK_TIMEOUT_SECONDS):

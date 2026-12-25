@@ -335,10 +335,11 @@ def _collect_t_calls() -> tuple[set[str], list[str]]:
                 continue
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
-            if name != "t":
+            first = node.args[0]
+            # translate() is t() with the language named; t() itself calls it.
+            if name != "t" and not (name == "translate" and isinstance(first, ast.Constant)):
                 continue
 
-            first = node.args[0]
             if isinstance(first, ast.Constant) and isinstance(first.value, str):
                 literal.add(first.value)
             else:

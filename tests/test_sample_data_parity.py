@@ -172,6 +172,7 @@ def test_the_demo_files_are_part_of_the_package():
     import tomllib
 
     from defect_risk_analyzer import config
+    from defect_risk_analyzer.adapters.demo_index import NEIGHBOURS_FILE
 
     root = Path(__file__).resolve().parents[1]
     package = Path(config.__file__).resolve().parent
@@ -179,7 +180,7 @@ def test_the_demo_files_are_part_of_the_package():
         "tool"]["setuptools"]["package-data"]["defect_risk_analyzer"]
     shipped = {path for pattern in package_data for path in package.glob(pattern)}
 
-    assert {config.SAMPLE_BUGS_FILE, config.SAMPLE_BUGS_EN_FILE} == shipped
+    assert {config.SAMPLE_BUGS_FILE, config.SAMPLE_BUGS_EN_FILE, NEIGHBOURS_FILE} == shipped
     assert not list((root / "data").glob("sample_bugs*")), "a second copy in data/"
 
 
