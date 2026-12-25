@@ -17,7 +17,7 @@ EXPECTED_COMMANDS = {
     "README.md": 3,
     "SECURITY.md": 1,
     "Dockerfile": 2,
-    "BASLAT.bat": 2,
+    "START.bat": 2,
 }
 
 

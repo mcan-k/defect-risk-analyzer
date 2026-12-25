@@ -92,12 +92,12 @@ git clone https://github.com/mcan-k/defect-risk-analyzer.git
 cd defect-risk-analyzer
 
 # 2. Start the application
-.\BASLAT.bat
+.\START.bat
 ```
 
-`BASLAT.bat` does everything in one step: on first run it finds Python 3.11, creates the virtual environment, installs dependencies, and prepares the `.env` file; on every run it starts the dashboard, then opens your browser.
+`START.bat` does everything in one step: on first run it finds Python 3.11, creates the virtual environment, installs dependencies, and prepares the `.env` file; on every run it starts the dashboard, then opens your browser.
 
-To stop all services, run `DURDUR.bat`.
+To stop all services, run `STOP.bat`.
 
 ### Option C: Manual Setup (development)
 
@@ -414,8 +414,8 @@ defect-risk-analyzer/
 ├── data/                       # Your bugs and results; created at runtime, not in git
 ├── .github/workflows/
 │   └── pr-risk-analysis.yml
-├── BASLAT.bat                  # Windows: setup + launch the dashboard
-├── DURDUR.bat                  # Windows: stop running services
+├── START.bat                   # Windows: setup + launch the dashboard
+├── STOP.bat                    # Windows: stop running services
 ├── module-map.json             # Path pattern -> module name, plus the analysis scope
 ├── pyproject.toml              # Packaging (PEP 621) + ruff config
 ├── requirements.txt            # Core deps (also read by pyproject.toml)

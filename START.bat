@@ -11,8 +11,9 @@ REM --- Python 3.11 aramasi (yalniz ilk kurulumda) ---
 REM Yalniz 3.11: chromadb 0.6.3'un bir parcasinin hazir Windows paketi 3.12 ve
 REM sonrasi icin yok, kurulum orada yarida kaliyor. Once Windows'un Python
 REM baslaticisi sorulur, cunku PATH'teki "python" baska bir surum olabilir.
-REM Var olan .venv'e bakilmaz. Dosyada bu bolum icin etiket (goto) yok: GitHub'in
-REM ZIP'i dosyayi LF satir sonuyla veriyor ve cmd etiketleri orada kacirabiliyor.
+REM Var olan .venv'e bakilmaz. Dosyada bu bolum icin etiket (goto) yok: cmd, LF
+REM satir sonlu bir dosyada etiketi kacirabiliyor. .gitattributes dosyayi CRLF
+REM veriyor, ama baska yoldan gelen bir kopya yine LF olabilir.
 set "PY311="
 if not exist ".venv\Scripts\activate.bat" (
     py -3.11 --version >nul 2>&1 && set "PY311=py -3.11"
@@ -29,7 +30,7 @@ if not exist ".venv\Scripts\activate.bat" if not defined PY311 (
     echo.
     echo   Indirmek icin:  https://www.python.org/downloads/release/python-3119/
     echo   Sayfanin altindaki "Windows installer (64-bit)" dosyasini kurun,
-    echo   sonra BASLAT.bat'i yeniden calistirin.
+    echo   sonra START.bat'i yeniden calistirin.
     echo.
     pause
     exit /b 1
@@ -98,7 +99,7 @@ if errorlevel 1 (
     echo   [HATA] Paket kurulamadi.
     echo   Ayrinti icin: pip install -e . --no-deps
     echo   .venv baska bir Python surumuyle kurulmussa klasoru silip
-    echo   BASLAT.bat'i yeniden calistirin; 3.11 ile yeniden kurulur.
+    echo   START.bat'i yeniden calistirin; 3.11 ile yeniden kurulur.
     pause
     exit /b 1
 )

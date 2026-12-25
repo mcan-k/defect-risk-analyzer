@@ -1,7 +1,7 @@
 """
 The Windows launcher must not edit `.env` after creating it.
 
-WHY THIS EXISTS. BASLAT.bat used to append `USE_MOCK_DATA=True` to the end of
+WHY THIS EXISTS. START.bat used to append `USE_MOCK_DATA=True` to the end of
 `.env` on every fresh install, guarded by `findstr /C:"USE_MOCK_DATA=True"`.
 Both halves were wrong:
 
@@ -62,12 +62,12 @@ def append_target(line: str) -> str | None:
 
 def test_batch_files_exist():
     """A guard whose subject vanished would pass silently."""
-    assert [p.name for p in BATCH_FILES] == ["BASLAT.bat", "DURDUR.bat"]
+    assert [p.name for p in BATCH_FILES] == ["START.bat", "STOP.bat"]
 
 
 @pytest.mark.parametrize("batch_file", BATCH_FILES, ids=lambda p: p.name)
 def test_t14_the_launcher_never_appends_to_env(batch_file):
-    """T14 — EXPECTED RED before the fix, on BASLAT.bat.
+    """T14 — EXPECTED RED before the fix, on START.bat.
 
     `.env` is created by copying `.env.example` and is not touched again. The
     historical violation is `echo USE_MOCK_DATA=True>> .env`.
@@ -91,8 +91,8 @@ NO_VENV_YET = 'if not exist ".venv\\Scripts\\activate.bat" '
 
 
 def _launcher_blocks() -> list[str]:
-    """BASLAT.bat's top-level commands, a parenthesised block being one of them."""
-    text = (REPO_ROOT / "BASLAT.bat").read_text(encoding="utf-8")
+    """START.bat's top-level commands, a parenthesised block being one of them."""
+    text = (REPO_ROOT / "START.bat").read_text(encoding="utf-8")
     blocks: list[str] = []
     depth = 0
     for line in text.splitlines():
@@ -111,7 +111,7 @@ def _launcher_blocks() -> list[str]:
 
 def _index(blocks: list[str], needle: str) -> int:
     found = [i for i, block in enumerate(blocks) if needle in block]
-    assert len(found) == 1, f"{needle!r} is in {len(found)} blocks of BASLAT.bat"
+    assert len(found) == 1, f"{needle!r} is in {len(found)} blocks of START.bat"
     return found[0]
 
 
