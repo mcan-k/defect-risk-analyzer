@@ -23,6 +23,7 @@ import httpx
 import httpx2
 import openai
 import pytest
+import sys
 
 from defect_risk_analyzer import config
 from defect_risk_analyzer.llm_provider import (
@@ -160,9 +161,20 @@ def test_rate_limit_error_chains_the_sdk_error(cls):
 
 @pytest.mark.parametrize("cls", PROVIDERS)
 def test_server_error_maps_to_llm_error(cls):
-    provider = make_provider(cls, error=Exception("500 internal server error"))
-    with pytest.raises(LLMError):
+    error = Exception("500 internal server error")
+    provider = make_provider(cls, error=error)
+    with pytest.raises(LLMError) as excinfo:
         provider.analyze("system", "user")
+    assert excinfo.value.__cause__ is error
+
+
+@pytest.mark.parametrize("cls,name", [(GroqProvider, "groq"), (OpenAIProvider, "openai")])
+def test_a_missing_sdk_says_what_to_install_and_keeps_the_cause(cls, name, monkeypatch):
+    """A half-broken SDK raises ImportError too; the cause tells the two apart."""
+    monkeypatch.setitem(sys.modules, name, None)
+    with pytest.raises(LLMError, match=f"pip install {name}$") as excinfo:
+        cls(api_key="k")
+    assert isinstance(excinfo.value.__cause__, ImportError)
 
 
 @pytest.mark.parametrize("cls", PROVIDERS)

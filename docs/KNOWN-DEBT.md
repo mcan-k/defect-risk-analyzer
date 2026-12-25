@@ -1299,8 +1299,8 @@ Girdinin üstündeki yorum da yanlış teşhisi tekrar ediyordu ("Faz 4 aligns t
 module's component names with component_classifier"); bkz. `ROADMAP-v2.md` Faz 4.
 
 Yukarıdaki 70 / 54 / 5 sayıları Faz 3 anındaki ölçümdür ve geriye dönük
-düzeltilmiyor — tarihsel kayıt. Bugünkü bakiye ayrı bir sayıdır: **22 açık**
-(9 E501 + 13 B904). Sahibi **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı,
+düzeltilmiyor — tarihsel kayıt. Bugünkü bakiye ayrı bir sayıdır: **9 açık**
+(9 E501 + 0 B904). Sahibi **Faz 7'nin temizlik kuyruğu** (kullanıcı kararı,
 2026-10-10), tetikleyici: **Faz 7 başladığında**.
 
 Ölçüm karantinasız alınır — bakiye, karantinada *duran* ihlallerin sayısıdır,
