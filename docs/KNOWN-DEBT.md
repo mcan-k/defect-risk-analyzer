@@ -2053,10 +2053,35 @@ ayrışmanın bedeli burada gözlenemez.
 **Neden pytest bekçisi yok.** İddia ortamın kök sertifika kümesi hakkında; bir
 takım testi yalnız kendi koştuğu makineyi görebilir.
 
+**Ölçüldü (Faz 7b-1, 2026-12-25; Windows, httpx 0.29.0, httpx2 2.18.1).** Yerel
+sahte bir HTTPS sunucusu ve sahte bir kök sertifikayla, üç gerçek istemciyle.
+İşletim sisteminin deposuna bir şey eklenmedi.
+
+| Ortam | openai | groq | Jira (`requests`) |
+|---|---|---|---|
+| Ayar yok | ret, Windows'un kendi hata metniyle | ret | ret |
+| Sahte kök yalnız `certifi`'nin listesinde | ret | bağlandı | bağlandı |
+| `SSL_CERT_FILE` = sahte kök | bağlandı | bağlandı | ret |
+| `REQUESTS_CA_BUNDLE` = sahte kök | ret | ret | bağlandı |
+| İkisi birlikte | bağlandı | bağlandı | bağlandı |
+
+- Ayar verilmemişken openai işletim sisteminin deposuna, groq ve Jira
+  `certifi`'nin listesine bakıyor. Kökü yalnız Windows'a eklenmiş bir şirket
+  ağında OpenAI çalışır, Groq ve Jira çalışmaz (çıkarım: gerçek depoya kök
+  eklenerek ölçülmedi).
+- Verilen dosya varsayılan listenin yerine geçiyor, ona eklenmiyor: yalnız sahte
+  kökü içeren dosyayla `pypi.org` da reddedildi. Dosya gereken bütün kökleri
+  içermeli.
+- macOS'ta httpx2 yine `truststore`, Linux'ta OpenSSL'in sistem yolunu kullanıyor
+  (kod okuması, `httpcore2.default_ssl_context`; ölçülmedi).
+
+Karar 3a: belgelendi, kod değişmedi. Kullanıcıya söylenecek cümle ROADMAP'in Faz
+7 envanterinde, 17. madde.
+
 | Borç | İşaret |
 |---|---|
-| `openai` OS güven deposundan, `groq` `certifi`den doğruluyor; kurumsal CA olan ortamda ikisi ayrışabilir | **Faz 7**, "temiz makinede çalıştır" denemesi. Orada ölçülecek soru: `SSL_CERT_FILE` set edilmemiş bir ortamda `openai` çağrısı gerçekten OS deposundan mı doğruluyor. Çözüm seçenekleri: her iki istemciye açık bir `verify=` vermek, ya da ayrışmayı belgelemek |
-| Mekanik tetikleyici | `httpx2/_config.py`'nin `verify is True` dalında `truststore` adı **geçmez olduğunda** **ve** `certifi` kümeden düştüğünde. İki koşul birlikte: tek başına "truststore gitti", httpx2'nin kümeden düşmesiyle de doğrudur ve tetikleyiciyi yanlışlıkla ateşlenmiş gösterir |
+| ~~`openai` OS güven deposundan, `groq` `certifi`den doğruluyor; kurumsal CA olan ortamda ikisi ayrışabilir~~ — **Kapandı (Faz 7b-1, 2026-12-25; karar 3a):** ölçüldü ve belgelendi, yukarıdaki tablo | ~~**Faz 7**, "temiz makinede çalıştır" denemesi~~ |
+| Mekanik tetikleyici | httpx2'nin varsayılan yolunda (2.18.1'den beri `httpcore2.default_ssl_context`) `truststore` adı **geçmez olduğunda** **ve** `certifi` kümeden düştüğünde. İki koşul birlikte: tek başına "truststore gitti", httpx2'nin kümeden düşmesiyle de doğrudur ve tetikleyiciyi yanlışlıkla ateşlenmiş gösterir |
 
 ---
 
@@ -3388,8 +3413,8 @@ gözlenir.
 | ~~Yerel kurulum kısıt kullanmıyor: `Dockerfile`, `BASLAT.bat` ve README'nin komutları dolaylı paketleri serbest çözüyor; CI'ın denetlediği küme kullanıcının kurduğu küme değil. Bedeli ilk kez 2026-12-15'te ödendi (`tokenizers` 1.0.0; aşağıda, "Faz 7a: kurulum ve açılış ölçümü")~~ — **Kapandı (Faz 7a, `32dbcc3`, 2026-12-24):** üçü de `-c` ile kuruyor, `tests/test_install_commands.py` tutuyor | ~~**Faz 7**~~ |
 | Hash kilidi yok (`--require-hashes`); pip'in kısıt dosyalarındaki hash desteği ölçülmedi | **v1.1** (kullanıcı kararı 2a, 2026-12-24) |
 | Dolaylı paketlerin güvenlik düzeltmeleri artık bir sonraki CI çözümlemesiyle kendiliğinden gelmiyor | Tetikleyici: **kapının dolaylı bir paketteki ilk kırmızısı.** Yol `CONTRIBUTING.md`'de: düzeltme varsa kendi PR'ımızda `--upgrade-package`, yoksa ignore listesi ve gerekçe satırı. **Ateşlendi 2026-10-22** (certifi + pillow), PR sürerken 2026-10-23'te ikinci kez (filelock); yol ilk kez kullanıldı — aşağıdaki "Tetikleyicinin ilk ateşlenmesi". 2026-11-09'da ayrı bir PR'la yeniden ateşlendi (oauthlib) — aşağıdaki "Tetikleyicinin ikinci ateşlenmesi — oauthlib" (işaretçi 6E taramasında eklendi, 2026-11-10). 2026-12-20'de üçüncü kez (filelock 4.3.0 ve orjson 3.13.0); orjson'da düzeltme yok, yolun ikinci kolu (ignore listesi ve gerekçe satırı) ilk kez kullanıldı — aşağıdaki "Tetikleyicinin üçüncü ateşlenmesi". 2026-12-22'de dördüncü kez (pillow 13.0.0, düzeltme yok; yine ikinci kol) — aşağıdaki "Tetikleyicinin dördüncü ateşlenmesi" |
-| Üreteç uv 0.12.19'a sabit ve Dependabot uv'yi görmüyor (`requirements-dev.txt`'te değil, bilerek) | Tetikleyici: **yeniden üretim uv yüzünden başarısız olduğunda ya da Faz 7** |
-| Kısıt dosyası tazelenmedikçe bayatlar: dolaylı paketlerin yeni sürümleri gelmiyor | Tetikleyici: **her sürümden önce tam tazeleme** (`--upgrade`); ilki Faz 7'de, v1.0'dan önce (kullanıcı kararı, 2026-10-12) |
+| Üreteç tek bir uv sürümüne sabit ve Dependabot uv'yi görmüyor (`requirements-dev.txt`'te değil, bilerek). 0.12.19'dan 0.14.0'a Faz 7b-1'de geçildi (`6c28966`, 2026-12-25): aynı üç girdiyle aynı paketler | Tetikleyici: **yeniden üretim uv yüzünden başarısız olduğunda ya da bir sonraki tam tazelemede** |
+| Kısıt dosyası tazelenmedikçe bayatlar: dolaylı paketlerin yeni sürümleri gelmiyor | Tetikleyici: **her sürümden önce tam tazeleme** (`--upgrade`; kullanıcı kararı, 2026-10-12). İlki Faz 7b-1'de yapıldı (`ee05f61`, 2026-12-25); yolu `CONTRIBUTING.md`'de |
 
 ### Tetikleyicinin ilk ateşlenmesi — certifi, pillow, filelock (2026-10-24)
 
@@ -3749,7 +3774,7 @@ durdurur; bu tarama onun yerine geçmiyor.
 
 | Borç | İşaret |
 |---|---|
-| gitleaks pini (sürüm + sha256) elle güncelleniyor: Dependabot iş akışındaki bir indirme URL'sini görmüyor | Tetikleyici: **her sürümden önceki tazeleme** (kısıt dosyasıyla aynı kadans) ya da **bir gitleaks güvenlik bildirimi**. Güncelleme: yeni sürümün `checksums.txt` satırı ve release API digest'i karşılaştırılır, ikisi tek satırda değişir |
+| gitleaks pini (sürüm + sha256) elle güncelleniyor: Dependabot iş akışındaki bir indirme URL'sini görmüyor. *2026-12-25:* 8.30.1 hâlâ en yeni sürüm | Tetikleyici: **her sürümden önceki tazeleme** (kısıt dosyasıyla aynı kadans) ya da **bir gitleaks güvenlik bildirimi**. Güncelleme: yeni sürümün `checksums.txt` satırı ve release API digest'i karşılaştırılır, ikisi tek satırda değişir |
 
 ---
 
@@ -4343,13 +4368,14 @@ süreler birbiriyle karşılaştırılmaz.
 | ~~Örnek veri (`data/sample_bugs*.json`) wheel'e girmiyor: wheel ve pipx kurulumunda demo modu boş açılıyor~~ — **Kapandı (Faz 7a, `cca9457`, 2026-12-24)** | ~~**Faz 7**~~ |
 | ~~`dra` ilk açılışta Streamlit'in "Email:" sorusunda bekliyor; Enter'a basınca açılıyor~~ — **Kapandı (Faz 7a, `b6f2c71`, 2026-12-24)** | ~~**Faz 7**~~ |
 | `BASLAT.bat`'ın ilk paket kurulumu yarıda kalırsa `.venv` geride kalıyor ve sonraki açılış paket kurulumunu atlıyor. Ölçüldü (ağ zaman aşımı): ilk açılış `[HATA] Bagimliliklar yuklenemedi.` deyip duruyor, ikincisi Streamlit kurulu olmadığı hâlde "Uygulama hazir!" diyor ve panel açılmıyor. Çözümü `.venv` klasörünü silip yeniden çalıştırmak | **v1.1** (durma kuralı) |
-| Kısıtlı pipx komutu Intel Mac'te ve macOS 13'te kurulmuyor: `onnxruntime` 1.31.0'ın macOS paketi yalnız Apple işlemci ve macOS 14+ için (uv ile çözüldü, Mac'te denenmedi). Kısıtsız kurulum orada 1.23.2'ye çözülüyor; README söylüyor | **v1.1** (durma kuralı) |
+| Kısıtlı pipx komutu Intel Mac'te ve macOS 13'te kurulmuyor: `onnxruntime` 1.31.0'ın macOS paketi yalnız Apple işlemci ve macOS 14+ için (uv ile çözüldü, Mac'te denenmedi; 1.32.0'da da öyle, 2026-12-25). Kısıtsız kurulum orada 1.23.2'ye çözülüyor; README söylüyor | **v1.1** (durma kuralı) |
 | `constraints_check.py --help` Türkçe Windows'ta çıktısı dosyaya ya da boruya verilince `UnicodeEncodeError` veriyor (docstring'deki `∪`). CI'ı etkilemiyor | **v1.1** (durma kuralı) |
 | ~~**Parola kutusundan Tab ile çıkınca yazılan kayboluyordu.** Streamlit 1.68, Tab'da odağı kutunun kendi "göster" düğmesine taşıyor ve yazılanı sunucuya göndermiyor. Ayarlar'da Jira token'ı, Groq ve OpenAI anahtarı için: eski değer kaydedilip "kaydedildi" deniyordu, silinen anahtar kullanılmaya devam ediyordu, "Test Et" eski anahtarı sınıyordu. Sihirbazda yazılan anahtar "girilmedi" sayılıyor, girilip sonra silinen anahtar kaydediliyordu~~ — **Kapandı (Faz 7a, `baca319`, 2026-12-25):** alanlar ve düğmeleri aynı formda. Gerçek tarayıcıda (Edge 159) ölçüldü: Ayarlar'ın üç kutusu yedi yolda, hem `.env` hem sahte bir depoyla; sihirbazın üç kutusu altı yolda. "Kaydedildi" görünen her durumda yeni değer diskte | ~~durma kuralı: güvenlik, normal kullanım~~ |
-| Parola kutularının formda olması Streamlit 1.68.0'ın yukarıdaki davranışı için. Sayfa testleri tarayıcı kullanmadığından davranış değişse de görmez; `test_every_password_field_is_in_a_form_that_enter_does_not_submit` yalnız formu tutar | Tetikleyici: **streamlit yükseltildiğinde** — form hâlâ gerekli mi, gerçek tarayıcıda bak. Bekleyen ilk yükseltme Dependabot'un #110'u (1.69.0) |
+| Parola kutularının formda olması Streamlit 1.68.0'ın yukarıdaki davranışı için. Sayfa testleri tarayıcı kullanmadığından davranış değişse de görmez; `test_every_password_field_is_in_a_form_that_enter_does_not_submit` yalnız formu tutar | Tetikleyici: **streamlit yükseltildiğinde** — form hâlâ gerekli mi, gerçek tarayıcıda bak. *2026-12-25, 1.69.0:* gerekli; formsuz denemede Tab yazılanı yine kaybettiriyor. Formlu 60 yolun hepsi doğru |
 | `BASLAT.bat` paneli `2>&1 > data\dashboard.log` ile başlatıyor. Bu sırayla hata çıkışı dosyaya değil pencereye gider (aynı sıra küçük bir komutla ölçüldü), Python'un uyarı ve hataları da oraya yazılır; ekrandaki "ayrıntı uygulama günlüğünde" diyen mesajların karşılığı `dashboard.log`'da bulunmaz. Doğru sıra `> dosya 2>&1`. *2026-12-25:* bilerek v1.1'de: bugün hata pencerede görünüyor, yönlendirme düzeltilirse kullanıcı hatayı göremez. İkisi birlikte ele alınmalı. Dosyanın yeni adı `START.bat` | **v1.1** (denetleyici kararı, 2026-12-25) |
 | `docker-compose.yml`'ın isteğe bağlı `webhook` servisi portunu bütün ağ arayüzlerinde yayınlıyor (`${API_PORT:-8000}:8000`); panel ise yalnız `127.0.0.1`'de. API anahtarı zorunlu: anahtarsız istek 401, yanlış anahtar 403 (konteynerde ölçüldü). Yalnız bu bilgisayara açmak için bugün compose dosyasındaki satırı değiştirmek gerekiyor | **v1.1** (durma kuralı) |
 | Aynı modül pasta ve haftalık grafikte farklı renkte: renkler modüle değil, grafikteki sıraya veriliyor. Örnek veride Authentication birinde mor, ötekinde koyu pembe. Önceden de böyleydi | **v1.1** (durma kuralı) |
+| `START.bat` ve `STOP.bat`, 8501'i (`STOP.bat` 8000'i de) kullanan süreci kime ait olduğuna bakmadan zorla kapatıyor; portu Docker yayınlıyorsa Docker'ın kendi süreci kapanabilir (çıkarım, denenmedi) | **v1.1** (kullanıcı kararı, 2026-12-25) |
 
 *2026-12-25, 7a'nın 4. PR'ı.* Docker, geçici bir depo kopyasında ve ayrı bir
 compose projesiyle ölçüldü; `Dockerfile`'ın 2. PR'da eklenen kısıt satırlarının
@@ -4369,6 +4395,57 @@ ilk denemesi:
 zorla kapatıyor. İçlerinde yalnız dosya adı ve bir yorum değişti; eski adla
 baştan sona deneme yukarıda. `START` cmd'nin iç komutu olduğu için ad ayrıca
 denendi: PowerShell, cmd ve çift tıkta doğru dosya çalışıyor.
+
+## Faz 7b-1: bağımlılık tazelemesi
+
+*2026-12-25.* Dolaylı paketler, en geç 2026-12-22'de yayımlanmış sürümlere
+tazelendi; doğrudan paketlerde yalnız openai 3.74.1 ve streamlit 1.69.0. Kısıt
+dosyası 120 paketten 119'a indi: 66'sının sürümü değişti, 52'si aynı.
+
+- **Giren:** `tzdata` (python-dateutil 4 onu her sistemde istiyor). **Çıkan:**
+  `six` (python-dateutil 4 ve kubernetes 37.0.3 bıraktı), `backoff` (posthog 8
+  bıraktı).
+- **Büyük sürüm atlayan:** posthog 7.68.0 → 8.20.1, pyarrow 25.0.1 → 26.0.1,
+  python-dateutil 2.9.0 → 4.0.0, flatbuffers 25.12.19 → 26.12.11.
+- **Eski sürümde tutulan:** watchdog 6.0.0 (aşağıdaki satır).
+
+Eski ve yeni sürümler aynı makinede karşılaştırıldı:
+
+| | Eski | Yeni |
+|---|---|---|
+| Skorlar (iki dil, iki tarih, altın set) | — | aynı |
+| 90 API yanıtı (200 ve sekiz hata kodu) ve OpenAPI şeması | — | aynı |
+| 140 metnin vektörü; pattern, kopya ve sorgu sonuçları | — | aynı, fark 0 |
+| Dört sayfa ve sihirbaz, TR ve EN, ekran görüntüsü | — | görünür fark yok |
+| 1.000 kayıtta ilk yükleme (ikişer koşu) | 35,2 ve 33,9 s | 33,8 ve 35,3 s |
+| Aynı yüklemede tepe bellek | 720 MB | 723 MB |
+| Ayarlar sayfasının açılışı | 0,9 s | 0,9 s (watchdog 7 ile 3,4–5,4 s) |
+
+Günlüklerde yeni uyarı yok; chromadb'nin posthog'la verdiği "capture() takes 1
+positional argument" satırları iki tarafta da aynı. pip-audit kapısı yeşil:
+aynı sekiz bulgu, yeni yok. Sekizinin de düzeltmesi hâlâ yok (PyPI ve OSV,
+2026-12-25) ve gerekçeleri yeni sürümlerle de geçerli: dört sayfa açılırken
+`orjson.dumps` ve `orjson.loads` çağrısı 0, `PIL.ImageMath` yüklenmiyor.
+
+Streamlit 1.69.0 yeni bir "Agent API" getiriyor (`/_stcore/agent/…`). Varsayılan
+olarak kapalı; çalışan panelde istekler 403 ve 400 döndü.
+
+Taze kurulum, Windows'ta yalıtılmış kopyalarda ve hepsi aynı anda (süreler ağ
+hızına bağlı, birbiriyle karşılaştırılmaz):
+
+- `START.bat`: ilk kurulum 708 s, ikinci açılış 14 s; adres yalnız `127.0.0.1`,
+  `pip check` temiz. `STOP.bat` paneli kapattı ve portu boşalttı. İkisinin yeni
+  adlarıyla baştan sona ilk denemesi.
+- pipx, kısıtla 416 s ve kısıtsız 415 s: iki dilde 20 örnek bug, arama, pattern
+  ve panel çalışıyor.
+- Docker: imaj kuruldu, panel ve `webhook` API'si sağlıklı, dolaylı paketler
+  dosyadaki sürümlerde, günlükte traceback yok.
+
+Ölçülmedi: gerçek LLM ve Jira çağrısı; macOS ve Linux masaüstü.
+
+| Borç | İşaret |
+|---|---|
+| **watchdog 6.0.0'da tutuluyor.** Windows'ta watchdog 7 (7.0.0, 7.1.0 ve 7.1.1 ölçüldü) bir klasörü izlemeyi bırakırken klasör başına yaklaşık 1 saniye bekliyor, 6.0.0'da bekleme yok; Streamlit bunu sayfa açılırken yapıyor. Linux'ta fark yok. Kısıtsız bir Windows kurulumu 7.1.1'i alır ve sayfaları yavaş açar; belgelenen Windows komutlarının hepsi kısıtlı. Ölçüm yolu: üç klasör için `Observer.schedule`, sonra `unschedule` süresi (6.0.0'da 0,001 s, 7'de 2–3 s) | Tetikleyici: **watchdog 7.1.1'den yeni bir sürüm çıktığında ya da streamlit 6'yı kabul etmediğinde** (bugün `<8,>=2.2.0`); düzelmişse `tests/test_constraints_file.py`'deki `HELD_BACK` satırı ve `CONTRIBUTING.md`'deki komut birlikte değişir |
 
 ## Faz 7a: grafik renkleri
 

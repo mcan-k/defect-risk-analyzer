@@ -1350,7 +1350,10 @@ imajı konteynerde denendi, panel varsayılan olarak yalnız bu bilgisayara aç�
 makinesi yoktu ("not acquired by Runner"). Kırmızı değil, koşulmamış sayılır;
 Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 
-**Güvenlik ve doğru çalışma** (1 açık)
+*2026-12-25, 7b'nin 1. PR'ı (bağımlılıklar):* 12, 49, 50, 52, 53 ve 54 kapandı;
+kalan 11 madde. Ölçümler KD, "Faz 7b-1: bağımlılık tazelemesi"nde.
+
+**Güvenlik ve doğru çalışma** (0 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1365,7 +1368,7 @@ Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 | 9 | ~~Hiçbir `.bat` dosyasına bağımlı olmadığı~~ — **kapandı** (pipx kurulumu `.bat`'sız çalıştı, 2026-12-24) | Kalite kontrol listesi |
 | 10 | ~~README'nin Development adımı, eski bir ortamda dolaylı paketlerin güvenlik düzeltmesini getirmiyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "Mevcut bir venv'e yükseltme CVE düzeltmesini getirmiyor" |
 | 11 | ~~`requirements-dev.txt` UTF-8 olmayan Windows'ta eski pip ile okunamıyor~~ — **kapandı** (`32dbcc3`, 2026-12-24) | KD, "`pip install -r requirements-dev.txt` UTF-8 olmayan yerelde düşüyor" |
-| 12 | OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
+| 12 | ~~OpenAI bağlantısı işletim sisteminin, Groq `certifi`'nin sertifikalarına güveniyor; kurumsal ağda ayrışabilir~~ — **kapandı** (ölçüldü ve belgelendi, kod değişmedi; karar 3a, 2026-12-25) | KD, "httpx2 TLS'i…"; `requirements-webhook.txt` yorumu |
 | 13 | ~~Çalışma zamanı artıklarında sır ya da ham kullanıcı metni kalmadığı~~ — **kapandı** (sahte sırlarla ölçüldü: `.env` dışında yok, 2026-12-25) | Kalite kontrol listesi |
 | 16 | ~~İngilizce veride "Olası Ortak Neden" `and`, `but` gibi bağlaçları öneriyor~~ — **kapandı** (`fc0958c`, 2026-12-24) | KD, "Faz 6D-6 eki", 6D-6b tablosu |
 | 59 | ~~Örnek veri wheel'e girmiyor; wheel ve pipx kurulumunda demo boş~~ — **kapandı** (`cca9457`, 2026-12-24) | KD, "Faz 7a: kurulum ve açılış ölçümü" |
@@ -1375,7 +1378,7 @@ Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 
 | # | İş | Kaydı |
 |---|---|---|
-| 17 | README sıfırdan: tanım, ekran görüntüsü, tek satır kurulum; her rozetin arkasında gerçek bir CI koşusu | Aşağıda, kutu; Kalite kontrol listesi |
+| 17 | README sıfırdan: tanım, ekran görüntüsü, tek satır kurulum; her rozetin arkasında gerçek bir CI koşusu. Bir cümle de şirket ağı için (madde 12): ağ kendi kök sertifikasını kullanıyorsa `SSL_CERT_FILE` (OpenAI ve Groq) ve `REQUESTS_CA_BUNDLE` (Jira) o kökü de içeren tam bir sertifika dosyasını göstermeli | Aşağıda, kutu; Kalite kontrol listesi |
 | 18 | README'deki her komutun çalıştığı | Kalite kontrol listesi |
 | 19 | README pattern ve kopya tespitini "aynı modül içinde, deneysel" diye anlatır | Aşağıda, kutu |
 | 20 | README'nin dizin temizliği `data/chroma_db_api`'yi de anlatır | Aşağıda, kutu |
@@ -1409,15 +1412,15 @@ Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 | 44 | ~~Atomik JSON yazımının iki kopyası~~ — **kapandı** (`9febb16`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
 | 48 | ~~`core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı~~ — **kapandı** (bekçi testi genişletildi, `626f0e6`, 2026-12-25) | Kalite kontrol listesi |
 
-**Sürüm** (8 açık)
+**Sürüm** (3 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
-| 49 | Dolaylı paketlerin tam tazelenmesi (`--upgrade`), üretecin (uv) sürümü de gözden geçirilerek | KD, "Faz 6D-3b eki" (iki satır); `CONTRIBUTING.md` |
-| 50 | gitleaks sürümünün elle tazelenmesi | KD, "Faz 6D-7b eki" |
-| 52 | chromadb'nin düzeltmesiz üç açığı: yeniden bak, kalan sürüm notuna | Aşağıda, kutu; KD, "6D-4b: `chromadb` 0.6.3'te durdu" |
-| 53 | orjson'un düzeltmesiz dört açığı: aynı iş | KD, "Tetikleyicinin üçüncü ateşlenmesi" |
-| 54 | pillow'un düzeltmesiz açığı: aynı iş | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
+| 49 | ~~Dolaylı paketlerin tam tazelenmesi (`--upgrade`), üretecin (uv) sürümü de gözden geçirilerek~~ — **kapandı** (`ee05f61`, `1cd012d`, `6c28966`; karar 1a, 2026-12-25) | KD, "Faz 6D-3b eki" (iki satır); `CONTRIBUTING.md` |
+| 50 | ~~gitleaks sürümünün elle tazelenmesi~~ — **kapandı** (8.30.1 hâlâ en yeni sürüm, değişiklik yok, 2026-12-25) | KD, "Faz 6D-7b eki" |
+| 52 | ~~chromadb'nin düzeltmesiz üç açığı: yeniden bak, kalan sürüm notuna~~ — **kapandı** (düzeltme yok; metin aşağıdaki kutuda, karar 2a, 2026-12-25) | Aşağıda, kutu; KD, "6D-4b: `chromadb` 0.6.3'te durdu" |
+| 53 | ~~orjson'un düzeltmesiz dört açığı: aynı iş~~ — **kapandı** (52 gibi, 2026-12-25) | KD, "Tetikleyicinin üçüncü ateşlenmesi" |
+| 54 | ~~pillow'un düzeltmesiz açığı: aynı iş~~ — **kapandı** (52 gibi, 2026-12-25) | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
 | 55 | ~~† işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması~~ — **kapandı** (karar 2a, 2026-12-24) | v1.1 listesi, son kutu |
 | 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık | Aşağıda, kutu |
 | 57 | Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak | KD, "Faz 6D-7a eki" |
@@ -1475,10 +1478,23 @@ Windows ve Ubuntu yeşildi. Kalan 17 madde 7b'nin.
 - [ ] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
       silmiş olan, Ayarlar'da değeri kontrol etsin; Tab'dan sonra kaydedilen
       değişiklik kaybolmuş olabilir (Faz 7a, 2026-12-25).
-- [ ] v1.0 sürüm notlarında chromadb 0.6.3'ün düzeltmesiz üç açığı
-      (CVE-2026-45830, CVE-2026-45833, CVE-2026-45831) ve her birinin bu
-      depoda neden erişilemez olduğu — 6D-5 v1.1'e taşındığı için (karar
-      2026-10-10). Gerekçeler: `KNOWN-DEBT.md`, chromadb bölümü.
+- [ ] v1.0 sürüm notlarında düzeltmesi olmayan sekiz açık: chromadb 0.6.3'ün
+      üçü (6D-5 v1.1'e taşındığı için, karar 2026-10-10), orjson'un dördü ve
+      pillow'un biri; v1.0 onları beklemez (karar 2a, 2026-12-25). Yayından
+      önce yeniden bakılır, düzelen satır silinir. Hazır metin (2026-12-25):
+
+      > **Known vulnerabilities without a fix.** v1.0 ships with three packages
+      > that have eight published advisories and no fixed release yet (checked
+      > on 2026-12-25). This program does not use the affected code:
+      >
+      > - chromadb 0.6.3 — CVE-2026-45830, CVE-2026-45831, CVE-2026-45833. All
+      >   three are in the chromadb server. This program uses chromadb as a
+      >   local library and never starts that server.
+      > - orjson 3.13.0 — CVE-2026-111182, CVE-2026-111186, CVE-2026-111189,
+      >   CVE-2026-120506. Installed only because chromadb requires it. The
+      >   dashboard draws its charts with Python's own JSON module.
+      > - pillow 13.0.0 — CVE-2026-137940, in `PIL.ImageMath`. Installed because
+      >   Streamlit requires it; the dashboard never loads that module.
 - [ ] Streamlit Cloud demo — sadece mock data, kimlik bilgisi girişi kapalı
 - [x] **`desktop` extra'sını bu makineye kur ve 6B'nin taşımasını canlıda
       doğrula.** PR #17 extra'nın beyan edildiğini ve geçici bir venv'de

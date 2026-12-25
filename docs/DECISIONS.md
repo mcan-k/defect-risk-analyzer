@@ -488,6 +488,14 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     kayıtlar eski adı söylemeye devam eder.
   - `START.bat`'ın `dashboard.log` yönlendirmesi ve yarıda kalan ilk kurulumu
     v1.1'de kalır. Denetleyici.
+- **Bağımlılık tazelemesi: 7b'nin 1. PR'ı** · 2026-12-25
+  - **1a** Dolaylı paketler tam tazelenir; yalnız en az üç gün önce yayımlanmış
+    sürümler alınır (bu PR'da 2026-12-22 dahil). Doğrudan paketlerde yalnız
+    #110'un ikisi yükselir: openai 3.74.1, streamlit 1.69.0. Sorun çıkaran paket
+    eski sürümde kalır, nedeni yazılır. Uygulandı: watchdog 6.0.0'da kaldı.
+  - **2a** Düzeltmesi olmayan açıklar sürüm notuna yazılır, v1.0 onları beklemez.
+  - **3a** OpenAI ve Groq bağlantılarının sertifika farkı ölçülür ve belgelenir,
+    kod değişmez.
 
 ## Açık sorular
 
