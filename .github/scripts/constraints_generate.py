@@ -19,14 +19,17 @@ NEDEN uv, NEDEN BU SÜRÜM. 6D-3b-1'de (taslak PR #56, 2026-10-12) ölçüldü: 
 0.12.19'un `--python-platform x86_64-manylinux_2_39 --python-version 3.11`
 çıktısı CI'ın kendi `pip freeze`'ine ad ve sürümce birebir eşitti (134 paket),
 26.04'te de eşitti, ve aynı komut windows-2025'ten koşunca aynı çıktıyı verdi.
-Başka bir uv başka bir çözüm üretebilir; betik bu yüzden başka bir sürümle
-çalışmayı reddeder. uv `requirements-dev.txt`'e girmez: CI'ın ona ihtiyacı
-yok, girerse Dependabot onu yükseltmeye çalışır ve pip-audit onu da tarar.
+uv 0.14.0'a Faz 7b-1'de (2026-12-25) geçildi: aynı üç girdiyle iki sürüm
+aynı paketleri ve sürümleri verdi. Başka bir uv başka bir çözüm üretebilir;
+betik bu yüzden başka bir sürümle çalışmayı reddeder.
+
+uv `requirements-dev.txt`'e girmez: CI'ın ona ihtiyacı yok, girerse Dependabot
+onu yükseltmeye çalışır ve pip-audit onu da tarar.
 
 KULLANIM — depo kökünde; uv depo dışında geçici bir venv'e kurulur:
 
     python -m venv <gecici>/uvenv
-    <gecici>/uvenv/Scripts/python -m pip install uv==0.12.19
+    <gecici>/uvenv/Scripts/python -m pip install uv==0.14.0
     python .github/scripts/constraints_generate.py --uv <gecici>/uvenv/Scripts/uv
 
     --upgrade                    tam tazeleme (her sürümden önce)
@@ -63,7 +66,7 @@ SCRIPT = ".github/scripts/constraints_generate.py"
 INPUT = "requirements-dev.txt"
 DIRECT_FILES = ("requirements.txt", "requirements-dev.txt")
 
-UV_VERSION = "0.12.19"
+UV_VERSION = "0.14.0"
 TARGET = "x86_64-manylinux_2_39"
 PYTHON_VERSION = "3.11"
 INSTALLER_TRIO = ("pip", "setuptools", "wheel")
@@ -128,7 +131,7 @@ def check_uv_version(text: str) -> str:
     if not match or match.group(1) != UV_VERSION:
         raise SystemExit(
             f"uv {UV_VERSION} gerekli, bulunan: {text.strip()!r}. Kisit dosyasi "
-            "6D-3b-1'de olculen surumle uretilir; baska bir surum baska bir "
+            "olculmus surumle uretilir; baska bir surum baska bir "
             "cozum uretebilir."
         )
     return match.group(1)
