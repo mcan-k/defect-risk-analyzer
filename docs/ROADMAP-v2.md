@@ -1367,6 +1367,9 @@ açık demo ve README"de.
 kapanışı v1.1'in ilk PR'ında işlenir, bunun için ayrı PR açılmaz. Ayrıntı KD, "Faz
 7b-3: webhook ve sürüm hazırlığı".
 
+*2026-12-26, sürüm:* 56 kapandı; envanterde açık madde kalmadı. Kapanış, v1.1'in ilk
+PR'ı yerine README düzeltmelerinin PR'ında işlendi.
+
 **Güvenlik ve doğru çalışma** (0 açık)
 
 | # | İş | Kaydı |
@@ -1426,7 +1429,7 @@ kapanışı v1.1'in ilk PR'ında işlenir, bunun için ayrı PR açılmaz. Ayrı
 | 44 | ~~Atomik JSON yazımının iki kopyası~~ — **kapandı** (`9febb16`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
 | 48 | ~~`core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı~~ — **kapandı** (bekçi testi genişletildi, `626f0e6`, 2026-12-25) | Kalite kontrol listesi |
 
-**Sürüm** (1 açık)
+**Sürüm** (0 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1436,7 +1439,7 @@ kapanışı v1.1'in ilk PR'ında işlenir, bunun için ayrı PR açılmaz. Ayrı
 | 53 | ~~orjson'un düzeltmesiz dört açığı: aynı iş~~ — **kapandı** (52 gibi, 2026-12-25) | KD, "Tetikleyicinin üçüncü ateşlenmesi" |
 | 54 | ~~pillow'un düzeltmesiz açığı: aynı iş~~ — **kapandı** (52 gibi, 2026-12-25) | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
 | 55 | ~~† işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması~~ — **kapandı** (karar 2a, 2026-12-24) | v1.1 listesi, son kutu |
-| 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık | Aşağıda, kutu |
+| 56 | ~~`CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık~~ — **kapandı** (`v1.0.0` etiketi ve Release, `8fa68e2`; etiket basit türde, 2026-12-26) | Aşağıda, kutu |
 | 57 | ~~Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak~~ — **kapandı** (karar 2a: etiket GitHub'ın Release sayfasından, CI denetimi eklenmez; `24ed0f7`, 2026-12-26) | KD, "Faz 6D-7a eki" |
 | 58 | ~~Bağımsız proje sonu denetimi~~ — **kapandı** (yapıldı, yayına engel yok, 2026-12-26) | Aşağıda, son kutu |
 | 61 | ~~Demo yayınlanır (kullanıcı, Streamlit Cloud'da) ve adresi iki README'ye eklenir~~ — **kapandı** (<https://defect-risk-analyzer.streamlit.app>; `c296dfc`, 2026-12-26) | KD, "Faz 7b-2: herkese açık demo ve README" |
@@ -1483,7 +1486,7 @@ kapanışı v1.1'in ilk PR'ında işlenir, bunun için ayrı PR açılmaz. Ayrı
       durumu ayırt etmeli: tarayıcı gerçekten kör mü, yoksa yapılandırma mı
       yüklenemedi. Yapıldı: Faz 7a, `45794d3`, 2026-12-25; bozuk dosya da
       sahte bir tarayıcıyla denendi.
-- [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
+- [x] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release (2026-12-26, `8fa68e2`)
 - [x] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
       bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
       İstisna: Docker'ın isteğe bağlı `webhook` servisi (KD, "Faz 7a: kurulum
