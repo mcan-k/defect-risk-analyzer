@@ -26,6 +26,8 @@ data/bugs.json
 # Atomic-write temporaries (jira_client._write_json_atomically); one is left
 # behind only if the process dies between writing it and renaming it.
 data/*.tmp
+# Result files set aside because they could not be read (results_repository).
+data/*.json.corrupt-*
 data/chroma_db/
 data/chroma_db_api/
 data/anon_map.json
