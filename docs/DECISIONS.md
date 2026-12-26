@@ -529,6 +529,7 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
     taşımayan ama `issue` taşıyan isteği kabul eder; olay adı varsa kural aynı.
     Kimlik denetimi ve yanıt biçimi değişmez.
   - Sürüm notunun ve etiketin kapanışı için ayrı PR açılmaz.
+- **README düzeltmeleri** · 2026-12-26 · İkinci bağımsız denetimin beş metin bulgusu README'de düzeltilir, kod değişmez; koddaki bulgular v1.1, ilki trend kuralı.
 
 ## Açık sorular
 

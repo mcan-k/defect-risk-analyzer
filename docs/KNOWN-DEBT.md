@@ -4598,6 +4598,28 @@ forumunda yazıyor (tartışma 4924).
 
 ---
 
+## İkinci bağımsız denetim: README ve skor kuralları
+
+**Where:** [`README.md`](../README.md),
+[`core/scoring.py`](../src/defect_risk_analyzer/core/scoring.py),
+[`blind_spot_detector.py`](../src/defect_risk_analyzer/blind_spot_detector.py)
+
+*2026-12-26.* Denetimin beş metin bulgusu iki README'de düzeltildi; kod değişmedi.
+Koddaki bulgular aşağıda, hepsi v1.1 (kullanıcı kararı, 2026-12-26). Sayılar
+`8fa68e2`'deki skor kodunun uydurma verideki çıktısı.
+
+| Borç | İşaret |
+|---|---|
+| **Trend kuralı uzun geçmişi olan modülde yeni bug dalgasını "azalıyor" sayıyor:** son 30 gün, modülün daha eski bütün bug'larıyla karşılaştırılıyor. 100 eski kapalı bug'ın üstüne 99 yeni açık bug gelince çarpan hâlâ 0,8 (skor 75), 101'de 1,3 (skor 100); "bug'ları artan modüller" kör noktası da o ana dek boş | **v1.1, ilk iş** |
+| Öncelik bir ortalama olduğu için Low bug eklenince skor düşüyor: 4 Highest bug'lı modül 74, aynı yaşta 4 Low bug daha eklenince 54 | **v1.1** |
+| "Unowned" ("Sahipsiz") kör noktası atanan kişiye bakmıyor: öncelik High ya da Highest, durum "başlanmamış" ise bug listeye giriyor. `assignee` Jira'dan okunuyor ama kullanılmıyor | **v1.1** |
+| "Predictive Defect Analysis Engine" adı kodda, API sayfasının başlığında (`api.py`, `title`) ve yapılandırma dosyalarının başlık yorumlarında kalmış | **v1.1** |
+| Panel ve demo skorun nedenini göstermiyor: modülün trend sınıfı, öncelik ortalaması ve açık oranının çarpanı hiçbir sayfada yok (tabloda yalnız toplam ve açık bug sayısı var). Demo, pattern'lerin altın sette modül gruplamasından farksız çıktığını da söylemiyor | **v1.1** |
+| README'nin Analiz görselinde "Source: live_analysis" ("Kaynak: live_analysis") yazıyor, açıklama metni ise örnek; görselin altındaki not bunu söylüyor | **v1.1** |
+| `calculate_risk_score` içindeki yorum öncelik bileşenine "Severity" diyor; ISTQB'de önem (severity) ve öncelik (priority) ayrı kavramlar | **v1.1** |
+
+---
+
 ## Faz 7a: grafik renkleri
 
 **Where:** [`ui/theme.py`](../src/defect_risk_analyzer/ui/theme.py)
