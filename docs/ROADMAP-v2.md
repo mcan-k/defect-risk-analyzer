@@ -1362,6 +1362,11 @@ denenmedi (madde 62).
 kalan 6 madde. İki açık soru karara bağlandı. Ölçümler KD, "Faz 7b-2: herkese
 açık demo ve README"de.
 
+*2026-12-26, 7b'nin 3. PR'ı (sürüm hazırlığı):* 57, 58, 61, 62 ve 63 kapandı; yalnız
+56 açık. Etiketi ve Release'i kullanıcı, bu PR birleştikten sonra oluşturur;
+kapanışı v1.1'in ilk PR'ında işlenir, bunun için ayrı PR açılmaz. Ayrıntı KD, "Faz
+7b-3: webhook ve sürüm hazırlığı".
+
 **Güvenlik ve doğru çalışma** (0 açık)
 
 | # | İş | Kaydı |
@@ -1421,7 +1426,7 @@ açık demo ve README"de.
 | 44 | ~~Atomik JSON yazımının iki kopyası~~ — **kapandı** (`9febb16`, 2026-12-25) | KD, "Temizlik — Faz 7"; `DECISIONS.md` |
 | 48 | ~~`core/` dış dünyayı import etmiyor: bekçi testi var, kutunun işaretlenmesi kaldı~~ — **kapandı** (bekçi testi genişletildi, `626f0e6`, 2026-12-25) | Kalite kontrol listesi |
 
-**Sürüm** (6 açık)
+**Sürüm** (1 açık)
 
 | # | İş | Kaydı |
 |---|---|---|
@@ -1432,11 +1437,11 @@ açık demo ve README"de.
 | 54 | ~~pillow'un düzeltmesiz açığı: aynı iş~~ — **kapandı** (52 gibi, 2026-12-25) | KD, "Tetikleyicinin dördüncü ateşlenmesi" |
 | 55 | ~~† işaretli yedi maddenin v1.0'a ya da v1.1'e ayrılması~~ — **kapandı** (karar 2a, 2026-12-24) | v1.1 listesi, son kutu |
 | 56 | `CHANGELOG.md`, `v1.0.0` etiketi, GitHub Release. Sürüm notunda: panel ve API artık varsayılan olarak yalnız bu bilgisayara açık | Aşağıda, kutu |
-| 57 | Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak | KD, "Faz 6D-7a eki" |
-| 58 | Bağımsız proje sonu denetimi | Aşağıda, son kutu |
-| 61 | Demo yayınlanır (kullanıcı, Streamlit Cloud'da) ve adresi iki README'ye eklenir | KD, "Faz 7b-2: herkese açık demo ve README" |
-| 62 | `v1.0.0` etiketinden önce, 7b-1'in paketleriyle macOS'ta en az bir yeşil "Install check" | Yukarıda, 7b'nin 1. PR'ı |
-| 63 | GitHub'da "Private vulnerability reporting" açılır (kullanıcı): `SECURITY.md` ve issue şablonları oraya yönlendiriyor, 2026-12-25'te kapalıydı | `SECURITY.md`, "Reporting a vulnerability" |
+| 57 | ~~Etiketler e-posta bekçisinin dışında; ilk etiket `v1.0.0` olacak~~ — **kapandı** (karar 2a: etiket GitHub'ın Release sayfasından, CI denetimi eklenmez; `24ed0f7`, 2026-12-26) | KD, "Faz 6D-7a eki" |
+| 58 | ~~Bağımsız proje sonu denetimi~~ — **kapandı** (yapıldı, yayına engel yok, 2026-12-26) | Aşağıda, son kutu |
+| 61 | ~~Demo yayınlanır (kullanıcı, Streamlit Cloud'da) ve adresi iki README'ye eklenir~~ — **kapandı** (<https://defect-risk-analyzer.streamlit.app>; `c296dfc`, 2026-12-26) | KD, "Faz 7b-2: herkese açık demo ve README" |
+| 62 | ~~`v1.0.0` etiketinden önce, 7b-1'in paketleriyle macOS'ta en az bir yeşil "Install check"~~ — **kapandı** (`3c5b826`, #114'ün ilk koşusu, 2026-12-25; `main`'deki elle koşuda macOS'a makine verilmedi, Windows ve Ubuntu yeşil) | Yukarıda, 7b'nin 1. PR'ı |
+| 63 | ~~GitHub'da "Private vulnerability reporting" açılır (kullanıcı): `SECURITY.md` ve issue şablonları oraya yönlendiriyor, 2026-12-25'te kapalıydı~~ — **kapandı** (kullanıcı açtı, 2026-12-26) | `SECURITY.md`, "Reporting a vulnerability" |
 
 **Karar bekleyen yok.** Ad ve akademi bağlamı 2026-12-25'te karara bağlandı
 (`DECISIONS.md`, "Vitrin: 7b'nin 2. PR'ı").
@@ -1479,19 +1484,20 @@ açık demo ve README"de.
       yüklenemedi. Yapıldı: Faz 7a, `45794d3`, 2026-12-25; bozuk dosya da
       sahte bir tarayıcıyla denendi.
 - [ ] `CHANGELOG.md` + `v1.0.0` git tag + GitHub Release
-- [ ] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
+- [x] v1.0 sürüm notlarında: panel ve API artık varsayılan olarak yalnız bu
       bilgisayara açık; ağa açmanın yolu README'de (Faz 7a, 2026-12-24).
       İstisna: Docker'ın isteğe bağlı `webhook` servisi (KD, "Faz 7a: kurulum
       ve açılış ölçümü").
-- [ ] v1.0 sürüm notlarında: `BASLAT.bat` artık `START.bat`, `DURDUR.bat`
+- [x] v1.0 sürüm notlarında: `BASLAT.bat` artık `START.bat`, `DURDUR.bat`
       artık `STOP.bat` (Faz 7a, 2026-12-25).
-- [ ] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
+- [x] v1.0 sürüm notlarında: eski sürümde panelden anahtar değiştirmiş ya da
       silmiş olan, Ayarlar'da değeri kontrol etsin; Tab'dan sonra kaydedilen
       değişiklik kaybolmuş olabilir (Faz 7a, 2026-12-25).
-- [ ] v1.0 sürüm notlarında düzeltmesi olmayan sekiz açık: chromadb 0.6.3'ün
+- [x] v1.0 sürüm notlarında düzeltmesi olmayan sekiz açık: chromadb 0.6.3'ün
       üçü (6D-5 v1.1'e taşındığı için, karar 2026-10-10), orjson'un dördü ve
       pillow'un biri; v1.0 onları beklemez (karar 2a, 2026-12-25). Yayından
-      önce yeniden bakılır, düzelen satır silinir. Hazır metin (2026-12-25):
+      önce yeniden bakılır, düzelen satır silinir. *2026-12-26:* pip-audit
+      yeniden koştu, aynı sekiz kayıt, düzeltme yok. Hazır metin (2026-12-25):
 
       > **Known vulnerabilities without a fix.** v1.0 ships with three packages
       > that have eight published advisories and no fixed release yet (checked
@@ -1554,7 +1560,8 @@ açık demo ve README"de.
   taşıyan yorumlanmış bir `API_KEY` satırı değerini hâlâ tutuyor.
   Ertelemenin ikinci gerekçesi de bu: bu makinenin `.env` katmanında
   kalması 6D-3'ün bağımlılık pinleme ölçümlerine zemin sağlıyor.
-- [ ] **Proje sonu denetimi** — Faz 7'nin sonunda, v1.0'dan önce, bağımsız
+- [x] **Proje sonu denetimi** (yapıldı 2026-12-26, yayına engel yok; bulgular
+      7b'nin 3. PR'ında ya da KD, "Faz 7b-3"te) — Faz 7'nin sonunda, v1.0'dan önce, bağımsız
       bir Claude Desktop oturumunda (kullanıcı kararı, 2026-10-11). Kapsam:
       - gizli anahtarlar, tüm git geçmişi dahil;
       - commit yazar e-postaları;
