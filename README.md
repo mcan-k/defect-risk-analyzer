@@ -128,7 +128,9 @@ The dashboard is at http://localhost:8501. To run the [webhook service](#api) as
 docker compose --profile webhook up --build
 ```
 
-This second service listens on port 8000 for your whole network; every request except `/health` needs the API key.
+This second service listens on port 8000 for your whole network; every request needs the API key, except `/health` and the documentation pages (`/docs`, `/redoc`, `/openapi.json`).
+
+What you save on the Settings page, and an `API_KEY` created in a container, are lost when the container is created again. To keep them, write them into the `.env` file next to `docker-compose.yml`.
 
 ### From source
 
@@ -185,7 +187,7 @@ pip install -e ".[webhook]" -c .github/constraints/ci-linux-py311.txt
 uvicorn defect_risk_analyzer.api:app --host 127.0.0.1 --port 8000
 ```
 
-If Jira reaches it from another machine, use `--host 0.0.0.0`. The first start creates the `API_KEY`; every endpoint except `/health` wants it in the `X-API-Key` header:
+If Jira reaches it from another machine, use `--host 0.0.0.0`. The first start creates the `API_KEY`; every endpoint in the table except `/health` wants it in the `X-API-Key` header:
 
 ```bash
 curl -X POST http://localhost:8000/analyze \
@@ -212,7 +214,7 @@ curl -X POST http://localhost:8000/analyze \
 
 To have Jira send its bugs, make an Automation flow whose "Send web request" action posts "Work item data (Jira format)" to `/webhook/jira` with the `X-API-Key` header; the Analysis page of the dashboard has the steps. This has not been tried on a live Jira site.
 
-While it runs, http://localhost:8000/docs describes every field.
+While it runs, http://localhost:8000/docs describes every field; that page, `/redoc` and `/openapi.json` open without the key.
 
 ## Use in CI
 

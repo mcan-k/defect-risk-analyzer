@@ -163,9 +163,10 @@ choice, not ours. See the next section.
 
 ### Provider error messages
 
-Both SDKs build their exception text from the HTTP **response body** only; the
-request headers, which carry the API key, do not reach it. This was verified in
-the SDK source (`openai` 1.58.1, `groq` 0.13.0), not by making a live request.
+Both SDKs build their exception text from the HTTP **response** only — its status
+code and body; the request headers, which carry the API key, do not reach it.
+This was verified in the SDK source and with simulated responses (`openai`
+3.74.1, `groq` 1.7.0), not by making a live request.
 
 Whether a provider — or a proxy in front of one — ever echoes a credential back
 in a response body has **not** been measured, and this project cannot control
@@ -175,7 +176,8 @@ Read error text before pasting it into a public issue.
 ### API authentication
 
 Thirteen of the fourteen endpoints require an `X-API-Key` header; `GET /health`
-is the only open one. A server with no key configured rejects every request
+does not. FastAPI's own pages — `/docs`, `/redoc` and `/openapi.json` — are open
+as well: they describe the endpoints and hold no data of yours. A server with no key configured rejects every request
 with 503 rather than running unauthenticated. The comparison is constant-time.
 
 ## Reporting a vulnerability

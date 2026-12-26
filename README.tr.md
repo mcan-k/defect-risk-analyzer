@@ -128,7 +128,9 @@ Panel http://localhost:8501 adresindedir. [Webhook servisini](#api) de çalışt
 docker compose --profile webhook up --build
 ```
 
-Bu ikinci servis 8000 portunu bütün ağınıza açar; `/health` dışındaki her istek API anahtarı ister.
+Bu ikinci servis 8000 portunu bütün ağınıza açar; `/health` ve belge sayfaları (`/docs`, `/redoc`, `/openapi.json`) dışındaki her istek API anahtarı ister.
+
+Ayarlar sayfasında kaydettikleriniz ve konteynerde oluşturulan `API_KEY`, konteyner yeniden oluşturulunca kaybolur. Kalıcı olmaları için onları `docker-compose.yml` dosyasının yanındaki `.env` dosyasına yazın.
 
 ### Kaynaktan
 
@@ -185,7 +187,7 @@ pip install -e ".[webhook]" -c .github/constraints/ci-linux-py311.txt
 uvicorn defect_risk_analyzer.api:app --host 127.0.0.1 --port 8000
 ```
 
-Jira servise başka bir makineden ulaşıyorsa `--host 0.0.0.0` kullanın. `API_KEY` ilk açılışta oluşturulur; `/health` dışındaki her uç onu `X-API-Key` başlığında ister:
+Jira servise başka bir makineden ulaşıyorsa `--host 0.0.0.0` kullanın. `API_KEY` ilk açılışta oluşturulur; `/health` dışında tablodaki her uç onu `X-API-Key` başlığında ister:
 
 ```bash
 curl -X POST http://localhost:8000/analyze \
@@ -212,7 +214,7 @@ curl -X POST http://localhost:8000/analyze \
 
 Jira'nın bug'ları göndermesi için, "Send web request" eylemi `/webhook/jira` adresine `X-API-Key` başlığıyla "Work item data (Jira format)" gönderen bir Automation akışı kurun; adımlar panelin Analiz sayfasındadır. Bu yol canlı Jira'da denenmedi.
 
-Servis çalışırken http://localhost:8000/docs her alanı açıklar.
+Servis çalışırken http://localhost:8000/docs her alanı açıklar; o sayfa, `/redoc` ve `/openapi.json` anahtar istemeden açılır.
 
 ## CI'da kullanım
 
