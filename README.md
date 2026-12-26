@@ -8,6 +8,8 @@
 
 Reads the bug history of your Jira project and shows which modules carry the most risk, so that a QA team can decide where to test first.
 
+**[Open the live demo](https://defect-risk-analyzer.streamlit.app)** — nothing to install, sample data only. If nobody has used it for 12 hours it is asleep, and a button on the page wakes it up.
+
 ![The Overview page: a risk score for each module, on the sample data](docs/images/en/overview.png)
 
 ## Install

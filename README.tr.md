@@ -8,6 +8,8 @@
 
 Jira projenizin bug geçmişini okur ve hangi modüllerin en riskli olduğunu gösterir; QA ekibi teste nereden başlayacağına buna bakarak karar verebilir.
 
+**[Canlı demoyu açın](https://defect-risk-analyzer.streamlit.app)** — kurulum yok, yalnız örnek veri. 12 saat kimse kullanmadıysa uykudadır; sayfadaki düğme onu uyandırır.
+
 ![Genel Bakış sayfası: örnek veride her modülün risk skoru](docs/images/tr/overview.png)
 
 ## Kurulum
