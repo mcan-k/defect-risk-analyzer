@@ -8,7 +8,7 @@ Supports mock data mode for demo/evaluation without Jira credentials.
 
 import json
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, NamedTuple
 
 import requests
@@ -444,8 +444,23 @@ def normalize_webhook_issue(issue: dict[str, Any]) -> dict[str, Any]:
         "status": status_data.get("name", "Open") if status_data else "Open",
         "status_category": _status_category(status_data),
         "component": components[0].get("name", "Unknown") if components else "Unknown",
-        "created": fields.get("created", datetime.now().isoformat()),
+        "created": _webhook_date(fields.get("created", datetime.now().isoformat())),
     }
+
+
+def _webhook_date(value: Any) -> Any:
+    """Jira Automation's milliseconds as the text every other date here is.
+
+    A system webhook sends `created` as text, Automation as a number. Unread, the
+    bug counted as an old one and its module scored up to 36 points too low.
+    Anything that is not a number is returned as it came.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return value
+    try:
+        return datetime.fromtimestamp(value / 1000, UTC).isoformat()
+    except (ValueError, OverflowError, OSError):
+        return ""
 
 
 def get_webhook_issue_type(issue: dict[str, Any]) -> str:
