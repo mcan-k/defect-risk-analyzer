@@ -45,7 +45,7 @@ from streamlit.testing.v1 import AppTest
 
 from defect_risk_analyzer import config
 from defect_risk_analyzer.adapters.results_repository import ResultsRepository
-from defect_risk_analyzer.adapters.secrets import SecretReadError
+from defect_risk_analyzer.adapters.secrets import _USERNAME, SecretReadError, _service
 from defect_risk_analyzer.llm_provider import LLMKeyError, LLMModelError
 from defect_risk_analyzer.services import analysis_service as analysis_service_module
 from defect_risk_analyzer.ui import shell
@@ -685,6 +685,34 @@ def test_the_webhook_tab_reads_without_an_llm(without_llm):
 
     assert _rendered(at, "tabs") == TABS["pages/analiz.py"]
     assert "Henüz webhook analiz sonucu yok." in _rendered(at, "info")
+
+
+@pytest.mark.parametrize("language", ["tr", "en"])
+def test_the_webhook_recipe_names_a_sender_that_can_set_the_key(
+    restorable_env, monkeypatch, language
+):
+    """Until 7b-3 it described Jira's own webhook screen, which cannot send a
+    header (JRACLOUD-77079), and gave the first 8 characters of the key as the
+    header's value. Followed to the letter, it could only end in a 401 or a 403."""
+    for name, value in {
+        "API_KEY": "abcdefgh-the-rest", "API_PORT": "8443", "DRA_LANGUAGE": language
+    }.items():
+        monkeypatch.setenv(name, value)
+    config.ENV_FILE.write_text(
+        CONFIGURED_ENV.replace("DRA_LANGUAGE=tr\n", f"DRA_LANGUAGE={language}\n")
+        + "API_KEY=abcdefgh-the-rest\nAPI_PORT=8443\n",
+        encoding="utf-8",
+    )
+
+    at = _open("pages/analiz.py")
+
+    recipe = next(m for m in _rendered(at, "markdown") if "/webhook/jira" in m)
+    for part in ("Automation", "Send web request", "`X-API-Key`", "POST",
+                 "Work item data (Jira format)", "`.env`", "8443"):
+        assert part in recipe, part
+    assert "abcdefgh" not in recipe
+    # Where a stored key is, in the names adapters/secrets.py gives it.
+    assert f"keyring get {_service('API_KEY')} {_USERNAME}`" in recipe
 
 
 # ---------------------------------------------------------------------------

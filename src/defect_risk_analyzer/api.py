@@ -348,9 +348,13 @@ async def refresh():
 async def jira_webhook(payload: WebhookPayload):
     """
     Auto-analyze a bug when Jira sends a webhook event (create/update).
+
+    A request that names its event must name one of the two. Jira Automation
+    names none: its flow is where the event was chosen.
     """
     event = payload.webhookEvent
-    if event not in ("jira:issue_created", "jira:issue_updated"):
+    named = "webhookEvent" in payload.model_fields_set
+    if named and event not in ("jira:issue_created", "jira:issue_updated"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unsupported webhook event: {event}",

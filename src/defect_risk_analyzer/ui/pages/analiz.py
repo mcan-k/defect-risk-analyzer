@@ -150,7 +150,6 @@ def render_webhook_results():
                 "webhook.howto.body",
                 port=config.API_PORT,
                 project=config.JIRA_PROJECT_KEY or "YOUR_PROJECT",
-                api_key=config.API_KEY[:8],
             )
         )
         return

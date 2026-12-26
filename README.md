@@ -210,6 +210,8 @@ curl -X POST http://localhost:8000/analyze \
 | `POST /refresh` | Load the bugs from Jira again |
 | `POST /reload-config` | Read `.env` again without a restart |
 
+To have Jira send its bugs, make an Automation flow whose "Send web request" action posts "Work item data (Jira format)" to `/webhook/jira` with the `X-API-Key` header; the Analysis page of the dashboard has the steps. This has not been tried on a live Jira site.
+
 While it runs, http://localhost:8000/docs describes every field.
 
 ## Use in CI

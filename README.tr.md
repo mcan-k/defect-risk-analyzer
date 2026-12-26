@@ -210,6 +210,8 @@ curl -X POST http://localhost:8000/analyze \
 | `POST /refresh` | Bug'ları Jira'dan yeniden yükler |
 | `POST /reload-config` | `.env` dosyasını yeniden başlatmadan okur |
 
+Jira'nın bug'ları göndermesi için, "Send web request" eylemi `/webhook/jira` adresine `X-API-Key` başlığıyla "Work item data (Jira format)" gönderen bir Automation akışı kurun; adımlar panelin Analiz sayfasındadır. Bu yol canlı Jira'da denenmedi.
+
 Servis çalışırken http://localhost:8000/docs her alanı açıklar.
 
 ## CI'da kullanım
