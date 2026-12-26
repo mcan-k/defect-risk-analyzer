@@ -492,13 +492,15 @@ def test_the_providers_own_rate_limit_is_a_429_with_its_text(
         ("/analyze/bulk", {}, ["body", "bug_keys"]),
         ("/analyze/bulk", {"bug_keys": []}, ["body", "bug_keys"]),
         ("/analyze/bulk", {"bug_keys": ["AP-1", 2]}, ["body", "bug_keys", 1]),
-        ("/webhook/jira", {"issue": {}}, ["body", "webhookEvent"]),
+        ("/webhook/jira", {"webhookEvent": None, "issue": {}}, ["body", "webhookEvent"]),
+        ("/webhook/jira", {"timestamp": 1766743200000}, ["body", "issue"]),
         ("/webhook/jira", {"webhookEvent": "jira:issue_created"}, ["body", "issue"]),
         ("/webhook/jira", {"webhookEvent": "jira:issue_created", "issue": None},
          ["body", "issue"]),
     ],
     ids=["analyze-key-type", "analyze-query-type", "bulk-missing", "bulk-empty",
-         "bulk-item-type", "webhook-no-event", "webhook-no-issue", "webhook-null-issue"],
+         "bulk-item-type", "webhook-null-event", "webhook-no-event-no-issue",
+         "webhook-no-issue", "webhook-null-issue"],
 )
 def test_a_body_of_the_wrong_shape_is_a_422_naming_the_field(
     service_with, client, path, request_body, location
@@ -568,7 +570,9 @@ def _webhook(event="jira:issue_created", **fields):
     }
 
 
-@pytest.mark.parametrize("event", ["jira:issue_deleted", "comment_created", "JIRA:ISSUE_CREATED"])
+@pytest.mark.parametrize(
+    "event", ["jira:issue_deleted", "comment_created", "JIRA:ISSUE_CREATED", ""]
+)
 def test_any_other_webhook_event_is_a_400_and_costs_no_llm_call(service_with, client, event):
     llm = SpokenLLM()
     service_with(llm)
@@ -595,6 +599,81 @@ def test_a_webhook_bug_is_analysed_and_joins_both_histories(client, event, type_
     saved = [_without(body, "persisted")]
     assert client.get("/results").json() == saved
     assert client.get("/results/webhook").json() == saved
+
+
+def _automation(**fields) -> dict:
+    """What Jira Automation's "Send web request" sends as "Work item data (Jira
+    format)": the shape of Atlassian's own example (read 2026-12-26), with made-up
+    values. No webhookEvent, dates in milliseconds, and null for an empty list.
+    """
+    person = {"accountId": "a" * 24, "displayName": "Test User", "active": True}
+    opened = 1766656800000  # 2025-12-25T10:00:00Z
+    return {
+        "issue": {
+            "self": "https://example.atlassian.net/rest/api/2/issue/10009",
+            "id": 10009,
+            "key": "AP-9",
+            "changelog": {"startAt": 0, "maxResults": 0, "total": 0, "histories": None},
+            "fields": {
+                "issuetype": {"id": 10004, "name": "Bug", "subtask": False, "fields": None},
+                "project": {"id": 10000, "key": "AP", "name": "Test Project"},
+                "summary": "Login fails",
+                "description": "The login page answers 500.",
+                "priority": {"id": 2, "name": "High", "namedValue": "High"},
+                "status": {
+                    "name": "To Do",
+                    "statusCategory": {"id": 2, "key": "new", "name": "To Do"},
+                },
+                "components": None,
+                "created": opened,
+                "updated": opened,
+                "reporter": person,
+                **fields,
+            },
+            "renderedFields": None,
+        },
+        "comment": None,
+        "user": person,
+        "timestamp": opened + 1000,
+    }
+
+
+def test_a_jira_automation_request_is_analysed_without_an_event(client):
+    """Until 7b-3 this was a 422: `webhookEvent` was required, and Automation,
+    the only sender in Jira Cloud that can set the X-API-Key header, has none."""
+    response = client.post("/webhook/jira", json=_automation())
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["bug_key"], body["query"], body["reasoning"], body["source"]) == (
+        "AP-9", "Login fails", "because", "webhook"
+    )
+    assert body["risk_score"] > 0
+    assert client.get("/results/webhook").json() == [_without(body, "persisted")]
+
+
+def test_a_jira_automation_request_for_another_type_is_skipped(service_with, client):
+    llm = SpokenLLM()
+    service_with(llm)
+
+    response = client.post("/webhook/jira", json=_automation(issuetype={"name": "Task"}))
+
+    assert response.status_code == 200
+    assert response.json()["query"] == "Skipped non-bug issue type: Task"
+    assert llm.calls == 0
+    assert client.get("/results/webhook").json() == []
+
+
+@pytest.mark.parametrize("key,status", [(None, 401), ("wrong", 403)])
+def test_a_jira_automation_request_needs_the_key(service_with, key, status):
+    llm = SpokenLLM()
+    service_with(llm)
+    headers = {"X-API-Key": key} if key else {}
+
+    response = TestClient(api.app, headers=headers).post("/webhook/jira", json=_automation())
+
+    assert response.status_code == status
+    assert llm.calls == 0
 
 
 @pytest.mark.parametrize(

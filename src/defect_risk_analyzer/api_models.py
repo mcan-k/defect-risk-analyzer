@@ -43,8 +43,11 @@ class BulkAnalyzeRequest(BaseModel):
 class WebhookPayload(BaseModel):
     """Jira webhook event payload (simplified)."""
     webhookEvent: str = Field(
-        ...,
-        description="Jira event type (e.g., 'jira:issue_created', 'jira:issue_updated').",
+        "",
+        description=(
+            "'jira:issue_created' or 'jira:issue_updated'. Left out by Jira Automation's "
+            "\"Send web request\", whose flow has already chosen the event."
+        ),
     )
     issue: dict = Field(
         ...,

@@ -347,6 +347,9 @@ düzeyinde ayarla:
 git config user.email "<ID>+<kullanıcı-adı>@users.noreply.github.com"
 ```
 
+Sürüm etiketi yerelden `git tag -a` ile atılmaz, GitHub'ın Release sayfasından
+oluşturulur: yerel etiket adresini de taşır ve onu denetleyen bir CI adımı yok.
+
 **"Commit e-mail check" kırmızıysa.** Çıktı yalnız commit hash'ini ve alanı
 söyler ("yazar", "committer" ya da "yazar+committer"); adres basılmaz. Önce
 ayarı düzelt, sonra yalnız senin dalındaki commit'leri yeniden yaz: son

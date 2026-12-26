@@ -9,6 +9,7 @@ the level moved (measured with 488 payloads, whole, incomplete and malformed).
 """
 
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -86,6 +87,37 @@ def test_the_webhook_score_is_the_score_after_a_sync(
         after["risk_score"], after["risk_level"]
     )
     assert webhook["risk_score"] > 0
+
+
+@pytest.mark.parametrize("days", [0, 29, 31])
+def test_a_date_in_milliseconds_scores_like_the_same_date_as_text(service_with, sample, days):
+    """Jira Automation sends `created` as a number. It was read as "no date", so
+    a new bug did not count as recent: up to 36 points too low (2026-12-26)."""
+    opened = datetime.now(UTC).replace(microsecond=0) - timedelta(days=days, hours=1)
+
+    def score(bugs, created):
+        issue = _issue(created=created, components=[{"name": "Mobil"}])
+        bug = normalize_webhook_issue(issue)
+        return service_with(bugs).analyze_bug_for_webhook(bug)["risk_score"]
+
+    for bugs in ([], sample):
+        assert score(bugs, int(opened.timestamp() * 1000)) == score(bugs, opened.isoformat())
+    counts_as_recent = score(sample, opened.isoformat()) > score(sample, "")
+    assert counts_as_recent is (days < 30), "sanity: the date matters to this score"
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (1766656800000, "2025-12-25T10:00:00+00:00"),
+        (1766656800123.0, "2025-12-25T10:00:00.123000+00:00"),
+        ("2026-03-01T10:00:00.000+0300", "2026-03-01T10:00:00.000+0300"),
+        (10**30, ""), (True, True), (None, None),
+    ],
+    ids=str,
+)
+def test_only_a_number_is_read_as_milliseconds(value, expected):
+    assert normalize_webhook_issue(_issue(created=value))["created"] == expected
 
 
 def test_a_bug_that_is_already_loaded_is_not_counted_twice(service_with, sample):

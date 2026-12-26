@@ -1845,7 +1845,7 @@ gözlendi.
 | **CVE-2026-45830** (GHSA-2wm9-hf6c-p5cr), HIGH — tenant yetkilendirme doğrulaması yok; kimlikli her kullanıcı her tenant'ın koleksiyonunu okuyup yazabiliyor. 0.5.23, 0.6.3 ve 1.5.9'un **üçünde de açık**, düzeltme yayınlanmamış. Bu depoda erişilemez: sunucu hiç ayağa kalkmıyor, yalnız `PersistentClient` var | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** — `last_affected` bugün 1.5.9 |
 | **CVE-2026-45833** (GHSA-36p7-vc44-83pf), CRITICAL — kimlikli kod enjeksiyonu, `trust_remote_code` taşıyan bir koleksiyon güncellemesiyle, UPDATE_COLLECTION izni gerekiyor. Üç sürümde de açık, düzeltme yok. 45829'dan farkı kimlik gerektirmesi. Bu depoda erişilemez (2026-10-11'de eklendi): istek koleksiyon güncellemesini alan bir chromadb sunucusuna gelmeli, ve bu depo sunucu çalıştırmıyor — chromadb'ye tek bağlantı `adapters/vector_store.py:274`'teki `chromadb.PersistentClient`; `Dockerfile` ve `docker-compose.yml` yalnız dashboard'u ve `defect_risk_analyzer.api`'yi başlatıyor; `sys.modules`'te server/web modülü yok (6D-4b'de ölçüldü, yukarıdaki bölüm) | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** |
 | **CVE-2026-45831** (GHSA-xph7-9rjv-w5fr), HIGH — `SimpleRBACAuthorizationProvider` izni doğruluyor ama hangi tenant/db/koleksiyona ait olduğunu kontrol etmiyor. `>=0.5.0`, düzeltme yok. Bu depo hiçbir auth provider yapılandırmıyor | Tetikleyici: **advisory'de bir `fixed` sürümü belirdiğinde** |
-| v1.0 chromadb 0.6.3 ile çıkıyor (6D-5 v1.1'e taşındı, kullanıcı kararı 2026-10-10); yukarıdaki üç düzeltmesiz açık bu sürümde kalıyor. Sürüm notları üçünü de açıkça yazmalı, her birinin bu depoda neden erişilemez olduğuyla birlikte (gerekçeler yukarıdaki üç satırda) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında** (ROADMAP, Faz 7) |
+| ~~v1.0 chromadb 0.6.3 ile çıkıyor (6D-5 v1.1'e taşındı, kullanıcı kararı 2026-10-10); yukarıdaki üç düzeltmesiz açık bu sürümde kalıyor. Sürüm notları üçünü de açıkça yazmalı, her birinin bu depoda neden erişilemez olduğuyla birlikte (gerekçeler yukarıdaki üç satırda)~~ — **Kapandı (Faz 7b-3, `2285a19`, 2026-12-26):** `CHANGELOG.md` ve sürüm notu yazıldı, o gün düzeltme hâlâ yoktu | ~~**Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında** (ROADMAP, Faz 7)~~ |
 | ~~`open-pull-requests-limit: 5`, gruplanmış bir PR'ın limite karşı nasıl sayıldığı **belgede yazmıyor** (options reference ve gruplama sayfası arandı); iki okuma iki farklı sonuç veriyor~~ — **Cevaplandı (6D-3c'nin kapanış ölçümü); satır 6D-4d-2'de kapatıldı (2026-10-07).** Grup PR'ı limite karşı **tek PR** sayılıyor: ilk turda beş yuvanın biri grup #24, öteki dördü ayrı PR'lar (aşağıda, "Faz 6D-4c eki"nin yuva tablosu, tur 1). Cevap o gün ölçülmüştü ama bu satır çizilmemişti | ~~Tetikleyici: **6D-3c'nin kapanış ölçümü** — ilk taramadan sonra açılan PR kümesi grup + major'ları içeriyorsa okuma doğrudur; grup tek başına limiti doldurup major'ların hiçbiri açılmıyorsa limit yükseltilir~~ |
 
 ---
@@ -3633,7 +3633,7 @@ uvloop). Yukarıdaki `orjson.dumps` ölçümü bu venv'de de aynı (iki çağrı
 | **CVE-2026-111189** (GHSA-xx49-6mph-j9xm, PYSEC-2026-4405), şiddet yok (GitHub "unreviewed") — `orjson.loads()` C-bitişik bir `memoryview`'un bırakılıp bırakılmadığına bakmıyor; bırakılmış bir görünüm serbest belleği okutuyor (CWE-416). 3.5.0–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda `loads` yolu yok (kaynaktan) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
 | **CVE-2026-120506** (GHSA-x24x-6cph-g679, PYSEC-2026-4406), şiddet yok (GitHub "unreviewed") — `orjson.dumps()` iç içe dizileri kompakt biçimde yazarken kapanış parantezleri çıktı tamponunun dışına yazılabiliyor (heap bozulması). 3.8.4–3.8.9 ve 3.10.6–3.13.0, düzeltme yok. orjson'u chromadb 0.6.3 zorunlu olarak istiyor. Bu depoda **erişilemez (ölçüldü, 2026-12-21)**, yukarıdaki dumps kaydıyla aynı yol ve aynı azaltma. 2026-12-20'de erişilebilirdi (ölçüldü) | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package orjson==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
 | ~~orjson'un `dumps` yolu dashboard'da açık: plotly'nin `"auto"` motoru orjson'u seçiyor. Azaltma: uygulama girişinde `plotly.io.json.config.default_engine = "json"`, testi ve mutasyonuyla; ignore satırları kalır, gerekçe "erişilemez (ölçüldü)"ye döner~~ | **Kapandı (`guvenlik/orjson-azaltma`, 2026-12-21;** kullanıcı kararları (c) 2026-12-20, sıra (a) ve tarih farkı (A) 2026-12-21). Ayar `ui/app.py`'de, dört testi ve 11 mutasyonuyla; çizimde `orjson.dumps` 0 (ölçüldü). Ignore satırları kaldı; iki `dumps` kaydının gerekçesi "erişilemez (ölçüldü)" |
-| v1.0 orjson 3.13.0 ile çıkarsa düzeltmesiz dört kayıt sürüm notlarına girer, her birinin bu depodaki erişilebilirliğiyle (chromadb'nin üç kaydı gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıtlar o güne kadar kapandıysa satır silinir |
+| ~~v1.0 orjson 3.13.0 ile çıkarsa düzeltmesiz dört kayıt sürüm notlarına girer, her birinin bu depodaki erişilebilirliğiyle (chromadb'nin üç kaydı gibi, 6D-5 emsali)~~ — **Kapandı (Faz 7b-3, `2285a19`, 2026-12-26):** `CHANGELOG.md` ve sürüm notu yazıldı, o gün düzeltme hâlâ yoktu | ~~**Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıtlar o güne kadar kapandıysa satır silinir~~ |
 
 ### Tetikleyicinin dördüncü ateşlenmesi — düzeltmesi olmayan pillow (2026-12-22)
 
@@ -3668,7 +3668,7 @@ casus, `ImageMath.lambda_eval`'i bilerek çağıran bir süreçte içe aktarım�
 | Borç | İşaret |
 |---|---|
 | **CVE-2026-137940** (GHSA-rr9w-vmjp-9cg9), MODERATE — `PIL.ImageMath`'in tamsayı bölme ve mod işlemleri `INT32_MIN / -1`'de donanım istisnası veriyor; hazırlanmış bir TIFF'ten gelen `I` kipli görüntü süreci çökertebilir (CWE-190). 13.0.0 ve öncesi, düzeltme yok. pillow'u streamlit zorunlu olarak istiyor (`<14,>=9.2.0`). Bu depoda **erişilemez (ölçüldü, 2026-12-22)**: dört sayfa açılırken `ImageMath` hiç içe aktarılmıyor, çağrı 0 | Tetikleyici: **düzeltme yayımlanınca hedefli tazelemeyle (`--upgrade-package pillow==<sürüm>`) kaldırılır; her sürümden önce kontrol edilir** |
-| v1.0 pillow 13.0.0 ile çıkarsa düzeltmesiz kayıt sürüm notlarına girer, bu depodaki erişilebilirliğiyle (chromadb ve orjson gibi, 6D-5 emsali) | **Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıt o güne kadar kapandıysa satır silinir |
+| ~~v1.0 pillow 13.0.0 ile çıkarsa düzeltmesiz kayıt sürüm notlarına girer, bu depodaki erişilebilirliğiyle (chromadb ve orjson gibi, 6D-5 emsali)~~ — **Kapandı (Faz 7b-3, `2285a19`, 2026-12-26):** `CHANGELOG.md` ve sürüm notu yazıldı, o gün düzeltme hâlâ yoktu | ~~**Faz 7**, tetikleyici: **v1.0'ın `CHANGELOG.md`'si ve GitHub Release notu yazıldığında**; kayıt o güne kadar kapandıysa satır silinir~~ |
 
 ---
 
@@ -3714,7 +3714,7 @@ adresi de geçer; amaç gizlilik.
 
 | Borç | İşaret |
 |---|---|
-| Etiketler denetlenmiyor: etiket push'u iş akışını tetiklemiyor, tagger adresine bakılmıyor. Depoda bugün etiket yok | Tetikleyici: **ilk etiket** — Faz 7'nin `v1.0.0`'ı (ROADMAP Faz 7) |
+| ~~Etiketler denetlenmiyor: etiket push'u iş akışını tetiklemiyor, tagger adresine bakılmıyor. Depoda bugün etiket yok~~ — **Kapandı (karar 2a, Faz 7b-3, 2026-12-26):** denetim eklenmez; etiketi kullanıcı GitHub'ın Release sayfasından oluşturur, `CONTRIBUTING.md` yerelden `git tag -a`'yı yasaklar | ~~Tetikleyici: **ilk etiket** — Faz 7'nin `v1.0.0`'ı (ROADMAP Faz 7)~~ |
 | Bekçi tespit eder, önlemez: commit GitHub'a ulaştıktan sonra koşuyor, ve `refs/pull/*` kapatılan ya da merge edilmeyen PR'ların commit'lerini de kalıcı tutuyor; kırmızıyı düzeltmek eski commit'i silmez | Karar kaydı (kullanıcı, 2026-10-12: geçmiş yeniden yazılmaz); önleme yerel `user.email`'de. Tetikleyici: **bekçinin GitHub'daki ilk gerçek kırmızısı** — önlemenin yeterliliği o gün yeniden tartılır |
 
 ---
@@ -4540,6 +4540,61 @@ CI'ın bulgusunu birebir verdi. İzin listesi yalnız `README.tr.md`'ye genişle
 | ~~1280 piksel genişlikte Genel Bakış'ın risk grafiğinde en uzun çubuğun etiketi göstergenin altında kesiliyor: 79 yerine "7" okunuyor. Skor doğru; aynı sayfadaki tablo 79 yazıyor. 1500 pikselde görünüyor~~ — **Kapandı (Faz 7b-2, `8a3448c`, 2026-12-26)** | ~~**v1.1**~~ |
 | Sihirbazın Jira alanı "Cloud or Server" diyor; program Jira'nın 3. sürüm API'sini kullanıyor, Server ve Data Center hiç denenmedi. README bunu söylüyor | **v1.1** |
 | PR raporu Jira'dan veri almıyor: örnek veriyi ya da elde bulunan bir `bugs.json`'ı okuyor. Kendi projesinde kullanacak kişi dosyayı kendisi sağlamalı. README bunu söylüyor | **v1.1** |
+
+---
+
+## Faz 7b-3: webhook ve sürüm hazırlığı
+
+**Where:** [`api.py`](../src/defect_risk_analyzer/api.py) (`jira_webhook`),
+[`api_models.py`](../src/defect_risk_analyzer/api_models.py) (`WebhookPayload`),
+[`jira_client.py`](../src/defect_risk_analyzer/jira_client.py) (`_webhook_date`),
+[`CHANGELOG.md`](../CHANGELOG.md)
+
+**Panelin webhook tarifi çalışamazdı** (2026-12-26, `6af5cf4`). Tarif Jira'nın
+yönetici webhook ekranını anlatıyordu; o ekran özel başlık gönderemiyor
+(JRACLOUD-77079, "Won't Fix"), yani `X-API-Key` taşıyamıyor. Başlığın değeri olarak
+da anahtarın ilk 8 karakterini veriyordu. Gönderebilen yol Automation'daki "Send web
+request"; onun Jira biçimindeki gövdesinde `webhookEvent` yok. Atlassian'ın örnek
+yükünün üst düzey anahtarları `issue`, `comment`, `user`, `timestamp`.
+
+| İstek | Önce | Sonra |
+|---|---|---|
+| Olay adı yok, tür Bug | 422 | 200, analiz edilir |
+| Olay adı yok, başka tür | 422 | 200, atlanır; LLM çağrılmaz |
+| `jira:issue_created`, `jira:issue_updated` | 200 | 200 |
+| Başka ya da boş olay adı | 400 | 400 |
+| `webhookEvent` `null` ya da sayı | 422 | 422 |
+| `issue` yok ya da `null` | 422 | 422 |
+| Anahtar yok / yanlış | 401 / 403 | 401 / 403 |
+
+**Sayı olarak gelen tarih skoru düşürüyordu** (`16323f0`). Aynı örnekte `created`
+milisaniye cinsinden bir sayı. Sayı "tarih yok" sayılıyor, yeni bug son 30 güne
+girmiyordu. Metin tarihli aynı bug'la 504 karşılaştırmanın 224'ünde fark vardı: en çok
+36 puan, 172'sinde seviye de farklı. Şimdi 0. Durma kuralına girdiği için burada
+düzeltildi.
+
+**Atlassian belgesinden** (2026-12-26): gövde seçeneğinin bugünkü adı "Work item data
+(Jira format)", eskisi "Issue data". Eylem yalnız şu portlara istek gönderir: 80, 443,
+6017, 7990, 8060, 8080, 8085, 8090, 8443, 8444, 8900, 9900. Servisin varsayılan 8000'i
+listede yok; tarif bunu söylüyor. Tek akışta birden çok olay seçilebiliyor ("Multiple
+work item events"), ama "oluşturuldu"nun orada bulunduğu belgede açık değil; tarif bu
+yüzden her olay için ayrı akış diyor.
+
+**Etiketin türü.** GitHub'ın Release sayfasından açılan etiketin basit türde olduğu,
+yani tagger adresi taşımadığı, okunan resmî sayfalarda yazmıyor; GitHub'ın topluluk
+forumunda yazıyor (tartışma 4924).
+
+| Borç | İşaret |
+|---|---|
+| Automation yolu canlı bir Jira'da denenmedi; tarif Atlassian'ın belgesinden yazıldı | **v1.1** |
+| "Daily Requests" sayacı analizden önce çiziliyor; yapılan analiz sayaca ancak sayfa bir daha yenilenince yansıyor | **v1.1** |
+| Kaynaktan kurulan kopyada yeni `.env` Linux ve macOS'ta 0644 izinle açılıyor: bilgisayarın öteki kullanıcıları okuyabilir. pipx kurulumunun klasörü 0700, etkilenmiyor | **v1.1** |
+| ASCII dışı karakter taşıyan bir `X-API-Key` 403 yerine 500 alıyor (`compare_digest` `TypeError` veriyor; ölçüldü, 2026-12-26). İstek yine geri çevriliyor | **v1.1** |
+| Jira sayfa başına en çok 100 kayıt veriyorsa eşitlemenin gerçek sınırı 10.000 değil 5.000 (çıkarım: 50 sayfa × 100) | **v1.1** |
+| Docker'da panelden kaydedilen ayarlar kalıcı değil: `/app/.env`'e yazılıyor, kalıcı alan yalnız `/app/data`. README bunu söylüyor | **v1.1** |
+| İş akışlarındaki Action'lar commit SHA'sı yerine sürüm etiketiyle sabit; "Install check" hariç | **v1.1** |
+| `python -m defect_risk_analyzer.api` sunucuyu `reload=True` ile, yani geliştirme kipinde açıyor. README `uvicorn` komutunu veriyor | **v1.1** |
+| Jira bağlantı testi hesabın görünen adını `INFO` günlüğüne yazıyor | **v1.1** |
 
 ---
 

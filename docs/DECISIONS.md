@@ -518,10 +518,21 @@ Biçim: **kod** (varsa) · tarih · karar · ilgili PR (biliniyorsa). Koddaki
   - *2026-12-26, #114'e ek:* README'nin ölçüm bölümü, etiketleri onaylayan QA
     uzmanının projenin sahibi olduğunu ve kayıtların yapay zekâ yardımıyla
     yazıldığını söyler.
+- **Sürüm: 7b'nin 3. PR'ı** · 2026-12-26
+  - **1a** Bağımsız denetim bu PR'dan önce yapıldı; yayına engel yok. Bulgular bu
+    PR'da ya da `KNOWN-DEBT.md`'de.
+  - **2a** `v1.0.0` etiketini kullanıcı GitHub'ın Release sayfasından oluşturur.
+    Etiketler için CI denetimi eklenmez; yerelden `git tag -a` atılmaz.
+  - **3a** `CHANGELOG.md` ve sürüm notu bu PR'da yazılır; Release'i kullanıcı
+    yayınlar.
+  - **4a** Webhook tarifi Jira Automation'a göre. `POST /webhook/jira` olay adı
+    taşımayan ama `issue` taşıyan isteği kabul eder; olay adı varsa kural aynı.
+    Kimlik denetimi ve yanıt biçimi değişmez.
+  - Sürüm notunun ve etiketin kapanışı için ayrı PR açılmaz.
 
 ## Açık sorular
 
 Karar bekliyor. Kullanıcı karar verince madde yukarıdaki ilgili başlığa
 taşınır.
 
-Bugün açık soru yok (2026-12-25).
+Bugün açık soru yok (2026-12-26).
