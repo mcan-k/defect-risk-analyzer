@@ -14,7 +14,7 @@ Jira projenizin bug geçmişini okur ve hangi modüllerin en riskli olduğunu g�
 
 ## Kurulum
 
-Windows, macOS ya da Linux'ta [Python 3.11](https://www.python.org/downloads/release/python-3119/), [pipx](https://pipx.pypa.io) ve Git gerekir. Daha yeni Python sürümleri henüz desteklenmiyor; 3.11 onların yanına kurulabilir.
+Windows, macOS ya da Linux'ta [Python 3.11](https://www.python.org/downloads/release/python-3119/), [pipx](https://pipx.pypa.io) 1.6 ya da yenisi ve Git gerekir. Daha yeni Python sürümleri henüz desteklenmiyor; 3.11 onların yanına kurulabilir.
 
 ```bash
 pipx install --python 3.11 --pip-args="-c https://raw.githubusercontent.com/mcan-k/defect-risk-analyzer/main/.github/constraints/ci-linux-py311.txt" git+https://github.com/mcan-k/defect-risk-analyzer.git
@@ -44,13 +44,15 @@ Docker dahil [öteki kurulum yolları](#öteki-kurulum-yolları) aşağıda.
 - **Pull request raporu:** pull request'e, dokunduğu modüllerin riskini yorum olarak yazan örnek bir GitHub Actions iş akışı.
 - **Jira webhook'u** (isteğe bağlı): Jira'da bir bug açıldığında ya da güncellendiğinde onu analiz eder.
 
-Arayüz Türkçe ve İngilizcedir. Skorun arkasındaki fikirler ISTQB'nin hata kümelenmesi ve risk tabanlı test ilkeleridir.
+Arayüz Türkçe ve İngilizcedir. Skorun arkasındaki fikirler ISTQB'nin hata kümelenmesi ve risk tabanlı test ilkeleridir; ancak modülün iş etkisi skorda yer almaz.
 
 ![Buglar sayfası: bir modülün bug'ları bir pattern olarak gruplanmış](docs/images/tr/bugs.png)
 
 ![Analiz sayfası: serbest bir sorunun skoru ve açıklaması](docs/images/tr/analysis.png)
 
 *Görüntüler örnek veriyi gösterir. Analiz sayfasındaki skor hesaplanmıştır; açıklama, senaryolar ve öneriler görüntü için yazılmış örnek metindir, gerçek bir yapay zekâ modelinin cevabı değildir.*
+
+Kodun çoğu bir yapay zekâ asistanıyla (Claude) yazıldı. Gereksinimler, kararlar ve kabul proje sahibinindir.
 
 ### Risk skoru formülü
 
@@ -61,9 +63,9 @@ risk_score = clamp(adjusted, 0, 100)
 ```
 
 - **Öncelik (`priority_factor`, 0–1):** bug önceliklerinin ortalama ağırlığının 5'e bölümü (Highest 5, High 4, Medium 3, Low 2, Lowest 1).
-- **Yoğunluk (`bug_density`, 0–1):** modülün bütün bug'lar içindeki payı.
+- **Yoğunluk (`bug_density`, 0–1):** modülün bütün bug'lar içindeki payı. ISTQB'nin "defect density" ölçüsü değildir; o, ürünün büyüklüğüne bölünür.
 - **Açık oranı (`open_ratio_factor`, 1,0–1,5):** açık bug arttıkça skor artar.
-- **Trend çarpanı (`trend_multiplier`):** artıyorsa 1,3, sabitse 1,0, azalıyorsa 0,8.
+- **Trend çarpanı (`trend_multiplier`):** artıyorsa 1,3, sabitse 1,0, azalıyorsa 0,8. Son 30 günde açılan bug'lar, modülün daha eski bütün bug'larıyla karşılaştırılır: çoksa artıyor, eşitse sabit, azsa azalıyor.
 - **Hacim (`volume_factor`):** bir, iki ve üç bug için 0,55, 0,70 ve 0,85; dörtten itibaren 1,00. Az sayıda bug zayıf kanıttır, bu yüzden skor düşürülür. Bu bir üst sınır değildir: yeni ve açık iki Highest bug yine KRİTİK seviyeye çıkar (82).
 
 Seviyeler: 80'den itibaren KRİTİK, 60'tan itibaren YÜKSEK, 35'ten itibaren ORTA, altı DÜŞÜK.
@@ -87,6 +89,7 @@ Sonuçlar, test için ayrılan 38 kayda ve 20 sorunun tamamına ait. Köşeli pa
 | Modülü boş bir bug'ın modülünü tahmin | 38'de 21 = %55 [40–70] | %75 | **hayır** |
 | Aynısı, en zayıf modüllerde (Performance, Security) | ikisinde de 4'te 0 | %50 | **hayır** |
 
+- **Serbest soru:** düzeltmeye yol açan aynı 20 soruyla ölçüldü; düzeltmeden önce 20'de 14'tü.
 - **Pattern:** bir modülün bütün bug'larını tek grup yapmak birebir aynı sonucu veriyor. Pattern tespiti bu sette bundan fazlasını göstermedi.
 - **Kopya:** on öneriden yaklaşık dokuzu yanlış. Listeyi göz gezdirilecek adaylar olarak görün.
 - **Dil:** arama modeli metnin konusundan çok diline tepki veriyor. Eşi yalnız öteki dilde olan bug'ların eşi hiç bulunamadı (13'te 0).
@@ -97,6 +100,8 @@ Sonuçlar, test için ayrılan 38 kayda ve 20 sorunun tamamına ait. Köşeli pa
 ## Sınırlar
 
 - **Skor bir olasılık değildir.** Kayıtlı bug'ları özetler. Sonradan çıkan bug'larla karşılaştırılmadı; 80, "%80 hata çıkma ihtimali" demek değildir. Aynı projenin modüllerini birbiriyle karşılaştırmak için kullanın.
+- **Trend:** yeni bug'lar [daha eskilerin tamamıyla](#risk-skoru-formülü) karşılaştırılır. Bu yüzden uzun geçmişi olan bir modül, çok sayıda yeni bug gelse de azalıyor sayılabilir ve bu, skorunu düşürür. Bug sayısı artan modüller kör noktası da aynı kurala bağlıdır ve böyle bir modülü kaçırabilir.
+- **Öncelik bir ortalamadır:** düşük öncelikli bir bug eklenmesi skoru düşürebilir.
 - Skor ancak Jira'daki veri kadar iyidir: öncelikler, durumlar, tarihler ve bileşen alanı. Bileşeni boş bir bug'ın modülü anahtar kelimelerden tahmin edilir ve bu tahmin zayıftır (yukarıda).
 - **Boyut:** en çok 10.000 bug yüklenir. 1.000 bug'da ilk yükleme yarım dakika kadar, Buglar sayfası 26 saniye sürdü; 10.000'de altı ve sekiz dakika.
 - Jira Cloud için yapıldı. Jira Server ve Data Center denenmedi.

@@ -14,7 +14,7 @@ Reads the bug history of your Jira project and shows which modules carry the mos
 
 ## Install
 
-You need [Python 3.11](https://www.python.org/downloads/release/python-3119/), [pipx](https://pipx.pypa.io) and Git, on Windows, macOS or Linux. Newer Python versions are not supported yet; 3.11 can be installed next to them.
+You need [Python 3.11](https://www.python.org/downloads/release/python-3119/), [pipx](https://pipx.pypa.io) 1.6 or newer, and Git, on Windows, macOS or Linux. Newer Python versions are not supported yet; 3.11 can be installed next to them.
 
 ```bash
 pipx install --python 3.11 --pip-args="-c https://raw.githubusercontent.com/mcan-k/defect-risk-analyzer/main/.github/constraints/ci-linux-py311.txt" git+https://github.com/mcan-k/defect-risk-analyzer.git
@@ -44,13 +44,15 @@ There are [other ways to install](#other-ways-to-install), Docker among them.
 - **Pull request report:** an example GitHub Actions workflow that comments on a pull request with the risk of the modules it touches.
 - **Jira webhook** (optional): analyses a bug when it is created or updated in Jira.
 
-The interface is in English and Turkish. The ideas behind the score are ISTQB's defect clustering and risk-based testing.
+The interface is in English and Turkish. The ideas behind the score are ISTQB's defect clustering and risk-based testing, but the business impact of a module is not part of the score.
 
 ![The Bugs page: the bugs of one module grouped as a pattern](docs/images/en/bugs.png)
 
 ![The Analysis page: the score and the explanation of a free-text question](docs/images/en/analysis.png)
 
 *The pictures show the sample data. On the Analysis page the score is calculated; the explanation, scenarios and actions are example text written for the picture, not the answer of a real AI model.*
+
+Most of the code was written with an AI assistant (Claude). The requirements, the decisions and the acceptance are the project owner's.
 
 ### Risk scoring formula
 
@@ -61,9 +63,9 @@ risk_score = clamp(adjusted, 0, 100)
 ```
 
 - **Priority factor** (0–1): the average weight of the bugs' priorities, divided by 5 (Highest 5, High 4, Medium 3, Low 2, Lowest 1).
-- **Bug density** (0–1): the module's share of all bugs.
+- **Bug density** (0–1): the module's share of all bugs. This is not ISTQB's "defect density", which divides by the size of the product.
 - **Open ratio factor** (1.0–1.5): more open bugs, higher score.
-- **Trend multiplier:** increasing 1.3, stable 1.0, decreasing 0.8.
+- **Trend multiplier:** increasing 1.3, stable 1.0, decreasing 0.8. The bugs opened in the last 30 days are compared with all older bugs of the module: more of them is increasing, the same number stable, fewer decreasing.
 - **Volume factor:** 0.55, 0.70 and 0.85 for one, two and three bugs, 1.00 from four on. Few bugs are weak evidence, so the score is lowered. It is not a cap: two recent, open Highest bugs still reach CRITICAL (82).
 
 Levels: CRITICAL from 80, HIGH from 60, MEDIUM from 35, LOW below.
@@ -87,6 +89,7 @@ These are the results for the 38 bug reports kept aside for testing, and for all
 | Guessing the module of a bug that has none | 21 of 38 = 55% [40–70] | 75% | **no** |
 | The same, in the weakest modules (Performance, Security) | 0 of 4 in each | 50% | **no** |
 
+- **Free-text question:** measured with the same 20 questions that led to a fix; before the fix it was 14 of 20.
 - **Patterns:** simply grouping all bugs of a module gives exactly the same result. On this set, pattern detection showed nothing beyond that.
 - **Duplicates:** about nine out of ten suggestions are wrong. Treat them as a list to look through.
 - **Language:** the search model reacts to the language of a text more than to its topic. When the matching bug was only in the other language, it was never found (0 of 13).
@@ -97,6 +100,8 @@ The package updates of 2026-12-25 changed none of these results. You can repeat 
 ## Limits
 
 - **The score is not a probability.** It sums up bugs that are already recorded. It has not been checked against bugs that appeared later, and 80 does not mean "an 80% chance of a defect". Use it to compare modules of the same project.
+- **Trend:** new bugs are compared with [all older ones](#risk-scoring-formula), so a module with a long history can count as decreasing, which lowers its score, even when many new bugs arrive. The blind spot for modules where bugs are increasing follows the same rule and can miss such a module.
+- **Priority is an average:** adding a low-priority bug can lower the score.
 - It is only as good as the data in Jira: priorities, statuses, dates and the component field. A bug without a component gets a module guessed from keywords, and that guess is weak (see above).
 - **Size:** at most 10,000 bugs are loaded. With 1,000 bugs the first load took about half a minute and the Bugs page 26 seconds; with 10,000, six and eight minutes.
 - Made for Jira Cloud. Jira Server and Data Center were not tested.
