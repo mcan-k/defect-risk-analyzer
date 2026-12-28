@@ -52,7 +52,7 @@ The interface is in English and Turkish. The ideas behind the score are ISTQB's 
 
 *The pictures show the sample data. On the Analysis page the score is calculated; the explanation, scenarios and actions are example text written for the picture, not the answer of a real AI model.*
 
-Most of the code was written with an AI assistant (Claude). The requirements, the decisions and the acceptance are the project owner's.
+All of the code was written with an AI assistant (Claude). The requirements, the decisions and the acceptance are the project owner's.
 
 ### Risk scoring formula
 
