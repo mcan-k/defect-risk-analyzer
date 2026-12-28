@@ -52,7 +52,7 @@ Arayüz Türkçe ve İngilizcedir. Skorun arkasındaki fikirler ISTQB'nin hata k
 
 *Görüntüler örnek veriyi gösterir. Analiz sayfasındaki skor hesaplanmıştır; açıklama, senaryolar ve öneriler görüntü için yazılmış örnek metindir, gerçek bir yapay zekâ modelinin cevabı değildir.*
 
-Kodun çoğu bir yapay zekâ asistanıyla (Claude) yazıldı. Gereksinimler, kararlar ve kabul proje sahibinindir.
+Kodun tamamı bir yapay zekâ asistanıyla (Claude) yazıldı. Gereksinimler, kararlar ve kabul proje sahibinindir.
 
 ### Risk skoru formülü
 
